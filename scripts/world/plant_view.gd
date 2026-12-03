@@ -53,8 +53,8 @@ func _ready() -> void:
 		Build.box(self, Vector3(0.25, 0.045, S.z - 1.2), Vector3(-4.0 + i * 4.0, 0.035, 0), Color("f2c94c"), false, Vector3.ZERO, false)
 	var front := S.z / 2
 	Build.box(self, Vector3(9, 1.2, 0.2), Vector3(0, S.y - 1.0, front + 0.05), roof.darkened(0.2))
-	Build.label(self, info["name"].to_upper(), Vector3(0, S.y - 1.0, front + 0.17), 70, Color.WHITE, roof.darkened(0.5))
-	Build.label(self, "LOT " + lot["id"], Vector3(4.0, 3.9, front + 0.17), 28, Color.WHITE, roof.darkened(0.5))
+	Build.label(self, info["name"].to_upper(), Vector3(0, S.y - 1.0, front + 0.154), 70, Color.WHITE, Color(0, 0, 0, 0), Vector3.ZERO, Vector2(8.3, 0.75))
+	Build.sign(self, "LOT " + lot["id"], Vector3(-2.9, 2.4, front), Vector2(1.1, 0.42), roof.darkened(0.2))
 	var wk := Kit.new()
 	for x in [-5.5, 5.5]:
 		wk.window(2.6, 1.6, Vector3(x, 2.4, front), Models.FRAME_DARK, Kit.WINDOW, 3, Models.GLASS_BLUE, true)
@@ -149,7 +149,7 @@ func _make_power() -> void:
 		Build.box(shaft, Vector3(0.1, 1.6, 0.3), Vector3.ZERO, Color("f2b632"), false, Vector3(i * PI / 4, 0, 0), false)
 	_rotor(shaft, Vector3.RIGHT, 9.0)
 	Build.box(self, Vector3(1.8, 2.0, 2.0), Vector3(5.6, 1.0, -4.4), Color("f2b632"), true)
-	Build.label(self, "GENERATOR", Vector3(5.6, 1.4, -3.38), 22, Color.WHITE, Color("8a5a1c"))
+	Build.label(self, "GENERATOR", Vector3(5.6, 1.45, -3.396), 22, Color("5a3a10"), Color(0, 0, 0, 0), Vector3.ZERO, Vector2(1.5, 0.28))
 	Build.put(self, Build.cyl_mesh(0.3, 0.3, 3.4), Vector3(-4.6, 5.3, -4.4), Build.mat(Color("6b6f7a")), Vector3.ZERO, false)
 	# chimney through the roof, with smoke when running
 	Build.put(self, Build.cyl_mesh(0.8, 1.0, 6.0, 20), Vector3(-5.0, S.y + 3.0, -4.0), Build.mat(Color("b05a45")))
@@ -192,7 +192,7 @@ func _make_racks() -> void:
 			Build.put(self, Build.box_mesh(Vector3(0.12, 0.06, 0.02)), Vector3(x - 0.5 + (row % 3) * 0.35, 0.5 + row * 0.35, -4.33), m, Vector3.ZERO, false)
 			_blinkers.append(m)
 		if kind == "exchange":
-			Build.label(self, "%d00-%d99" % [i + 1, i + 1], Vector3(x, 2.45, -4.33), 18, Color.WHITE, dark)
+			Build.label(self, "%d00-%d99" % [i + 1, i + 1], Vector3(x, 2.45, -4.346), 18, Color.WHITE, Color(0, 0, 0, 0), Vector3.ZERO, Vector2(1.4, 0.2))
 	# a big cooling fan on the side wall
 	var fan := Node3D.new()
 	fan.position = Vector3(7.5, 3.6, -3.0)
@@ -224,8 +224,7 @@ func _make_parts() -> void:
 		var lamp := Build.mat(Color("4fbf6a"), 0.3, 3.0).duplicate()
 		Build.put(self, Build.sphere_mesh(0.1), p + Vector3(0.32, 0.45, 0.15), lamp, Vector3.ZERO, false)
 		_part_lamps.append(lamp)
-		var lbl := Build.label(self, "", p + Vector3(0, 0.75, 0.25), 20, Color("26324d"), Color.WHITE)
-		lbl.outline_size = 8
+		var lbl := Build.sign(self, "", p + Vector3(0, 0.49, -0.1), Vector2(0.9, 0.26), Color("f4f1ea"), Color("26324d"))
 		_part_labels.append(lbl)
 		var it := _interact("part%d" % i, p, "pctrl", "", 2.4)
 		it["act"] = "part"
@@ -236,7 +235,7 @@ func _make_console() -> void:
 	var c := Vector3(0, 0, -0.6)
 	Build.box(self, Vector3(2.2, 1.0, 0.9), c + Vector3(0, 0.5, 0), Color("4f7fc4"), true)
 	Build.box(self, Vector3(2.2, 0.08, 1.0), c + Vector3(0, 1.04, 0), Color("3b4a7a"), false, Vector3(-0.25, 0, 0), false)
-	Build.label(self, info["control"].to_upper(), c + Vector3(0, 0.6, 0.47), 20, Color.WHITE, Color("26324d")).outline_size = 6
+	Build.label(self, info["control"].to_upper(), c + Vector3(0, 0.6, 0.456), 20, Color.WHITE, Color(0, 0, 0, 0), Vector3.ZERO, Vector2(1.9, 0.3))
 	# gauge with a needle that shows the load
 	Build.put(self, Build.cyl_mesh(0.32, 0.32, 0.06, 24), c + Vector3(0.6, 1.3, 0.3), Build.mat(Color.WHITE), Vector3(PI / 2, 0, 0), false)
 	Build.put(self, Build.cyl_mesh(0.1, 0.1, 0.02, 12), c + Vector3(0.6, 1.3, 0.335), Build.mat(Color("e0483f")), Vector3(PI / 2, 0, 0), false)
@@ -261,8 +260,8 @@ func _make_console() -> void:
 
 func _make_board() -> void:
 	var x := -S.x / 2 + 0.45
-	Build.box(self, Vector3(0.15, 2.4, 6.0), Vector3(x, 1.7, -1.0), Color("e9ecf2"), false)
-	Build.label(self, info["board"].to_upper(), Vector3(x + 0.1, 3.15, -1.0), 22, Color("26324d"), Color.WHITE, Vector3(0, PI / 2, 0)).outline_size = 6
+	Build.box(self, Vector3(0.15, 2.8, 6.0), Vector3(x, 1.9, -1.0), Color("e9ecf2"), false)
+	Build.label(self, info["board"].to_upper(), Vector3(x + 0.078, 3.1, -1.0), 22, Color("26324d"), Color(0, 0, 0, 0), Vector3(0, PI / 2, 0), Vector2(5.6, 0.3))
 	var ids := []
 	for p in Layout.PARCELS:
 		if p["id"] != "works":
@@ -270,7 +269,7 @@ func _make_board() -> void:
 	var telecom := kind in ["datacenter", "exchange"]
 	if telecom:
 		Build.box(self, Vector3(0.25, 0.5, 5.6), Vector3(x + 0.15, 0.95, -1.0), Color("2a3450"), false, Vector3.ZERO, false)
-		Build.label(self, "SWITCH", Vector3(x + 0.3, 0.95, -3.4), 18, Color.WHITE, Color("2a3450"), Vector3(0, PI / 2, 0))
+		Build.label(self, "SWITCH", Vector3(x + 0.278, 0.95, -3.4), 18, Color.WHITE, Color(0, 0, 0, 0), Vector3(0, PI / 2, 0), Vector2(0.8, 0.2))
 	for i in ids.size():
 		var pid: String = ids[i]
 		var z := -3.4 + i * 0.95
@@ -295,8 +294,7 @@ func _make_board() -> void:
 				var len := 1.0
 				Build.box(cable, Vector3(0.05, len, 0.05), Vector3(x + 0.18, 1.9 - len * 0.5, z), Color("f2b632") if kind == "datacenter" else Color("4fa3e0"), false, Vector3.ZERO, false)
 				Build.box(cable, Vector3(0.1, 0.1, 0.1), Vector3(x + 0.18, 1.9, z), Color("2a2a32"), false, Vector3.ZERO, false)
-		var lbl := Build.label(self, String(Layout.parcel_by_id(pid)["name"]).replace(" ", "\n"), Vector3(x + 0.12, 2.8, z), 14, Color("26324d"), Color.WHITE, Vector3(0, PI / 2, 0))
-		lbl.outline_size = 6
+		Build.label(self, String(Layout.parcel_by_id(pid)["name"]).replace(" ", "\n"), Vector3(x + 0.078, 2.76, z), 14, Color("26324d"), Color(0, 0, 0, 0), Vector3(0, PI / 2, 0), Vector2(0.85, 0.32))
 		_switches[pid] = {"node": sw, "lamp": lamp, "cable": cable, "on": null}
 		var it := _interact("d_" + pid, Vector3(x + 0.2, 1.9, z), "pctrl", "", 2.2)
 		it["act"] = "district"
@@ -309,7 +307,7 @@ func _make_feed() -> void:
 	Build.box(self, Vector3(1.6, 1.2, 1.6), hp + Vector3(0, 0.6, 0), Color("6b6f7a"), true)
 	Build.put(self, Build.cyl_mesh(1.1, 0.5, 0.9, 4), hp + Vector3(0, 1.65, 0), Build.mat(Color("8a93a6"), 0.5), Vector3(0, PI / 4, 0))
 	_hopper_fill = Build.box(self, Vector3(1.3, 1.0, 0.05), hp + Vector3(0, 0.6, 0.81), Color("c9a479"), false, Vector3.ZERO, false)
-	Build.label(self, "HOPPER: " + info["feed"].to_upper(), hp + Vector3(0, 2.4, 0.4), 20, Color("26324d"), Color.WHITE).outline_size = 6
+	Build.label(self, info["feed"].to_upper(), hp + Vector3(-0.805, 0.6, 0), 20, Color.WHITE, Color(0, 0, 0, 0), Vector3(0, -PI / 2, 0), Vector2(1.4, 0.3))
 	var it := _interact("hopper", hp + Vector3(0, 1.3, 0.5), "pctrl", "", 2.4)
 	it["act"] = "hopper"
 	var pp := Vector3(5.6, 0, 3.6)
@@ -317,7 +315,8 @@ func _make_feed() -> void:
 	for i in 8:
 		var s := Build.put(self, Build.capsule_mesh(0.3, 0.9), pp + Vector3(-0.6 + (i % 4) * 0.4 + (0.2 if i >= 4 else 0.0), 0.3 + int(i / 4) * 0.45, 0.3 * ((i % 2) - 0.5)), Build.mat(sack_col), Vector3(PI / 2, 0, 0), false)
 		_sacks.append(s)
-	Build.label(self, info["feed"].to_upper() + " DELIVERIES", pp + Vector3(0, 1.6, 0), 18, Color("26324d"), Color.WHITE).outline_size = 6
+	Build.box(self, Vector3(0.08, 1.5, 0.08), pp + Vector3(-1.15, 0.75, 0), Color("6b5a4e"), false)
+	Build.sign(self, info["feed"].to_upper(), pp + Vector3(-1.19, 1.3, 0), Vector2(1.2, 0.36), Color("f4f1ea"), Color("26324d"), Vector3(0, -PI / 2, 0))
 	var it2 := _interact("pile", pp + Vector3(0, 0.8, 0), "pctrl", "", 2.2)
 	it2["act"] = "pile"
 
@@ -330,7 +329,7 @@ func _make_shelf() -> void:
 	for i in 4:
 		var b := Build.box(self, Vector3(0.4, 0.3, 0.35), sp + Vector3(-0.35, 0.88 + int(i / 2) * 0.7, -0.45 + (i % 2) * 0.9), Color("4f7fc4"), false, Vector3.ZERO, false)
 		_spares.append(b)
-	Build.label(self, "SPARE PARTS", sp + Vector3(-0.35, 2.2, 0), 18, Color("26324d"), Color.WHITE, Vector3(0, -PI / 2, 0)).outline_size = 6
+	Build.sign(self, "SPARE PARTS", sp + Vector3(-0.25, 2.15, 0), Vector2(1.6, 0.3), Color("f4f1ea"), Color("26324d"), Vector3(0, -PI / 2, 0))
 	var it := _interact("shelf", sp + Vector3(-0.4, 1.2, 0), "pctrl", "", 2.0)
 	it["act"] = "shelf"
 
@@ -343,7 +342,7 @@ func _make_office() -> void:
 	Build.put(self, Build.box_mesh(Vector3(0.08, 2.6, 2.2)), o + Vector3(2.0, 1.3, -0.7), Build.glass(Color(0.8, 0.9, 1.0, 0.25)), Vector3.ZERO, false)
 	Build.add_box_shape(self, Vector3(0.08, 2.6, 1.6), o + Vector3(2.0, 1.3, -1.0))
 	Build.box(self, Vector3(4.2, 0.1, 3.8), o + Vector3(0, 2.6, 0), Color("e9ecf2"), false)
-	Build.label(self, "MANAGER", o + Vector3(0, 2.25, -1.75), 22, Color("26324d"), Color.WHITE).outline_size = 6
+	Build.sign(self, "MANAGER", o + Vector3(0, 2.3, -1.84), Vector2(1.4, 0.3), Color("f4f1ea"), Color("26324d"), Vector3(0, PI, 0))
 	Build.box(self, Vector3(2.0, 0.8, 0.9), o + Vector3(-0.4, 0.4, -0.6), Color("a8774f"), true)
 	Build.box(self, Vector3(0.9, 0.6, 0.06), o + Vector3(-0.4, 1.15, -0.85), Color("2a3450"), false)
 	Build.put(self, Build.box_mesh(Vector3(0.8, 0.5, 0.02)), o + Vector3(-0.4, 1.15, -0.81), Build.mat(Color("6fc2ff"), 0.3, 2.2), Vector3.ZERO, false)

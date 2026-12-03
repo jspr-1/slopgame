@@ -82,14 +82,12 @@ func _make_biz(id: String, type: String) -> Dictionary:
 	var side := 3.4 if type != "store" else 6.4
 	var root := _node_at(f["door"] + f["t"] * side + f["n"] * 0.4, f["yaw"])
 	d["root"] = root
-	Build.box(root, Vector3(0.12, 2.2, 0.12), Vector3(0, 1.1, 0), Color("6b5a4e"), false)
+	Build.box(root, Vector3(0.12, 1.96, 0.12), Vector3(0, 0.98, 0), Color("6b5a4e"), false)   # ends under the board
 	Build.box(root, Vector3(1.5, 0.9, 0.08), Vector3(0, 2.4, 0), Color("fbfbf7"), false)
-	d["sign_a"] = _sign_label(root, Vector3(0, 2.58, 0.06), 64)
-	d["sign_b"] = _sign_label(root, Vector3(0, 2.24, 0.06), 48)
-	var back_a := _sign_label(root, Vector3(0, 2.58, -0.06), 64)
-	back_a.rotation.y = PI
-	var back_b := _sign_label(root, Vector3(0, 2.24, -0.06), 48)
-	back_b.rotation.y = PI
+	d["sign_a"] = _sign_label(root, Vector3(0, 2.58, 0.045), Vector2(1.36, 0.34))
+	d["sign_b"] = _sign_label(root, Vector3(0, 2.2, 0.045), Vector2(1.36, 0.3))
+	var back_a := _sign_label(root, Vector3(0, 2.58, -0.045), Vector2(1.36, 0.34), PI)
+	var back_b := _sign_label(root, Vector3(0, 2.2, -0.045), Vector2(1.36, 0.3), PI)
 	d["back_a"] = back_a
 	d["back_b"] = back_b
 	# worn look: planks, grime, weeds
@@ -123,13 +121,8 @@ func _make_biz(id: String, type: String) -> Dictionary:
 		var st := _node_at(sp, f["yaw"])
 		Build.box(st, Vector3(0.9, 1.1, 0.06), Vector3(0, 0.55, 0.18), Color("2c3e50"), false, Vector3(-0.3, 0, 0))
 		Build.box(st, Vector3(0.9, 1.1, 0.06), Vector3(0, 0.55, -0.18), Color("2c3e50"), false, Vector3(0.3, 0, 0))
-		var sl := Label3D.new()
-		sl.font_size = 56
-		sl.pixel_size = 0.004
-		sl.outline_size = 0
-		sl.position = Vector3(0, 0.62, 0.23)
-		sl.rotation.x = -0.3
-		st.add_child(sl)
+		# printed on the front board of the A-frame, flush with its tilted face
+		var sl := Build.label(st, "", Vector3(0, 0.627, 0.192), 24, Color.WHITE, Color(0, 0, 0, 0), Vector3(-0.3, 0, 0), Vector2(0.78, 0.5))
 		d["strat"] = st
 		d["strat_label"] = sl
 		var it := world._add_interact(sp + Vector3(0, 1.0, 0), "strategy", "st:" + id, "", 1.8)
@@ -156,15 +149,8 @@ func _make_biz(id: String, type: String) -> Dictionary:
 	return d
 
 
-func _sign_label(parent: Node3D, pos: Vector3, size: int) -> Label3D:
-	var l := Label3D.new()
-	l.font_size = size
-	l.pixel_size = 0.005
-	l.outline_size = 0
-	l.modulate = UITheme.INK
-	l.position = pos
-	parent.add_child(l)
-	return l
+func _sign_label(parent: Node3D, pos: Vector3, fit: Vector2, yaw := 0.0) -> Label3D:
+	return Build.label(parent, "", pos, 40, UITheme.INK, Color(0, 0, 0, 0), Vector3(0, yaw, 0), fit)
 
 
 func _make_manager(d: Dictionary, id: String, m: Dictionary) -> void:
@@ -247,9 +233,9 @@ func _make_goals_board() -> void:
 	var n := _node_at(p, o["rot"] - PI / 2)
 	Build.box(n, Vector3(3.6, 2.2, 0.08), Vector3(0, 2.3, 0), Color("2f4a3a"), false)
 	Build.box(n, Vector3(3.8, 0.12, 0.14), Vector3(0, 1.17, 0.03), Color("a8774f"), false)
-	_stage_label = Build.label(n, "", Vector3(0, 3.1, 0.06), 64, Color("f2c94c"), Color("2f4a3a"))
+	_stage_label = Build.label(n, "", Vector3(0, 3.1, 0.045), 64, Color("f2c94c"), Color(0, 0, 0, 0), Vector3.ZERO, Vector2(3.3, 0.36))
 	for i in 3:
-		var l := Build.label(n, "", Vector3(-1.55, 2.6 - i * 0.48, 0.06), 44, Color.WHITE, Color("2f4a3a"))
+		var l := Build.label(n, "", Vector3(-1.55, 2.6 - i * 0.48, 0.045), 44, Color.WHITE, Color(0, 0, 0, 0), Vector3.ZERO, Vector2(3.1, 0.38))
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		_goal_labels.append(l)
 

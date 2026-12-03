@@ -135,19 +135,43 @@ static func add_cyl_shape(parent: Node3D, r: float, h: float, pos: Vector3) -> v
 	parent.add_child(cs)
 
 
-static func label(parent: Node3D, text: String, pos: Vector3, size := 96, color := Color.WHITE, outline := Color(0.15, 0.2, 0.35), rot := Vector3.ZERO) -> Label3D:
-	var l := Label3D.new()
+## Text in the world. fit (metres) is the largest it may get: it shrinks to stay on its sign.
+## A plate colour gives it its own backing board, sized to the text. Labels with a fit or a
+## plate are printed flat on their surface: no outline, lit like paint.
+static func label(parent: Node3D, text: String, pos: Vector3, size := 96, color := Color.WHITE, outline := Color(0.15, 0.2, 0.35), rot := Vector3.ZERO, fit := Vector2.ZERO, plate := Color(0, 0, 0, 0)) -> SignLabel:
+	var l := SignLabel.new()
 	l.text = text
-	l.font_size = size
-	l.pixel_size = 0.01
+	# render glyphs at a large size and scale them down, so text stays crisp up close
+	l.font_size = maxi(size, 64)
+	l.base_pixel = 0.01 * size / float(l.font_size)
+	l.fit = fit
+	l.plate_color = plate
 	l.modulate = color
 	l.outline_modulate = outline
-	l.outline_size = 18
+	l.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	l.alpha_cut = Label3D.ALPHA_CUT_OPAQUE_PREPASS
+	if fit != Vector2.ZERO or plate.a > 0.0:
+		l.outline_size = 0
+		l.shaded = true
+	else:
+		l.outline_size = int(18.0 * l.font_size / float(size))
+		l.shaded = false
 	l.position = pos
 	l.rotation = rot
-	l.shaded = false
-	l.double_sided = false
+	l.double_sided = fit == Vector2.ZERO and plate.a <= 0.0
 	parent.add_child(l)
+	l.refit()
+	return l
+
+
+## A small board with writing on it. `pos` is the centre of the board's back face, where it
+## touches the wall; the writing shrinks to stay inside the board.
+static func sign(parent: Node3D, text: String, pos: Vector3, board: Vector2, board_color: Color, color := Color.WHITE, rot := Vector3.ZERO, depth := 0.03) -> SignLabel:
+	var off := Basis.from_euler(rot) * Vector3(0, 0, depth + 0.004)
+	var l := label(parent, text, pos + off, 64, color, Color(0, 0, 0, 0), rot, board - Vector2(0.16, 0.1), board_color)
+	l.plate_size = board
+	l.plate_depth = depth
+	l.refit()
 	return l
 
 
@@ -179,7 +203,7 @@ static func hollow(b: StaticBody3D, size: Vector3, wall: Color, roof: Color, doo
 		var depth := size.z if side % 2 == 0 else size.x
 		var x := -span / 2 + 2.0
 		while x < span / 2 - 0.5:
-			if not (side == 0 and absf(x) < door_w / 2 + 0.4):
+			if side != 0:   # the front stays clean for windows and signs
 				k.box(Vector3(0.12, size.y - 0.55, 0.06), Vector3(x, 0.5 + (size.y - 0.5) / 2, depth / 2 + 0.03), wall.darkened(0.05), Kit.MATTE, 0.015)
 			x += 2.0
 		k.box(Vector3(span + 0.02, 0.12, 0.08), Vector3(0, size.y * 0.62, depth / 2 + 0.04), wall.darkened(0.08), Kit.MATTE, 0.02)
