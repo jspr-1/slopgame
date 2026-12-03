@@ -11,6 +11,7 @@ Nothing here is committed scope. Pick ideas up when playing the prototype shows 
 | 003 | [Simple UI, deep economy](003-simple-ui-deep-economy.md) | Sketched | Whole game: design rule plus advisors, newspaper, mini-games, NPC managers |
 | 004 | [Politics, lobbies & reelection](004-politics-lobbies-reelection.md) | Sketched | Idea 003 (Town Hall, newspaper), idea 001 (taxes, zoning), villager happiness |
 | 005 | [NPC identities & daily lives](005-npc-identities.md) | Sketched | Economy tick, NPC level-of-detail system, housing (001) |
+| 006 | [Construction company](006-construction-company.md) | Sketched | Planning table and roads (001), warehouse and imports, NPC crew (005) |
 
 **Status values:** Sketched → Refined → Planned → Building → Shipped (or Parked)
 
