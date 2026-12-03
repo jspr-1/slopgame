@@ -175,6 +175,7 @@ godot --path . -- --host --name=Jasper
 godot --path . -- --join=192.168.1.23 --name=Friend
 godot --path . -- --host --script=showcase      # start with four plants already built, for a quick look
 godot --path . -- --host --speed=10              # start at 10x speed
+godot --path . -- --host --gfx=medium            # graphics: high (desktop GPU), medium (laptops, Macs), low
 ```
 Automated checks (no window needed): `godot --headless --path . -- --host --speed=10 --autotest=100 --script=plants` builds plants, hookups and a road, repairs a broken plant by hand and prints the state. `--script=outage` switches off water imports to test people moving out. `--script=trade` builds a transport hub and places a few regional orders. Add `--map=1` to open the map zoomed out (or `--map=town`, `--map=1:hollin` with Hollin selected).
 
@@ -206,7 +207,11 @@ scripts/sim/region.gd    the country: places, roads, goods, travel times (shared
 scripts/sim/region_sim.gd regional markets, orders, shipments, transport hub, booms and busts (host only)
 scripts/world/layout.gd  map layout and road graph (shared)
 scripts/world/world.gd   builds the village from primitive shapes, day/night, villagers, trucks, other mayors
-scripts/world/build.gd   helpers for the soft clay-like look
+scripts/world/build.gd   helpers for simple shapes (now with rounded edges)
+scripts/world/kit.gd     procedural model kit: bevelled boxes, lathed shapes, tubes, windows, merged per material
+scripts/world/models.gd  every building, prop, vehicle, tree and villager, generated with the kit
+scripts/world/gfx.gd     graphics quality presets (auto, or --gfx=low|medium|high)
+shaders/grass.gdshader   texture-free grass with gentle colour variation
 scripts/world/infra_view.gd  zone signs, utility poles and boxes, planned roads, work sites, planning table model
 scripts/world/plant_view.gd  utility plant buildings, their machines and the hands-on controls
 scripts/player/player.gd first-person controller
@@ -216,7 +221,7 @@ scripts/ui/icons.gd      goods, places and trucks drawn from shapes
 scripts/ui/*             HUD, dashboard, planning table, charts, start menu, theme
 play.command             double-click on a Mac: update and play
 ```
-Everything is made in code from primitive shapes. There are no imported assets yet, so the look can be swapped later for CC0 models such as Kenney or Quaternius.
+Everything is made in code. There are no textures or imported assets: models are generated from bevelled shapes with colours stored in the vertices, so they stay crisp up close, and each building is merged into a few meshes so it stays cheap to draw. The look follows soft clay-style city renders: pastel walls, a few strong accents, fine geometric detail (window frames, sills, AC units, railings, downpipes, planters), soft shadows and ambient occlusion, and windows and signs that glow at night.
 
 ## Not in prototype 1
 No saving, no sound, and no menus beyond host and join. Roads can only be built where the plan has them (three planned roads), and they don't affect traffic yet. Regional transport is trucks only (no rail or ships yet), you can't build or buy anything outside the village, and mayors can't invest in regional roads yet. The numbers in the simulation are first guesses and need balancing as we play.

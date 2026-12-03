@@ -115,27 +115,48 @@ func _set_decor(pid: String, u: String, on: bool) -> void:
 				if i % 2 == 0:
 					_hydrant(n, at + side * 1.3)
 				else:
-					Build.put(n, Build.cyl_mesh(0.45, 0.45, 0.05, 20), at + side * 1.2 + Vector3(0, 0.03, 0), Build.mat(Color("5d6476"), 0.5), Vector3.ZERO, false)
+					var k4 := Kit.new()
+					var mp := at + side * 1.2
+					k4.cyl(0.46, 0.04, mp + Vector3(0, 0.02, 0), Color("6a6e78"), Kit.METAL, 24, Vector3.ZERO, 0.01)
+					for gx in range(-3, 4):
+						k4.box(Vector3(0.04, 0.012, 0.7 - absf(gx) * 0.12), mp + Vector3(gx * 0.11, 0.045, 0), Color("585c66"), Kit.METAL, 0.0)
+					k4.commit(n, "Manhole")
 			"gas":
 				if i % 2 == 1:
 					var g := Node3D.new()
 					g.position = at - side * 1.2
 					n.add_child(g)
-					Build.box(g, Vector3(0.5, 0.7, 0.3), Vector3(0, 0.6, 0), Color("f2c94c"))
-					Build.box(g, Vector3(0.08, 0.6, 0.08), Vector3(0, 0.15, 0), Color("8a8f9c"), false)
-					Build.put(g, Build.cyl_mesh(0.1, 0.1, 0.04), Vector3(0, 0.7, 0.17), Build.mat(Color.WHITE), Vector3(PI / 2, 0, 0), false)
+					var k := Kit.new()
+					k.box(Vector3(0.12, 0.3, 0.12), Vector3(0, 0.15, 0), Color("8a8f9c"), Kit.METAL, 0.02)
+					k.box(Vector3(0.5, 0.62, 0.3), Vector3(0, 0.62, 0), Color("f2c94c"), Kit.SATIN, 0.05)
+					k.box(Vector3(0.4, 0.2, 0.02), Vector3(0, 0.75, 0.155), Color("f7f3e6"), Kit.SATIN, 0.01)
+					k.cyl(0.07, 0.03, Vector3(0, 0.52, 0.16), Color("e8e8e8"), Kit.SATIN, 16, Vector3(PI / 2, 0, 0), 0.01)
+					k.tube(Vector3(-0.15, 0.31, 0), Vector3(-0.15, 0.0, 0), 0.03, Color("c9a640"), Kit.METAL)
+					k.tube(Vector3(0.15, 0.31, 0), Vector3(0.15, 0.0, 0), 0.03, Color("c9a640"), Kit.METAL)
+					k.commit(g, "GasMeter")
 			"internet":
 				if i % 3 == 1:
 					var c := Node3D.new()
 					c.position = at + side * 1.4
 					n.add_child(c)
-					Build.box(c, Vector3(0.7, 1.1, 0.45), Vector3(0, 0.55, 0), Color("3f9e6e"))
-					Build.put(c, Build.sphere_mesh(0.05), Vector3(0.2, 0.95, 0.24), Build.mat(Color("8cf0a0"), 0.3, 3.0), Vector3.ZERO, false)
+					var k2 := Kit.new()
+					k2.box(Vector3(0.78, 0.12, 0.52), Vector3(0, 0.06, 0), Color("bdbcb8"), Kit.MATTE, 0.03)
+					k2.box(Vector3(0.7, 1.05, 0.45), Vector3(0, 0.64, 0), Color("4f9e7a"), Kit.SATIN, 0.04)
+					k2.box(Vector3(0.76, 0.06, 0.5), Vector3(0, 1.19, 0), Color("448c6b"), Kit.SATIN, 0.02)
+					k2.box(Vector3(0.015, 0.95, 0.02), Vector3(0, 0.64, 0.23), Color("3a7a5c"), Kit.SATIN, 0.0)
+					for vy in 5:
+						k2.box(Vector3(0.22, 0.015, 0.02), Vector3(-0.2, 0.3 + vy * 0.05, 0.23), Color("3a7a5c"), Kit.SATIN, 0.0)
+					k2.box(Vector3(0.03, 0.12, 0.04), Vector3(0.05, 0.7, 0.24), Color("cfd3d8"), Kit.METAL, 0.01)
+					k2.commit(c, "Cabinet")
+					Build.put(c, Build.sphere_mesh(0.035), Vector3(0.2, 1.0, 0.235), Build.mat(Color("8cf0a0"), 0.3, 3.0), Vector3.ZERO, false)
 			"phone":
 				if i == 0:
 					_phone_booth(n, at - side * 1.6)
 				elif i % 3 == 2:
-					Build.box(n, Vector3(0.5, 0.9, 0.35), at - side * 1.4 + Vector3(0, 0.45, 0), Color("8a8f9c"))
+					var k3 := Kit.new()
+					k3.box(Vector3(0.5, 0.9, 0.35), at - side * 1.4 + Vector3(0, 0.45, 0), Color("8a8f9c"), Kit.SATIN, 0.04)
+					k3.box(Vector3(0.56, 0.05, 0.4), at - side * 1.4 + Vector3(0, 0.92, 0), Color("7a7f8a"), Kit.SATIN, 0.02)
+					k3.commit(n, "PhoneBox")
 
 
 ## Which way is "away from the road" at a decor point, so boxes sit off the pavement.
@@ -158,30 +179,50 @@ func _side_dir(p: Vector2) -> Vector3:
 
 
 func _pole(n: Node3D, at: Vector3, yaw: float) -> void:
-	var wood := Color("8a5a3c")
-	var bs := Basis(Vector3.UP, yaw)
-	Build.put(n, Build.cyl_mesh(0.11, 0.15, 5.6), at + Vector3(0, 2.8, 0), Build.mat(wood))
-	Build.box(n, Vector3(1.6, 0.12, 0.12), at + Vector3(0, 5.2, 0), wood, false, Vector3(0, yaw, 0))
+	var k := Kit.new()
+	var wood := Color("9a7458")
+	k.lathe([Vector2(0.17, 0), Vector2(0.15, 0.4), Vector2(0.11, 5.6), Vector2(0.09, 5.7), Vector2(0.0, 5.72)], at, wood, Kit.MATTE, 12)
+	k.push(at, yaw)
+	k.box(Vector3(1.7, 0.13, 0.13), Vector3(0, 5.2, 0.05), wood.darkened(0.08), Kit.MATTE, 0.02)
+	for sx in [-1.0, 1.0]:
+		k.tube(Vector3(sx * 0.55, 5.2, 0.05), Vector3(0, 4.75, 0.05), 0.025, Color("6a6e78"), Kit.METAL)
 	for x in [-0.65, 0.0, 0.65]:
-		Build.put(n, Build.cyl_mesh(0.05, 0.07, 0.18), at + bs * Vector3(x, 5.35, 0), Build.mat(Color("cfe3f7"), 0.2), Vector3.ZERO, false)
+		k.lathe([Vector2(0.05, 0), Vector2(0.07, 0.04), Vector2(0.045, 0.08), Vector2(0.065, 0.12), Vector2(0.04, 0.16), Vector2(0.0, 0.2)], Vector3(x, 5.27, 0.05), Color("cfe3f7"), Kit.SATIN, 10)
+	# a transformer can on some poles
+	if int(absf(at.x * 7.0 + at.z * 3.0)) % 3 == 0:
+		k.cyl(0.28, 0.75, Vector3(0, 4.0, 0.36), Color("a7adb6"), Kit.SATIN, 16)
+		k.cyl(0.3, 0.06, Vector3(0, 4.4, 0.36), Color("8f959e"), Kit.SATIN, 16, Vector3.ZERO, 0.0)
+		k.box(Vector3(0.08, 0.5, 0.2), Vector3(0, 4.0, 0.12), Color("8f959e"), Kit.METAL, 0.01)
+	k.pop()
+	k.commit(n, "Pole")
 
 
 func _wire(n: Node3D, a: Vector3, b: Vector3) -> void:
+	var k := Kit.new()
 	var d := (b - a).normalized()
 	var perp := Vector3(d.z, 0, -d.x)
 	for x in [-0.65, 0.65]:
-		var off: Vector3 = perp * x + Vector3(0, 0.1, 0)
-		var mid := (a + b) * 0.5 + off - Vector3(0, 0.35, 0)
-		var len := a.distance_to(b)
-		var mi := Build.put(n, Build.box_mesh(Vector3(0.03, 0.03, len)), mid, Build.mat(Color("2a2a32")), Vector3.ZERO, false)
-		mi.look_at_from_position(mid, mid + (b - a), Vector3.UP)
+		var off: Vector3 = perp * x + Vector3(0, 0.12, 0)
+		# a sagging cable in a few straight pieces
+		var prev := a + off
+		for i in range(1, 9):
+			var t := float(i) / 8.0
+			var p := a.lerp(b, t) + off - Vector3(0, sin(t * PI) * 0.45, 0)
+			k.tube(prev, p, 0.014, Color("2a2a32"), Kit.SATIN, 4)
+			prev = p
+	k.commit(n, "Wire")
 
 
 func _hydrant(n: Node3D, at: Vector3) -> void:
-	var red := Color("e0483f")
-	Build.put(n, Build.cyl_mesh(0.16, 0.2, 0.7), at + Vector3(0, 0.35, 0), Build.mat(red))
-	Build.put(n, Build.sphere_mesh(0.17), at + Vector3(0, 0.72, 0), Build.mat(red))
-	Build.put(n, Build.cyl_mesh(0.07, 0.07, 0.5), at + Vector3(0, 0.45, 0), Build.mat(red.darkened(0.2)), Vector3(0, 0, PI / 2))
+	var red := Color("df5a43")
+	var k := Kit.new()
+	k.cyl(0.22, 0.08, at + Vector3(0, 0.04, 0), red.darkened(0.15), Kit.SATIN, 16, Vector3.ZERO, 0.02)
+	k.lathe([Vector2(0.15, 0.0), Vector2(0.15, 0.55), Vector2(0.19, 0.58), Vector2(0.19, 0.64), Vector2(0.16, 0.66), Vector2(0.14, 0.78), Vector2(0.06, 0.86), Vector2(0.05, 0.92), Vector2(0.0, 0.93)], at + Vector3(0, 0.08, 0), red, Kit.SATIN, 18)
+	for sx in [-1.0, 1.0]:
+		k.cyl(0.07, 0.16, at + Vector3(sx * 0.2, 0.52, 0), red, Kit.SATIN, 12, Vector3(0, 0, PI / 2), 0.015)
+		k.cyl(0.085, 0.04, at + Vector3(sx * 0.29, 0.52, 0), Color("d9dbe0"), Kit.METAL, 6, Vector3(0, 0, PI / 2), 0.0)
+	k.cyl(0.09, 0.12, at + Vector3(0, 0.46, 0.18), red, Kit.SATIN, 12, Vector3(PI / 2, 0, 0), 0.015)
+	k.commit(n, "Hydrant")
 
 
 func _phone_booth(n: Node3D, at: Vector3) -> void:
@@ -189,16 +230,22 @@ func _phone_booth(n: Node3D, at: Vector3) -> void:
 	b.position = at
 	n.add_child(b)
 	var purple := Color("7d64c9")
-	Build.box(b, Vector3(1.0, 0.12, 1.0), Vector3(0, 2.3, 0), purple)
-	for x in [-0.45, 0.45]:
-		for z in [-0.45, 0.45]:
-			Build.box(b, Vector3(0.1, 2.3, 0.1), Vector3(x, 1.15, z), purple, false)
-	Build.put(b, Build.box_mesh(Vector3(0.85, 1.6, 0.85)), Vector3(0, 1.2, 0), Build.glass(Color(0.85, 0.9, 1.0, 0.3)), Vector3.ZERO, false)
-	Build.box(b, Vector3(0.3, 0.4, 0.15), Vector3(0, 1.4, -0.35), Color("2a3450"), false)
-	Build.label(b, "PHONE", Vector3(0, 2.2, 0.52), 24, Color.WHITE, purple.darkened(0.3))
+	var k := Kit.new()
+	k.box(Vector3(1.05, 0.08, 1.05), Vector3(0, 0.04, 0), Color("bdbcb8"), Kit.MATTE, 0.02)
+	k.box(Vector3(1.1, 0.3, 1.1), Vector3(0, 2.4, 0), purple, Kit.SATIN, 0.06)
+	k.box(Vector3(1.0, 0.1, 1.0), Vector3(0, 2.6, 0), purple.darkened(0.15), Kit.SATIN, 0.04)
+	k.box(Vector3(0.9, 0.2, 0.02), Vector3(0, 2.4, 0.56), Color("f4f2ff"), Kit.GLOW, 0.01)
+	for x in [-0.47, 0.47]:
+		for z in [-0.47, 0.47]:
+			k.box(Vector3(0.09, 2.25, 0.09), Vector3(x, 1.2, z), purple, Kit.SATIN, 0.02)
+	for sd in [-1.0, 1.0]:
+		k.box(Vector3(0.86, 1.9, 0.02), Vector3(0, 1.25, sd * 0.47), Color(0.85, 0.9, 1.0, 0.25), Kit.CLEAR, 0.0)
+		k.box(Vector3(0.02, 1.9, 0.86), Vector3(sd * 0.47, 1.25, 0), Color(0.85, 0.9, 1.0, 0.25), Kit.CLEAR, 0.0)
+		k.box(Vector3(0.86, 0.06, 0.05), Vector3(0, 0.9, sd * 0.47), purple, Kit.SATIN, 0.01)
+	k.box(Vector3(0.32, 0.45, 0.14), Vector3(0, 1.4, -0.38), Color("2a3040"), Kit.SATIN, 0.03)
+	k.box(Vector3(0.08, 0.22, 0.06), Vector3(0.1, 1.42, -0.29), Color("1d2130"), Kit.SATIN, 0.02)
+	k.commit(b, "Booth")
 
-
-# ---------------------------------------------------------------- planned roads
 
 func _set_road(id: String, built: bool) -> void:
 	if _roads.has(id):

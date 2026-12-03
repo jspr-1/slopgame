@@ -55,8 +55,10 @@ func _ready() -> void:
 	Build.box(self, Vector3(9, 1.2, 0.2), Vector3(0, S.y - 1.0, front + 0.05), roof.darkened(0.2))
 	Build.label(self, info["name"].to_upper(), Vector3(0, S.y - 1.0, front + 0.17), 70, Color.WHITE, roof.darkened(0.5))
 	Build.label(self, "LOT " + lot["id"], Vector3(4.0, 3.9, front + 0.17), 28, Color.WHITE, roof.darkened(0.5))
+	var wk := Kit.new()
 	for x in [-5.5, 5.5]:
-		Build.put(self, Build.box_mesh(Vector3(2.6, 1.6, 0.5)), Vector3(x, 2.4, front - 0.2), world.window_mat, Vector3.ZERO, false)
+		wk.window(2.6, 1.6, Vector3(x, 2.4, front), Models.FRAME_DARK, Kit.WINDOW, 3, Models.GLASS_BLUE, true)
+	wk.commit(self, "Windows")
 	_status_mat = Build.mat(Color("4fbf6a"), 0.3, 2.5).duplicate()
 	Build.put(self, Build.sphere_mesh(0.3), Vector3(0, 4.0, front + 0.3), _status_mat, Vector3.ZERO, false)
 	Build.put(self, Build.sphere_mesh(0.35), Vector3(0, S.y - 0.6, -S.z / 2 + 1.0), _status_mat, Vector3.ZERO, false)
