@@ -156,7 +156,7 @@ func update_state(s: Dictionary) -> void:
 	var net := 0.0
 	for k in ["income_tax", "sales_tax", "business_tax", "dividends", "utility_bills", "grants"]:
 		net += b.get(k, 0.0)
-	for k in ["wages", "upkeep", "building", "funding", "utility_imports", "subsidies"]:
+	for k in ["wages", "upkeep", "building", "funding", "utility_imports", "subsidies", "pensions"]:
 		net -= b.get(k, 0.0)
 	var r2 := HBoxContainer.new()
 	r2.add_theme_constant_override("separation", 8)

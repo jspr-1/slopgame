@@ -1227,3 +1227,348 @@ static func person(k: Kit, shirt: Color, pants: Color, skin: Color, hair: Color,
 	if hat:
 		k.cyl(0.27, 0.025, Vector3(0, 1.86, 0), shirt.darkened(0.35), Kit.MATTE, 18, Vector3.ZERO, 0.01)
 		k.lathe([Vector2(0, 0), Vector2(0.17, 0), Vector2(0.15, 0.14), Vector2(0.0, 0.16)], Vector3(0, 1.86, 0), shirt.darkened(0.35), Kit.MATTE, 16)
+
+
+## A four-storey apartment block for a small lot: pastel render, balconies, a roof terrace.
+static func apartments(k: Kit, body: Node3D, idx: int) -> void:
+	var w := 8.0
+	var d := 8.0
+	var fz := d / 2
+	var floors := 4
+	var fh := 3.0
+	var plinth := 0.4
+	var h := plinth + floors * fh
+	var wall: Color = [Color("f0d2c4"), Color("c9d8e8"), Color("dfe5d0"), Color("ecdfbd")][absi(idx) % 4]
+	var accent: Color = [Color("c8664f"), Color("4f6d9a"), Color("5d7a6a"), Color("c99b6d")][absi(idx) % 4]
+	k.box(Vector3(w + 0.1, plinth, d + 0.1), Vector3(0, plinth / 2, 0), STONE.darkened(0.05), Kit.MATTE, 0.03)
+	k.box(Vector3(w, h - plinth, d), Vector3(0, plinth + (h - plinth) / 2, 0), wall, Kit.MATTE, 0.03)
+	Build.add_box_shape(body, Vector3(w, h, d), Vector3(0, h / 2, 0))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = idx * 17 + 3
+	for f in floors:
+		var y := plinth + f * fh
+		# floor band
+		k.box(Vector3(w + 0.12, 0.16, d + 0.12), Vector3(0, y + fh, 0), wall.darkened(0.07), Kit.MATTE, 0.03)
+		for x in [-2.4, 2.4]:
+			if f == 0 and x < 0.0:
+				continue
+			k.window(1.5, 1.7, Vector3(x, y + 1.55, fz), OFFWHITE, Kit.WINDOW if rng.randf() < 0.6 else Kit.GLASS, 1, GLASS_BLUE, f == 0)
+			if f > 0:
+				# balcony with a glass rail and a plant
+				k.box(Vector3(2.2, 0.14, 1.0), Vector3(x, y + 0.08, fz + 0.5), OFFWHITE, Kit.MATTE, 0.03)
+				k.box(Vector3(2.2, 0.9, 0.04), Vector3(x, y + 0.6, fz + 1.0), accent.lightened(0.35), Kit.SATIN, 0.01)
+				k.tube(Vector3(x - 1.1, y + 1.07, fz + 1.0), Vector3(x + 1.1, y + 1.07, fz + 1.0), 0.025, STEEL)
+				if rng.randf() < 0.6:
+					k.blob(Vector3(0.22, 0.28, 0.22), Vector3(x + 0.7, y + 0.42, fz + 0.65), [LEAF, LEAF_DEEP, Color("f28fb0")][rng.randi() % 3], Kit.LEAF, 0, f)
+		for side in [-1.0, 1.0]:
+			k.push(Vector3(side * w / 2, 0, 0), side * PI / 2)
+			for z in [-1.9, 1.9]:
+				k.window(1.1, 1.5, Vector3(z, y + 1.55, 0), OFFWHITE, Kit.WINDOW if rng.randf() < 0.5 else Kit.GLASS, 1, GLASS_BLUE)
+			k.pop()
+		k.ac_unit(Vector3(w / 2 + 0.17, y + 2.4, -2.6), Color("f0f1f2"), PI / 2, 0.8)
+	# stairwell: a coloured strip with small windows above the entrance
+	k.box(Vector3(1.6, h - plinth + 0.6, 0.2), Vector3(-2.0, plinth + (h - plinth + 0.6) / 2, fz + 0.1), accent, Kit.MATTE, 0.04)
+	for f in range(1, floors):
+		k.window(0.7, 1.0, Vector3(-2.0, plinth + f * fh + 1.6, fz + 0.2), OFFWHITE, Kit.WINDOW, 0, GLASS_BLUE, false)
+	door(k, Vector3(-2.0, plinth, fz + 0.2), 1.1, 2.3, NAVY, OFFWHITE, true)
+	k.box(Vector3(2.0, 0.12, 1.3), Vector3(-2.0, plinth + 2.65, fz + 0.75), OFFWHITE, Kit.MATTE, 0.04)
+	steps(k, Vector3(-2.0, 0, fz + 0.2), 1.8, 2, plinth / 2, 0.3, STONE)
+	# roof: parapet, terrace rail, water tank, vents
+	parapet(k, w + 0.2, d + 0.2, h, 0.5, wall, wall.lightened(0.15), Color("9e9fa0"), 0.25)
+	water_tank(k, Vector3(2.2, h, -2.0))
+	k.roof_vent(Vector3(-2.2, h, -2.2), Color("d9dbde"), 1)
+	k.box(Vector3(3.4, 0.08, 2.2), Vector3(-1.4, h + 0.04, 1.4), WOOD, Kit.MATTE, 0.01)
+	# bike rack and planters by the door
+	for i in 3:
+		k.tube(Vector3(0.4 + i * 0.6, 0.0, fz + 1.4), Vector3(0.4 + i * 0.6, 0.0, fz + 1.4) + Vector3(0, 0.7, 0), 0.03, CHARCOAL)
+	k.planter(Vector3(-3.4, 0, fz + 0.7), Vector2(0.7, 0.7), OFFWHITE, LEAF, true, idx)
+	k.box(Vector3(1.6, 0.06, 2.2), Vector3(-2.0, 0.03, fz + 2.1), Color("dcd8cf"), Kit.MATTE, 0.02)
+
+
+## The village school: two storeys, bright window bands, a bell turret and a fenced yard.
+static func school(k: Kit, body: Node3D) -> void:
+	var s := Vector3(9, 7.0, 8)
+	var fz := s.z / 2
+	var wall := Color("f6e3b4")
+	var band := Color("e2645a")
+	k.box(Vector3(s.x + 0.1, 0.45, s.z + 0.1), Vector3(0, 0.225, 0), STONE.darkened(0.05), Kit.MATTE, 0.03)
+	k.box(Vector3(s.x, s.y - 0.45, s.z), Vector3(0, 0.45 + (s.y - 0.45) / 2, 0), wall, Kit.MATTE, 0.03)
+	Build.add_box_shape(body, s, Vector3(0, s.y / 2, 0))
+	for y in [1.9, 5.0]:
+		k.box(Vector3(s.x + 0.08, 1.7, 0.06), Vector3(0, y, fz + 0.02), band.lightened(0.25) if y < 3.0 else Color("6fa8dc").lightened(0.2), Kit.MATTE, 0.02)
+		for x in [-3.2, -1.6, 1.6, 3.2]:
+			k.window(1.3, 1.4, Vector3(x, y, fz + 0.05), OFFWHITE, Kit.WINDOW, 3, GLASS_BLUE, false)
+	k.box(Vector3(s.x + 0.12, 0.16, s.z + 0.12), Vector3(0, 3.5, 0), wall.darkened(0.08), Kit.MATTE, 0.03)
+	gable_roof(k, s.x, s.z, s.y, 2.2, Color("4f6d9a"), wall, OFFWHITE)
+	# bell turret with a clock
+	k.box(Vector3(1.4, 1.6, 1.4), Vector3(0, s.y + 2.4, 0.0), OFFWHITE, Kit.MATTE, 0.04)
+	k.cyl(0.42, 0.06, Vector3(0, s.y + 2.5, 0.72), Color("fbfbf7"), Kit.SATIN, 20, Vector3(PI / 2, 0, 0), 0.0)
+	k.box(Vector3(0.04, 0.3, 0.02), Vector3(0, s.y + 2.6, 0.76), NAVY, Kit.MATTE, 0.0)
+	k.box(Vector3(0.22, 0.04, 0.02), Vector3(0.1, s.y + 2.5, 0.76), NAVY, Kit.MATTE, 0.0)
+	k.lathe([Vector2(0, 0), Vector2(1.0, 0), Vector2(0, 1.2)], Vector3(0, s.y + 3.2, 0), band, Kit.MATTE, 4, Vector3(0, PI / 4, 0))
+	# entrance with canopy
+	door(k, Vector3(0, 0.45, fz), 1.6, 2.4, Color("3e5f8a"), OFFWHITE, true)
+	k.box(Vector3(3.0, 0.14, 1.6), Vector3(0, 3.0, fz + 0.8), band, Kit.MATTE, 0.04)
+	for x in [-1.35, 1.35]:
+		k.tube(Vector3(x, 0, fz + 1.5), Vector3(x, 2.95, fz + 1.5), 0.05, OFFWHITE, Kit.SATIN, 10)
+	steps(k, Vector3(0, 0, fz), 2.4, 3, 0.15, 0.3, STONE)
+	# a fenced yard on one side with a hopscotch and a little climbing frame
+	k.box(Vector3(2.4, 0.04, 3.4), Vector3(-3.1, 0.02, fz + 2.4), Color("e8b0a0"), Kit.MATTE, 0.01)
+	for i in 5:
+		k.box(Vector3(0.36, 0.01, 0.36), Vector3(-3.1, 0.05, fz + 1.2 + i * 0.5), OFFWHITE, Kit.MATTE, 0.0)
+	for x in [-4.4, -1.8]:
+		k.tube(Vector3(x, 0, fz + 0.8), Vector3(x, 0, fz + 4.1), 0.03, STEEL)
+		k.tube(Vector3(x, 0.9, fz + 0.8), Vector3(x, 0.9, fz + 4.1), 0.03, STEEL)
+	k.tube(Vector3(-4.4, 0.9, fz + 4.1), Vector3(-1.8, 0.9, fz + 4.1), 0.03, STEEL)
+	for i in 4:
+		k.tube(Vector3(2.3 + i * 0.5, 0, fz + 2.0), Vector3(2.3 + i * 0.5, 1.4, fz + 2.0), 0.04, [band, SUN, Color("6fa8dc"), LEAF][i])
+	k.tube(Vector3(2.3, 1.4, fz + 2.0), Vector3(3.8, 1.4, fz + 2.0), 0.04, SUN)
+	k.ac_unit(Vector3(s.x / 2 + 0.17, 2.0, -1.5), Color("eef0f2"), PI / 2)
+
+
+# ---------------------------------------------------------------- the construction company
+
+const SITE_YELLOW := Color("f2b632")
+const HIVIS := Color("f08a3a")
+
+
+## The builders' pickup: a yellow flatbed with a beacon, ladders and planks.
+static func builder_van(k: Kit) -> void:
+	k.box(Vector3(2.0, 0.35, 5.2), Vector3(0, 0.6, 0), Color("34363d"), Kit.SATIN, 0.05)
+	k.box(Vector3(2.05, 1.4, 1.9), Vector3(0, 1.35, 1.55), SITE_YELLOW, Kit.SATIN, 0.18)
+	k.box(Vector3(1.95, 0.6, 1.5), Vector3(0, 2.3, 1.4), SITE_YELLOW, Kit.SATIN, 0.2)
+	k.box(Vector3(1.85, 0.8, 0.04), Vector3(0, 1.95, 2.5), GLASS_DARK, Kit.GLASS, 0.0, Vector3(-0.12, 0, 0))
+	for s in [-1.0, 1.0]:
+		k.box(Vector3(0.04, 0.6, 0.9), Vector3(s * 1.03, 2.0, 1.6), GLASS_DARK, Kit.GLASS, 0.0)
+	for x in [-0.75, 0.75]:
+		k.box(Vector3(0.32, 0.18, 0.06), Vector3(x, 1.05, 2.5), Color("fffbe8"), Kit.GLOW, 0.04)
+	k.box(Vector3(0.5, 0.18, 0.3), Vector3(0, 2.68, 1.4), Color("f07a2a"), Kit.GLOW, 0.06)
+	# flatbed with sides, planks and a ladder rack
+	k.box(Vector3(2.05, 0.12, 3.0), Vector3(0, 0.84, -1.0), Color("6a6d75"), Kit.METAL, 0.02)
+	for s in [-1.0, 1.0]:
+		k.box(Vector3(0.06, 0.45, 3.0), Vector3(s * 1.0, 1.1, -1.0), Color("6a6d75"), Kit.METAL, 0.01)
+	k.box(Vector3(0.6, 0.3, 2.6), Vector3(-0.45, 1.05, -1.0), WOOD, Kit.MATTE, 0.02)
+	k.box(Vector3(0.5, 0.5, 0.5), Vector3(0.5, 1.15, -1.8), Color("c06a52"), Kit.MATTE, 0.03)
+	for x in [-0.6, 0.6]:
+		k.tube(Vector3(x, 1.3, 0.2), Vector3(x, 2.4, 0.2), 0.03, CHARCOAL, Kit.SATIN)
+	k.ladder(Vector3(0, 2.45, -0.6), 3.4, Color("c9ced6"), 0.0)
+	_wheels(k, 0.9, [1.5, -1.6], 0.42, 0.3)
+
+
+static func excavator(k: Kit, arm := 0.0) -> void:
+	k.box(Vector3(2.2, 0.55, 3.2), Vector3(0, 0.3, 0), Color("2f3036"), Kit.SATIN, 0.12)
+	for s in [-1.0, 1.0]:
+		k.box(Vector3(0.5, 0.6, 3.4), Vector3(s * 1.0, 0.32, 0), Color("3a3d44"), Kit.SATIN, 0.2)
+	k.cyl(0.9, 0.25, Vector3(0, 0.72, 0), Color("4a4f5c"), Kit.SATIN, 18)
+	k.box(Vector3(2.0, 1.0, 2.2), Vector3(0, 1.35, -0.3), SITE_YELLOW, Kit.SATIN, 0.15)
+	k.box(Vector3(1.0, 1.2, 1.1), Vector3(-0.45, 2.3, 0.3), SITE_YELLOW, Kit.SATIN, 0.12)
+	k.box(Vector3(0.9, 0.9, 0.04), Vector3(-0.45, 2.35, 0.86), GLASS_DARK, Kit.GLASS, 0.0)
+	k.box(Vector3(1.9, 0.5, 0.6), Vector3(0, 1.2, -1.45), Color("2f3036"), Kit.SATIN, 0.08)
+	# boom and arm reaching forward and down
+	var a := Vector3(0.45, 1.6, 0.6)
+	var b := Vector3(0.45, 3.2 - arm, 2.4)
+	var c := Vector3(0.45, 1.0 - arm, 3.6)
+	k.tube(a, b, 0.17, SITE_YELLOW, Kit.SATIN, 8)
+	k.tube(b, c, 0.13, SITE_YELLOW, Kit.SATIN, 8)
+	k.box(Vector3(0.8, 0.55, 0.6), c + Vector3(0, -0.2, 0.15), Color("4a4f5c"), Kit.SATIN, 0.05)
+
+
+static func tower_crane(k: Kit, h: float, jib_yaw: float) -> void:
+	k.box(Vector3(2.0, 0.5, 2.0), Vector3(0, 0.25, 0), CONCRETE, Kit.MATTE, 0.04)
+	var m := 0.7
+	for x in [-m / 2, m / 2]:
+		for z in [-m / 2, m / 2]:
+			k.tube(Vector3(x, 0.5, z), Vector3(x, h, z), 0.05, SITE_YELLOW, Kit.SATIN, 6)
+	var y := 1.0
+	while y < h:
+		k.tube(Vector3(-m / 2, y, -m / 2), Vector3(m / 2, y + 0.8, -m / 2), 0.025, SITE_YELLOW, Kit.SATIN, 4)
+		k.tube(Vector3(-m / 2, y, m / 2), Vector3(m / 2, y + 0.8, m / 2), 0.025, SITE_YELLOW, Kit.SATIN, 4)
+		y += 0.8
+	k.push(Vector3(0, h, 0), jib_yaw)
+	k.box(Vector3(1.1, 0.9, 1.1), Vector3(0, 0.45, 0), OFFWHITE, Kit.SATIN, 0.08)
+	k.box(Vector3(0.5, 0.4, 9.5), Vector3(0, 1.05, 3.6), SITE_YELLOW, Kit.SATIN, 0.03)
+	k.box(Vector3(0.5, 0.4, 3.0), Vector3(0, 1.05, -1.8), SITE_YELLOW, Kit.SATIN, 0.03)
+	k.box(Vector3(0.9, 0.9, 1.0), Vector3(0, 0.8, -2.9), CONCRETE, Kit.MATTE, 0.04)
+	k.tube(Vector3(0, 1.9, 0), Vector3(0, 1.2, 8.0), 0.02, CHARCOAL, Kit.METAL, 4)
+	k.tube(Vector3(0, 1.9, 0), Vector3(0, 1.2, -3.0), 0.02, CHARCOAL, Kit.METAL, 4)
+	k.box(Vector3(0.1, 2.0, 0.1), Vector3(0, 2.0, 0), SITE_YELLOW, Kit.SATIN, 0.0)
+	k.tube(Vector3(0, 0.85, 6.0), Vector3(0, -2.0, 6.0), 0.015, CHARCOAL, Kit.METAL, 4)
+	k.box(Vector3(0.3, 0.2, 0.3), Vector3(0, -2.1, 6.0), Color("e2645a"), Kit.SATIN, 0.03)
+	k.pop()
+
+
+static func mixer(k: Kit) -> void:
+	k.box(Vector3(2.1, 0.4, 5.4), Vector3(0, 0.62, 0), Color("34363d"), Kit.SATIN, 0.05)
+	k.box(Vector3(2.1, 1.5, 1.6), Vector3(0, 1.4, 1.9), OFFWHITE, Kit.SATIN, 0.18)
+	k.box(Vector3(1.9, 0.75, 0.04), Vector3(0, 1.75, 2.71), GLASS_DARK, Kit.GLASS, 0.0, Vector3(-0.1, 0, 0))
+	k.lathe([Vector2(0, 0), Vector2(0.7, 0), Vector2(1.05, 0.9), Vector2(1.0, 1.9), Vector2(0.55, 2.9), Vector2(0.3, 3.1), Vector2(0, 3.1)],
+		Vector3(0, 1.95, -2.2), Color("e2645a"), Kit.SATIN, 16, Vector3(-PI / 2 + 0.25, 0, 0))
+	for i in 3:
+		k.tube(Vector3(-1.0, 1.4 + i * 0.25, -0.4 - i * 0.9), Vector3(1.0, 1.4 + i * 0.25, -0.4 - i * 0.9), 0.03, OFFWHITE, Kit.SATIN, 6)
+	_wheels(k, 0.95, [1.9, -0.9, -2.0], 0.46, 0.32)
+
+
+## A builder in a hard hat and a hi-vis vest, with a hammer or a shovel.
+static func crew_member(k: Kit, seed: int, tool := 0) -> void:
+	var lk := People.look(seed)
+	person(k, HIVIS, Color("3b4a7a"), lk["skin"], lk["hair"], 2, false)
+	k.box(Vector3(0.44, 0.06, 0.32), Vector3(0, 1.2, 0), Color("f4f4ec"), Kit.MATTE, 0.01)
+	k.lathe([Vector2(0, 0), Vector2(0.2, 0), Vector2(0.19, 0.08), Vector2(0.12, 0.15), Vector2(0, 0.17)], Vector3(0, 1.82, 0), SITE_YELLOW, Kit.SATIN, 14)
+	k.cyl(0.23, 0.02, Vector3(0, 1.83, 0.02), SITE_YELLOW, Kit.SATIN, 14, Vector3.ZERO, 0.0)
+	if tool == 0:
+		k.tube(Vector3(0.32, 0.9, 0.1), Vector3(0.38, 1.25, 0.35), 0.025, WOOD, Kit.MATTE, 6)
+		k.box(Vector3(0.1, 0.08, 0.22), Vector3(0.38, 1.27, 0.38), CHARCOAL, Kit.SATIN, 0.01)
+	else:
+		k.tube(Vector3(0.3, 0.2, 0.3), Vector3(0.32, 1.3, 0.1), 0.025, WOOD, Kit.MATTE, 6)
+		k.box(Vector3(0.24, 0.3, 0.03), Vector3(0.3, 0.12, 0.32), Color("8a8f98"), Kit.METAL, 0.01)
+
+
+## The construction company's yard: an office cabin, a shed, a fence, pallets, and its machines.
+static func builder_yard(k: Kit, body: Node3D, s: Vector3, tier: int, teams: Array) -> void:
+	var hx := s.x / 2
+	var hz := s.z / 2
+	k.box(Vector3(s.x, 0.06, s.z), Vector3(0, 0.03, 0), Color("cfc8b8"), Kit.MATTE, 0.02)
+	# office cabin on the left with a sign board, shed at the back
+	k.box(Vector3(4.6, 2.7, 3.0), Vector3(-hx + 2.6, 1.45, hz - 2.0), Color("f2efe6"), Kit.MATTE, 0.06)
+	k.box(Vector3(4.8, 0.15, 3.2), Vector3(-hx + 2.6, 2.85, hz - 2.0), SITE_YELLOW, Kit.MATTE, 0.04)
+	k.window(1.4, 0.9, Vector3(-hx + 1.7, 1.7, hz - 0.49), CHARCOAL, Kit.WINDOW, 1, GLASS_BLUE, false)
+	door(k, Vector3(-hx + 3.6, 0.1, hz - 0.49), 0.9, 2.1, Color("4f6d9a"), CHARCOAL)
+	Build.add_box_shape(body, Vector3(4.6, 2.8, 3.0), Vector3(-hx + 2.6, 1.4, hz - 2.0))
+	k.box(Vector3(7.0, 3.6, 3.4), Vector3(hx - 4.0, 1.8, -hz + 2.0), Color("9aa3ad"), Kit.SATIN, 0.05)
+	for i in 8:
+		k.box(Vector3(0.05, 3.4, 0.05), Vector3(hx - 7.3 + i * 0.95, 1.8, -hz + 3.72), Color("7f8893"), Kit.METAL, 0.0)
+	k.box(Vector3(7.3, 0.15, 3.7), Vector3(hx - 4.0, 3.65, -hz + 2.0), Color("6f7480"), Kit.SATIN, 0.03)
+	Build.add_box_shape(body, Vector3(7.0, 3.6, 3.4), Vector3(hx - 4.0, 1.8, -hz + 2.0))
+	# fence posts and mesh along the sides and back
+	for side in [-1.0, 1.0]:
+		k.tube(Vector3(side * hx, 0, -hz), Vector3(side * hx, 0, hz - 0.4), 0.03, STEEL, Kit.METAL, 6)
+		k.tube(Vector3(side * hx, 1.8, -hz), Vector3(side * hx, 1.8, hz - 0.4), 0.03, STEEL, Kit.METAL, 6)
+		var z := -hz
+		while z <= hz - 0.3:
+			k.tube(Vector3(side * hx, 0, z), Vector3(side * hx, 1.85, z), 0.035, STEEL, Kit.METAL, 6)
+			z += 2.0
+	k.box(Vector3(s.x, 1.7, 0.02), Vector3(0, 0.9, -hz), Color(0.75, 0.78, 0.8), Kit.METAL, 0.0)
+	# pallets of bricks and timber
+	for i in 3:
+		_pallet(k, Vector3(-hx + 1.4 + i * 1.6, 0.08, -hz + 1.5))
+		k.box(Vector3(1.0, 0.7, 1.0), Vector3(-hx + 1.4 + i * 1.6, 0.5, -hz + 1.5), Color("c06a52") if i != 1 else WOOD, Kit.MATTE, 0.03)
+	k.box(Vector3(0.6, 0.3, 4.0), Vector3(-1.0, 0.15, -1.0), WOOD.lightened(0.1), Kit.MATTE, 0.02)
+	# machines the company owns, by equipment tier
+	if tier >= 1:
+		k.push(Vector3(0.5, 0, 1.6), 0.0)
+		builder_van(k)
+		k.pop()
+	if tier >= 2:
+		k.push(Vector3(hx - 2.2, 0, 2.0), -0.3)
+		excavator(k)
+		k.pop()
+	if tier >= 3:
+		k.push(Vector3(hx - 1.2, 0, -hz + 0.4), 0.0)
+		tower_crane(k, 11.0, 2.4)
+		k.pop()
+	if tier >= 4:
+		k.push(Vector3(-hx + 5.2, 0, -1.5), PI / 2)
+		mixer(k)
+		k.pop()
+	for i in teams.size():
+		k.box(Vector3(0.8, 0.8, 0.8), Vector3(-hx + 0.8, 0.4, -1.0 + i * 1.0), Color("e2645a") if teams[i] == "road" else Color("4f86d6"), Kit.SATIN, 0.1)
+	for i in 3:
+		k.lathe([Vector2(0, 0), Vector2(0.22, 0), Vector2(0.22, 0.04), Vector2(0.14, 0.05), Vector2(0.03, 0.7), Vector2(0, 0.72)], Vector3(-1.5 + i * 0.7, 0, hz + 0.4), HIVIS, Kit.SATIN, 12)
+
+
+## A building site by stage: foundation pit, frame, walls, roof, finishing. Machines by tier.
+static func site(k: Kit, body: Node3D, large: bool, progress: float, active: bool, tier: int, tall := false) -> void:
+	var hx := 8.2 if large else 4.2
+	var hz := 6.2 if large else 4.2
+	var full := 6.5 if large else (12.0 if tall else 4.4)
+	var stage := Builder.stage_of(progress)
+	var in_stage := progress * Builder.STAGES.size() - stage
+	var ground := Color("b08a62")
+	k.box(Vector3(hx * 2 + 0.6, 0.05, hz * 2 + 0.6), Vector3(0, 0.025, 0), Color("c9b08a"), Kit.MATTE, 0.02)
+	if stage == 0:
+		# the pit being dug, a dirt mound, pegs and string
+		var depth := 0.15 + in_stage * 0.7
+		k.box(Vector3(hx * 2 - 1.0, 0.04, hz * 2 - 1.0), Vector3(0, 0.05, 0), ground.darkened(0.2 + in_stage * 0.2), Kit.MATTE, 0.0)
+		k.blob(Vector3(1.4 + in_stage, 0.5 + in_stage * 0.6, 1.2 + in_stage * 0.5), Vector3(-hx + 0.6, 0.2, -hz + 0.6), ground, Kit.MATTE, 1, 7, 0.2)
+		for xx in [-hx + 0.5, hx - 0.5]:
+			for zz in [-hz + 0.5, hz - 0.5]:
+				k.box(Vector3(0.06, 0.6, 0.06), Vector3(xx, 0.3, zz), WOOD, Kit.MATTE, 0.0)
+		k.tube(Vector3(-hx + 0.5, 0.5, hz - 0.5), Vector3(hx - 0.5, 0.5, hz - 0.5), 0.01, Color("f2f2f2"), Kit.MATTE, 4)
+		k.tube(Vector3(-hx + 0.5, 0.5, -hz + 0.5), Vector3(hx - 0.5, 0.5, -hz + 0.5), 0.01, Color("f2f2f2"), Kit.MATTE, 4)
+		if depth > 0.5:
+			k.box(Vector3(hx * 2 - 1.4, 0.12, hz * 2 - 1.4), Vector3(0, 0.12, 0), CONCRETE.darkened(0.1), Kit.MATTE, 0.0)
+	else:
+		k.box(Vector3(hx * 2 - 0.9, 0.5, hz * 2 - 0.9), Vector3(0, 0.25, 0), CONCRETE, Kit.MATTE, 0.03)
+		Build.add_box_shape(body, Vector3(hx * 2 - 0.9, 0.5, hz * 2 - 0.9), Vector3(0, 0.25, 0))
+		var top := 0.5 + full * (in_stage if stage == 1 else 1.0)
+		# frame: columns and beams
+		var cols := 4 if large else 3
+		for i in cols:
+			for zz in [-hz + 0.9, hz - 0.9]:
+				var x := -hx + 0.9 + i * (hx * 2 - 1.8) / (cols - 1)
+				k.box(Vector3(0.3, top - 0.5, 0.3), Vector3(x, 0.5 + (top - 0.5) / 2, zz), Color("d8d4cc"), Kit.MATTE, 0.02)
+		var y := 0.5 + 2.4
+		while y < top:
+			for zz in [-hz + 0.9, hz - 0.9]:
+				k.box(Vector3(hx * 2 - 1.6, 0.25, 0.3), Vector3(0, y, zz), Color("cfccc4"), Kit.MATTE, 0.02)
+			k.box(Vector3(hx * 2 - 1.6, 0.18, hz * 2 - 1.6), Vector3(0, y - 0.1, 0), Color("bdbab2"), Kit.MATTE, 0.02)
+			y += 2.4 if not tall else 3.0
+		if stage >= 2:
+			# walls rising in pale render, with window holes as dark panes
+			var wh := full * (in_stage if stage == 2 else 1.0)
+			k.box(Vector3(hx * 2 - 1.5, wh, hz * 2 - 1.5), Vector3(0, 0.5 + wh / 2, 0), Color("ece6da"), Kit.MATTE, 0.02)
+			Build.add_box_shape(body, Vector3(hx * 2 - 1.5, wh, hz * 2 - 1.5), Vector3(0, 0.5 + wh / 2, 0))
+			var wy := 1.8
+			while wy < wh:
+				for wx in [-hx * 0.5, hx * 0.5]:
+					k.box(Vector3(1.2, 1.2, 0.04), Vector3(wx, 0.5 + wy, hz - 0.73), Color("4a525e"), Kit.MATTE, 0.0)
+				wy += 2.6 if not tall else 3.0
+		if stage >= 3:
+			var ry := 0.5 + full
+			var rr := in_stage if stage == 3 else 1.0
+			k.box(Vector3((hx * 2 - 1.2) * rr, 0.3, hz * 2 - 1.2), Vector3(-(hx * 2 - 1.2) * (1.0 - rr) / 2, ry + 0.15, 0), Color("8a6a5a") if not large else Color("9e9fa0"), Kit.MATTE, 0.03)
+		if stage >= 4:
+			# finishing: paint buckets, a fresh door, planters waiting
+			k.box(Vector3(1.1, 2.2, 0.08), Vector3(0, 1.6, hz - 0.7), Color("3e5f8a"), Kit.SATIN, 0.02)
+			for i in 3:
+				k.cyl(0.18, 0.3, Vector3(-hx + 1.2 + i * 0.45, 0.15, hz + 0.3), [Color("f0d2c4"), Color("c9d8e8"), OFFWHITE][i], Kit.SATIN, 10)
+	# scaffold while frame/walls/roof go up
+	if stage >= 1 and stage <= 3:
+		var sh := 0.5 + full + 1.2
+		for xx in [-hx, hx]:
+			for zz in [-hz, hz]:
+				k.tube(Vector3(xx, 0, zz), Vector3(xx, sh, zz), 0.04, Color("b9bec6"))
+		var lv := 1.8
+		while lv < sh:
+			for sd in [-1.0, 1.0]:
+				k.tube(Vector3(-hx, lv, sd * hz), Vector3(hx, lv, sd * hz), 0.035, Color("b9bec6"))
+				k.box(Vector3(hx * 2, 0.05, 0.5), Vector3(0, lv - 0.05, sd * (hz - 0.3)), WOOD.lightened(0.1), Kit.MATTE, 0.01)
+				k.tube(Vector3(-hx, lv + 1.0, sd * hz), Vector3(hx, lv + 1.0, sd * hz), 0.03, HIVIS)
+			lv += 1.8
+	# barriers along the front
+	for i in 4:
+		var bx := -hx + 1.2 + i * (hx * 2 - 2.4) / 3.0
+		k.box(Vector3(1.4, 0.3, 0.06), Vector3(bx, 0.85, hz + 1.0), Color("f2f2f2"), Kit.SATIN, 0.02)
+		k.box(Vector3(0.45, 0.3, 0.07), Vector3(bx - 0.4, 0.85, hz + 1.0), CORAL, Kit.SATIN, 0.0)
+		k.box(Vector3(0.45, 0.3, 0.07), Vector3(bx + 0.4, 0.85, hz + 1.0), CORAL, Kit.SATIN, 0.0)
+		for lx in [-0.6, 0.6]:
+			k.box(Vector3(0.06, 1.0, 0.06), Vector3(bx + lx, 0.5, hz + 1.0), Color("e8e8e8"), Kit.SATIN, 0.01)
+	# materials on a pallet
+	_pallet(k, Vector3(-hx - 1.2, 0.08, 1.0))
+	for j in 3:
+		k.box(Vector3(1.0, 0.24, 1.0), Vector3(-hx - 1.2, 0.27 + j * 0.25, 1.0), Color("c06a52"), Kit.MATTE, 0.02)
+	if not active:
+		return
+	# the machines at work: an excavator on the pit, a crane over tall buildings, a mixer for walls
+	if stage == 0 and tier >= 2:
+		k.push(Vector3(hx + 1.8, 0, -1.0), -PI / 2)
+		excavator(k, 0.6)
+		k.pop()
+	if (large or tall) and stage >= 1 and stage <= 3 and tier >= 3:
+		k.push(Vector3(hx + 1.6, 0, -hz + 1.0), 0.0)
+		tower_crane(k, full + 6.0, -2.2)
+		k.pop()
+	if stage == 2 and tier >= 4:
+		k.push(Vector3(hx + 2.0, 0, hz - 2.0), PI)
+		mixer(k)
+		k.pop()

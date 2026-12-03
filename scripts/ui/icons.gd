@@ -44,6 +44,10 @@ static func good(ci: CanvasItem, g: String, c: Vector2, r: float) -> void:
 				var y := -r * 0.85 + i * r * 0.3
 				ci.draw_circle(c + Vector2(-r * 0.2, y), r * 0.19, col)
 				ci.draw_circle(c + Vector2(r * 0.2, y), r * 0.19, col)
+		"materials":
+			for i in 3:
+				ci.draw_rect(Rect2(c + Vector2(-r * 0.85 + (i % 2) * r * 0.1, r * 0.35 - i * r * 0.42), Vector2(r * 1.6, r * 0.36)), Color("c06a52") if i != 1 else Color("d9a066"))
+				ci.draw_rect(Rect2(c + Vector2(-r * 0.85 + (i % 2) * r * 0.1, r * 0.35 - i * r * 0.42), Vector2(r * 1.6, r * 0.36)), Color("8a4a3a"), false, maxf(1.0, r * 0.08))
 		"pellets":
 			for p in [Vector2(-0.45, 0.4), Vector2(0.05, 0.45), Vector2(0.5, 0.38), Vector2(-0.2, 0.0), Vector2(0.3, 0.0), Vector2(0.05, -0.4)]:
 				ci.draw_circle(c + p * r, r * 0.3, col)

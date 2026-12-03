@@ -400,7 +400,10 @@ func _process(delta: float) -> void:
 		var mood_s: Sprite3D = v["mood"]
 		mood_s.visible = node.visible and v.get("mood_id", 0) != 0 and d < 16.0
 		var has_line := chatter.has(id) and node.visible and d < 22.0
+		var base_y := 1.6 if (int(v.get("flags", 0)) & 16) != 0 else (2.75 if v.has("label") else 2.25)
 		if has_line:
+			if _bubbles.has(id) and not is_instance_valid(_bubbles[id]):
+				_bubbles.erase(id)
 			if not _bubbles.has(id):
 				var l := Label3D.new()
 				l.font_size = 40
@@ -409,15 +412,38 @@ func _process(delta: float) -> void:
 				l.modulate = Color.WHITE
 				l.outline_size = 14
 				l.outline_modulate = Color(0.12, 0.16, 0.28, 0.92)
-				l.position = Vector3(0, 2.65, 0)
+				l.position = Vector3(0, base_y + 0.4, 0)
 				l.no_depth_test = false
 				node.add_child(l)
 				_bubbles[id] = l
 			(_bubbles[id] as Label3D).text = chatter[id]
-			mood_s.position.y = 3.05
+			mood_s.position.y = base_y + 0.8
 		else:
-			mood_s.position.y = 2.25
+			mood_s.position.y = base_y
 			if _bubbles.has(id):
 				if is_instance_valid(_bubbles[id]):
 					(_bubbles[id] as Node).queue_free()
 				_bubbles.erase(id)
+
+
+## Things a person carries for a while: 1 a protest sign, 2 a campaign flag.
+func npc_extra(view: Dictionary, extra: int) -> void:
+	if view.has("extra_node"):
+		(view["extra_node"] as Node).queue_free()
+		view.erase("extra_node")
+	if extra == 0:
+		return
+	var n := Node3D.new()
+	(view["body"] as Node3D).add_child(n)
+	var k := Kit.new()
+	k.tube(Vector3(0.32, 0.6, 0.12), Vector3(0.32, 2.3, 0.12), 0.025, Color("a8774f"), Kit.MATTE, 6)
+	if extra == 1:
+		k.box(Vector3(0.75, 0.5, 0.04), Vector3(0.32, 2.15, 0.12), Color("fbfbf7"), Kit.MATTE, 0.01)
+		k.box(Vector3(0.55, 0.08, 0.05), Vector3(0.32, 2.2, 0.12), UITheme.BAD, Kit.MATTE, 0.0)
+		k.box(Vector3(0.4, 0.08, 0.05), Vector3(0.32, 2.05, 0.12), UITheme.BAD, Kit.MATTE, 0.0)
+	else:
+		k.box(Vector3(0.5, 0.34, 0.03), Vector3(0.58, 2.1, 0.12), Color("4f7fc4"), Kit.MATTE, 0.0)
+		k.box(Vector3(0.18, 0.18, 0.04), Vector3(0.58, 2.1, 0.12), Color("f2c84b"), Kit.MATTE, 0.0)
+	k.commit(n, "Extra")
+	view["extra_node"] = n
+

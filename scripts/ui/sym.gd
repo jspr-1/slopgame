@@ -4,9 +4,9 @@ extends RefCounted
 ## Goods ("bread", "milk", ...) and "util:water" style ids work too.
 
 const INK := Color("26324d")
-const GOODS := ["vegetables", "milk", "bread", "household", "wheat", "pellets", "chlorine", "biomass"]
+const GOODS := ["vegetables", "milk", "bread", "household", "wheat", "pellets", "chlorine", "biomass", "materials"]
 const BIZ_ICON := {"store": "cart", "warehouse": "crate", "farm": "wheat", "bakery": "bread", "greenhouse": "vegetables",
-	"hub": "truck", "office": "house", "waterworks": "util:water", "power_plant": "util:power", "gasworks": "util:gas",
+	"hub": "truck", "office": "house", "school": "cap", "construction": "crane", "waterworks": "util:water", "power_plant": "util:power", "gasworks": "util:gas",
 	"datacenter": "util:internet", "exchange": "util:phone"}
 
 
@@ -15,7 +15,7 @@ static func color_of(id: String) -> Color:
 		return Infra.UTIL_COLOR.get(id.substr(5), INK)
 	return {"coin": Color("d9a52b"), "smile": Color("3f9e6e"), "frown": Color("d9534f"), "warn": Color("e89a3c"),
 		"check": Color("3f9e6e"), "star": Color("e8b923"), "bolt": Color("f2b632"), "drop": Color("4fa3e0"),
-		"heart": Color("e2645a"), "sun": Color("f2b632"), "down": Color("d9534f"), "up": Color("3f9e6e")}.get(id, INK)
+		"heart": Color("e2645a"), "sun": Color("f2b632"), "cap": Color("2e3450"), "leaf": Color("5fa04e"), "vote": Color("4f7fc4"), "megaphone": Color("e2645a"), "fist": Color("d9534f"), "down": Color("d9534f"), "up": Color("3f9e6e")}.get(id, INK)
 
 
 static func _p(ci: CanvasItem, pts: Array, col: Color) -> void:
@@ -173,6 +173,57 @@ static func draw(ci: CanvasItem, id: String, c: Vector2, r: float, col := Color(
 			ci.draw_rect(Rect2(c + Vector2(-r * 0.55, -r * 0.2), Vector2(r * 1.1, r * 0.95)), col)
 		"town":
 			Icons.place(ci, "town", c, r)
+		"cap":
+			_p(ci, [c + Vector2(-r * 0.95, -r * 0.25), c + Vector2(0, -r * 0.7), c + Vector2(r * 0.95, -r * 0.25), c + Vector2(0, r * 0.2)], col)
+			_p(ci, [c + Vector2(-r * 0.55, 0), c + Vector2(r * 0.55, 0), c + Vector2(r * 0.5, r * 0.55), c + Vector2(-r * 0.5, r * 0.55)], col)
+			ci.draw_line(c + Vector2(r * 0.75, -r * 0.3), c + Vector2(r * 0.75, r * 0.45), Color("e8b923"), w)
+		"briefcase":
+			ci.draw_rect(Rect2(c + Vector2(-r * 0.85, -r * 0.4), Vector2(r * 1.7, r * 1.2)), Color("a8774f"))
+			ci.draw_rect(Rect2(c + Vector2(-r * 0.3, -r * 0.7), Vector2(r * 0.6, r * 0.32)), Color("a8774f"), false, w * 0.8)
+			ci.draw_line(c + Vector2(-r * 0.85, r * 0.05), c + Vector2(r * 0.85, r * 0.05), Color("7a5230"), w * 0.7)
+		"leaf":
+			_p(ci, [c + Vector2(-r * 0.7, r * 0.7), c + Vector2(-r * 0.6, -r * 0.2), c + Vector2(0, -r * 0.75), c + Vector2(r * 0.75, -r * 0.8), c + Vector2(r * 0.6, 0), c + Vector2(r * 0.1, r * 0.55)], Color("5fa04e"))
+			ci.draw_line(c + Vector2(-r * 0.7, r * 0.7), c + Vector2(r * 0.4, -r * 0.4), Color("e8f5dc"), w * 0.6)
+		"apartments":
+			ci.draw_rect(Rect2(c + Vector2(-r * 0.6, -r * 0.9), Vector2(r * 1.2, r * 1.8)), Color("c9a0d0") if col == INK else col)
+			for yy in 4:
+				for xx in 2:
+					ci.draw_rect(Rect2(c + Vector2(-r * 0.4 + xx * r * 0.5, -r * 0.72 + yy * r * 0.4), Vector2(r * 0.3, r * 0.24)), Color.WHITE)
+		"crane":
+			ci.draw_line(c + Vector2(-r * 0.3, r * 0.9), c + Vector2(-r * 0.3, -r * 0.8), Color("e8b923"), w * 1.4)
+			ci.draw_line(c + Vector2(-r * 0.8, -r * 0.7), c + Vector2(r * 0.9, -r * 0.7), Color("e8b923"), w * 1.4)
+			ci.draw_line(c + Vector2(r * 0.6, -r * 0.7), c + Vector2(r * 0.6, r * 0.1), col, w * 0.6)
+			ci.draw_rect(Rect2(c + Vector2(r * 0.42, r * 0.1), Vector2(r * 0.36, r * 0.3)), col)
+			ci.draw_rect(Rect2(c + Vector2(-r * 0.8, -r * 0.6), Vector2(r * 0.3, r * 0.3)), col)
+		"vote":
+			ci.draw_rect(Rect2(c + Vector2(-r * 0.8, -r * 0.1), Vector2(r * 1.6, r * 0.95)), col)
+			ci.draw_rect(Rect2(c + Vector2(-r * 0.4, -r * 0.15), Vector2(r * 0.8, r * 0.1)), Color.WHITE)
+			_p(ci, [c + Vector2(-r * 0.3, -r * 0.9), c + Vector2(r * 0.35, -r * 0.9), c + Vector2(r * 0.35, -r * 0.2), c + Vector2(-r * 0.3, -r * 0.2)], Color("f6f1e4"))
+			ci.draw_polyline(PackedVector2Array([c + Vector2(-r * 0.15, -r * 0.55), c + Vector2(0, -r * 0.4), c + Vector2(r * 0.22, -r * 0.75)]), Color("3f9e6e"), w * 0.8)
+		"megaphone":
+			_p(ci, [c + Vector2(-r * 0.7, -r * 0.2), c + Vector2(r * 0.7, -r * 0.75), c + Vector2(r * 0.7, r * 0.75), c + Vector2(-r * 0.7, r * 0.2)], col)
+			ci.draw_rect(Rect2(c + Vector2(-r * 0.95, -r * 0.25), Vector2(r * 0.3, r * 0.5)), col)
+			ci.draw_line(c + Vector2(-r * 0.4, r * 0.2), c + Vector2(-r * 0.25, r * 0.75), col, w)
+		"handshake":
+			ci.draw_line(c + Vector2(-r * 0.95, -r * 0.1), c + Vector2(-r * 0.2, r * 0.3), Color("d9a27e"), w * 2.2)
+			ci.draw_line(c + Vector2(r * 0.95, -r * 0.1), c + Vector2(r * 0.1, r * 0.3), Color("f2c9a8"), w * 2.2)
+			ci.draw_circle(c + Vector2(-r * 0.05, r * 0.25), r * 0.28, Color("e6b791"))
+			ci.draw_rect(Rect2(c + Vector2(-r * 1.0, -r * 0.35), Vector2(r * 0.3, r * 0.4)), col)
+			ci.draw_rect(Rect2(c + Vector2(r * 0.7, -r * 0.35), Vector2(r * 0.3, r * 0.4)), col)
+		"flag":
+			ci.draw_line(c + Vector2(-r * 0.6, r * 0.95), c + Vector2(-r * 0.6, -r * 0.9), col, w)
+			_p(ci, [c + Vector2(-r * 0.55, -r * 0.85), c + Vector2(r * 0.8, -r * 0.6), c + Vector2(-r * 0.55, -r * 0.1)], Color("e2645a") if col == INK else col)
+		"fist":
+			ci.draw_rect(Rect2(c + Vector2(-r * 0.5, -r * 0.55), Vector2(r * 1.0, r * 0.75)), col)
+			for i in 4:
+				ci.draw_circle(c + Vector2(-r * 0.38 + i * r * 0.25, -r * 0.55), r * 0.14, col)
+			ci.draw_rect(Rect2(c + Vector2(-r * 0.3, r * 0.15), Vector2(r * 0.6, r * 0.8)), col)
+		"shady":
+			ci.draw_circle(c, r * 0.85, Color("41454f"))
+			ci.draw_rect(Rect2(c + Vector2(-r * 0.7, -r * 0.3), Vector2(r * 0.6, r * 0.28)), Color.BLACK)
+			ci.draw_rect(Rect2(c + Vector2(r * 0.1, -r * 0.3), Vector2(r * 0.6, r * 0.28)), Color.BLACK)
+			ci.draw_line(c + Vector2(-r * 0.1, -r * 0.2), c + Vector2(r * 0.1, -r * 0.2), Color.BLACK, w)
+			ci.draw_line(c + Vector2(-r * 0.3, r * 0.4), c + Vector2(r * 0.3, r * 0.35), Color.WHITE, w * 0.7)
 		_:
 			ci.draw_circle(c, r * 0.5, col)
 

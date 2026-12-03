@@ -36,6 +36,8 @@ var _sky_timer := 0.0
 var infra_view: InfraView
 var plant_views := {}              # lot id -> PlantView
 var life: LifeView
+var build_view: BuildView
+var _builder_tier := 0
 
 
 func _ready() -> void:
@@ -84,6 +86,8 @@ func _ready() -> void:
 	add_child(infra_view)
 	life = LifeView.new(self)
 	add_child(life)
+	build_view = BuildView.new(self)
+	add_child(build_view)
 	set_time(7.0)
 
 
@@ -670,6 +674,14 @@ func _make_house(def: Dictionary, idx: int) -> StaticBody3D:
 	return b
 
 
+func _make_simple(def: Dictionary, nm: String, fn: Callable) -> StaticBody3D:
+	var b := Build.body_at(self, def["pos"], def["rot"], nm)
+	var k := Kit.new()
+	fn.call(k, b)
+	k.commit(b, nm)
+	return b
+
+
 func _make_bakery(def: Dictionary) -> StaticBody3D:
 	var b := Build.body_at(self, def["pos"], def["rot"], "Bakery")
 	var k := Kit.new()
@@ -704,14 +716,20 @@ func _make_hub(def: Dictionary) -> StaticBody3D:
 	return b
 
 
-func _make_construction(def: Dictionary, progress: float) -> StaticBody3D:
+func _make_construction(def: Dictionary, progress: float, extra := {}) -> StaticBody3D:
 	var b := Build.body_at(self, def["pos"], def["rot"], "Construction")
 	var large: bool = def.get("size", "small") == "large"
 	var k := Kit.new()
-	Models.construction(k, b, large, progress)
+	Models.site(k, b, large, progress, extra.get("active", false), _builder_tier, extra.get("build", "") in ["apartments", "school"])
 	k.commit(b, "Construction")
 	var hz := 6.2 if large else 4.2
-	Build.label(b, "%d%%" % int(progress * 100), Vector3(0, 1.6, hz + 1.06), 48, Color("f0a040"), Color("3a3a42"))
+	var st := Builder.stage_of(progress)
+	var txt := ("%d%%" % int(progress * 100)) if extra.get("active", false) else "..."
+	if extra.get("waiting", false):
+		txt = "! %d%%" % int(progress * 100)
+	Build.label(b, txt, Vector3(0, 1.6, hz + 1.06), 48, Color("f0a040") if not extra.get("waiting", false) else Color("e2463a"), Color("3a3a42"))
+	var icon := Build.label(b, Builder.STAGES[st].to_upper(), Vector3(0, 1.25, hz + 1.06), 26, Color.WHITE, Color("3a3a42"))
+	icon.visible = extra.get("active", false)
 	return b
 
 
@@ -735,11 +753,12 @@ func _make_empty_lot(def: Dictionary) -> StaticBody3D:
 	return b
 
 
-func _set_lot_visual(def: Dictionary, kind: String, progress: float) -> void:
+func _set_lot_visual(def: Dictionary, kind: String, progress: float, extra := {}) -> void:
 	var id: String = def["id"]
+	var ekey := "%s|%s|%d|%s" % [extra.get("active", false), extra.get("waiting", false), _builder_tier, Builder.stage_of(progress)]
 	if lot_nodes.has(id):
 		var cur: Dictionary = lot_nodes[id]
-		if cur["kind"] == kind and (kind != "construction" or absf(cur["progress"] - progress) < 0.1):
+		if cur["kind"] == kind and (kind != "construction" or (absf(cur["progress"] - progress) < 0.1 and cur.get("ekey", "") == ekey)):
 			return
 		(cur["node"] as Node).queue_free()
 	var node: StaticBody3D
@@ -760,9 +779,15 @@ func _set_lot_visual(def: Dictionary, kind: String, progress: float) -> void:
 			var front: float = (Layout.LARGE_LOT.y if def.get("size", "small") == "large" else 8.5) / 2 + 1.4
 			_add_interact(_g(def, Vector3(0, 1.0, front)), "lot", id, "Lot " + id, 2.4)
 		"construction":
-			node = _make_construction(def, progress)
+			node = _make_construction(def, progress, extra)
 		"house":
 			node = _make_house(def, id.hash())
+		"apartments":
+			node = _make_simple(def, "Apartments", func(k, b): Models.apartments(k, b, id.hash()))
+		"school":
+			node = _make_simple(def, "School", func(k, b): Models.school(k, b))
+			Models.text(node, "SCHOOL", Vector3(0, 6.2, 4.12), 0.5, Color("2e3450"), false, 0.05)
+			_add_interact(_g(def, door_local), "business", id, "School", 2.6)
 		"bakery":
 			node = _make_bakery(def)
 			_add_interact(_g(def, door_local), "business", id, "Bakery", 2.6)
@@ -775,7 +800,7 @@ func _set_lot_visual(def: Dictionary, kind: String, progress: float) -> void:
 			_add_interact(_g(def, Vector3(0, 1.0, depth)), "business", id, "Transport Hub", 2.8)
 		_:
 			node = _make_empty_lot(def)
-	lot_nodes[id] = {"node": node, "kind": kind, "progress": progress}
+	lot_nodes[id] = {"node": node, "kind": kind, "progress": progress, "ekey": ekey}
 
 
 # ---------------------------------------------------------------- park, lamps, trees, scenery
@@ -1080,21 +1105,27 @@ func _make_bounds() -> void:
 
 # ---------------------------------------------------------------- moving things
 
-func _make_npc(id: int) -> Dictionary:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = id * 7919 + 13
+func _make_npc(id: int, flags := 0) -> Dictionary:
+	var lk := People.look(id)
+	var child := (flags & 16) != 0
+	var key := (flags & 32) != 0
 	var n := Node3D.new()
 	npc_root.add_child(n)
 	var body := Node3D.new()
 	n.add_child(body)
-	var shirt := Color.from_hsv(rng.randf(), rng.randf_range(0.3, 0.55), rng.randf_range(0.72, 0.92))
-	var pants: Color = [Color("3b4a7a"), Color("5a4636"), Color("2e2e3a"), Color("c94b45"), Color("4f7fc4")][rng.randi() % 5]
-	var skin: Color = [Color("f2c9a8"), Color("d9a27e"), Color("a8714e"), Color("7a4e32")][rng.randi() % 4]
-	var hair: Color = [Color("2b2220"), Color("6b4226"), Color("d8b45a"), Color("b7b7b7"), Color("a3402e")][rng.randi() % 5]
-	var h := rng.randf_range(0.92, 1.06)
-	body.scale = Vector3(1, h, 1)
+	var shirt: Color = lk["shirt"]
+	var pants: Color = lk["pants"]
+	if key:
+		# business owners wear a dark suit with a light shirt
+		shirt = Color("3b4252")
+		pants = Color("2e333f")
+	var h: float = lk["h"]
+	body.scale = Vector3(0.66, h * 0.62, 0.66) if child else Vector3(1, h, 1)
 	var k := Kit.new()
-	Models.person(k, shirt, pants, skin, hair, rng.randi() % 12, rng.randf() < 0.3)
+	Models.person(k, shirt, pants, lk["skin"], lk["hair"], lk["style"], lk["hat"] and not child and not key)
+	if key:
+		k.box(Vector3(0.06, 0.36, 0.03), Vector3(0, 1.22, 0.165), Color("c94b45"), Kit.SATIN, 0.01)
+		k.box(Vector3(0.32, 0.24, 0.09), Vector3(0.34, 0.68, 0.02), Color("6b4a33"), Kit.SATIN, 0.02)
 	k.commit(body, "Villager")
 	var bag := Node3D.new()
 	body.add_child(bag)
@@ -1105,10 +1136,46 @@ func _make_npc(id: int) -> Dictionary:
 	var mood := Sprite3D.new()
 	mood.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	mood.pixel_size = 0.006
-	mood.position = Vector3(0, 2.25, 0)
+	mood.position = Vector3(0, 1.6 if child else 2.25, 0)
 	mood.visible = false
 	n.add_child(mood)
-	return {"node": n, "body": body, "target": Vector3.ZERO, "yaw": 0.0, "phase": rng.randf() * 3.0, "bag": bag, "mood": mood, "mood_id": 0}
+	var v := {"node": n, "body": body, "target": Vector3.ZERO, "yaw": 0.0, "phase": float(id % 7) * 0.4, "bag": bag, "mood": mood, "mood_id": 0, "flags": flags & 48, "extra": 0}
+	if key:
+		var l := Build.label(n, "", Vector3(0, 2.45, 0), 34, Color.WHITE, Color("3b4252"))
+		l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		l.no_depth_test = false
+		v["label"] = l
+	return v
+
+
+## The person a mayor is looking at, close by (-1 if none).
+func npc_in_view(eye: Vector3, look: Vector3, reach := 3.4) -> int:
+	var best := -1
+	var best_s := 1e9
+	for id in npc_views:
+		var v: Dictionary = npc_views[id]
+		var n: Node3D = v["node"]
+		if not n.visible:
+			continue
+		var p := n.position + Vector3(0, 1.2 if (v["flags"] & 16) == 0 else 0.8, 0)
+		var d := eye.distance_to(p)
+		if d > reach:
+			continue
+		var ang := rad_to_deg(look.angle_to(p - eye))
+		if ang > 22.0:
+			continue
+		var sc := ang + d * 3.0
+		if sc < best_s:
+			best_s = sc
+			best = id
+	return best
+
+
+func set_npc_names(names: Dictionary) -> void:
+	for id in npc_views:
+		var v: Dictionary = npc_views[id]
+		if v.has("label"):
+			(v["label"] as Label3D).text = String(names.get(id, names.get(str(id), "")))
 
 
 func apply_npcs(ids: PackedInt32Array, pos: PackedVector3Array, yaw: PackedFloat32Array, vis: PackedByteArray) -> void:
@@ -1116,8 +1183,12 @@ func apply_npcs(ids: PackedInt32Array, pos: PackedVector3Array, yaw: PackedFloat
 	for i in ids.size():
 		var id := ids[i]
 		seen[id] = true
+		var fl := int(vis[i]) & 48
+		if npc_views.has(id) and npc_views[id]["flags"] != fl:
+			(npc_views[id]["node"] as Node).queue_free()
+			npc_views.erase(id)
 		if not npc_views.has(id):
-			var v := _make_npc(id)
+			var v := _make_npc(id, vis[i])
 			(v["node"] as Node3D).position = pos[i]
 			npc_views[id] = v
 		var view: Dictionary = npc_views[id]
@@ -1129,6 +1200,10 @@ func apply_npcs(ids: PackedInt32Array, pos: PackedVector3Array, yaw: PackedFloat
 		if mood != view["mood_id"]:
 			view["mood_id"] = mood
 			(view["mood"] as Sprite3D).texture = life.face(mood) if mood > 0 else null
+		var extra := (int(vis[i]) >> 6) & 3
+		if extra != view["extra"]:
+			view["extra"] = extra
+			life.npc_extra(view, extra)
 	for id in npc_views.keys():
 		if not seen.has(id):
 			(npc_views[id]["node"] as Node).queue_free()
@@ -1141,10 +1216,13 @@ var _truck_meshes := {}
 func _make_truck(kind: int) -> Node3D:
 	var n := Node3D.new()
 	truck_root.add_child(n)
-	var kk := clampi(kind, 0, 3)
+	var kk := clampi(kind, 0, 4)
 	if not _truck_meshes.has(kk):
 		var k := Kit.new()
-		Models.truck(k, [Color("f39c3d"), Color("5fb87a"), Color("5b8fd9"), Color("8a6fd0")][kk])
+		if kk == 4:
+			Models.builder_van(k)
+		else:
+			Models.truck(k, [Color("f39c3d"), Color("5fb87a"), Color("5b8fd9"), Color("8a6fd0")][kk])
 		_truck_meshes[kk] = k.to_mesh()
 	var mi := MeshInstance3D.new()
 	mi.mesh = _truck_meshes[kk]
@@ -1227,12 +1305,21 @@ func apply_state(s: Dictionary) -> void:
 		var n2 := int(clampf(total / 15.0, 0, crate_nodes.size()))
 		for i in crate_nodes.size():
 			(crate_nodes[i] as Node3D).visible = i < n2
+	var bd: Dictionary = s.get("builder", {})
+	_builder_tier = int(bd.get("tier", 0))
+	var on_lot := {}
+	for p in bd.get("projects", []):
+		if p["kind"] == "lot":
+			on_lot[p["key"]] = p
 	for l in s.get("lots", []):
 		var def := Layout.lot_by_id(l["id"])
 		if not def.is_empty():
-			_set_lot_visual(def, l["kind"], float(l.get("progress", 0.0)))
+			var pr: Dictionary = on_lot.get(l["id"], {})
+			_set_lot_visual(def, l["kind"], float(l.get("progress", 0.0)), {"active": pr.get("state", "") == "active", "waiting": pr.get("waiting", false), "build": l.get("build_kind", "")})
+	build_view.apply(s)
 	infra_view.apply(s)
 	life.apply(s)
+	set_npc_names(s.get("people", {}).get("names", {}))
 	var carrying: Dictionary = s.get("carry", {}).get(str(multiplayer.get_unique_id()), {})
 	if biz.has("store"):
 		for it in interactables:

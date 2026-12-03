@@ -9,18 +9,20 @@ extends Node
 const FOOD := ["vegetables", "milk", "bread"]
 const RETAIL := ["vegetables", "milk", "bread", "household"]
 const BASE := {"vegetables": 4.4, "milk": 3.2, "bread": 5.2, "household": 12.0, "wheat": 1.6}      # what villagers think is a fair shop price
-var IMPORT := {"vegetables": 3.8, "milk": 2.8, "bread": 4.2, "household": 8.4, "wheat": 1.9}   # landed price from the best regional source (updated hourly)
+var IMPORT := {"vegetables": 3.8, "milk": 2.8, "bread": 4.2, "household": 8.4, "wheat": 1.9, "materials": 12.0}   # landed price from the best regional source (updated hourly)
 var EXPORT := {"vegetables": 1.8, "milk": 1.4, "bread": 2.0, "household": 4.0, "wheat": 0.8}    # what the best regional buyer pays, after transport
 const UPKEEP := {"farm": 25.0, "warehouse": 10.0, "store": 15.0, "bakery": 15.0, "greenhouse": 10.0,
-	"hub": 15.0, "waterworks": 15.0, "power_plant": 15.0, "gasworks": 15.0, "datacenter": 15.0, "exchange": 10.0}
+	"hub": 15.0, "construction": 15.0, "waterworks": 15.0, "power_plant": 15.0, "gasworks": 15.0, "datacenter": 15.0, "exchange": 10.0}
 const MEALS_PER_DAY := 3.0
 const GAME_MIN_PER_SEC := 1.2   # 1440 game minutes / 1200 real seconds = a 20-minute day
-var BUILD_COSTS := {"house": 1500.0, "bakery": 3000.0, "greenhouse": 2200.0}
+var BUILD_COSTS := {"house": 1500.0, "bakery": 3000.0, "greenhouse": 2200.0, "apartments": 6000.0, "school": 4000.0}
 const BUILD_HOURS := 4.0
 const PLANT_BUILD_HOURS := 6.0
-const HOUSE_CAPACITY := 4
-const START_POP := 16
-const NAMES := ["Ava", "Ben", "Cleo", "Dan", "Ella", "Finn", "Gina", "Hugo", "Ida", "Jon", "Kira", "Leo", "Mia", "Nils", "Olga", "Paul", "Quinn", "Rosa", "Sam", "Tara", "Ugo", "Vera", "Wim", "Xena", "Yuri", "Zoe", "Amir", "Bea", "Carl", "Dina", "Emil", "Fay", "Gus", "Hana", "Ivo", "Jade"]
+const HOUSE_CAPACITY := 6        # people in a house (one household)
+const APT_CAPACITY := 30         # people in an apartment block
+const APT_HOUSEHOLDS := 8
+const START_APARTMENTS := "L5"   # the village starts with one apartment block
+const TOWN_PAID := ["office", "school"]   # staff paid straight from the treasury
 
 var minutes := 7.0 * 60.0
 var speed := 1.0
@@ -42,9 +44,12 @@ var dirty := true
 var _last_hour := -1
 var _decide_timer := 0.0
 var _event_seq := 0
+var _store_queue := 0
 var infra: InfraSim
 var region: RegionSim
 var council: CouncilSim
+var people: PeopleSim
+var builder: BuilderSim
 
 
 func _ready() -> void:
@@ -53,21 +58,24 @@ func _ready() -> void:
 	graph = Layout.build_graph()
 	_reset_budget()
 	_init_businesses()
+	builder = BuilderSim.new(self)
+	biz[Builder.ID] = builder.make_company()
 	for c in Infra.PLANTS:
 		BUILD_COSTS[c] = Infra.PLANTS[c]["cost"]
 	for l in Layout.LOTS:
 		lots.append({"id": l["id"], "kind": "", "build_kind": "", "start": 0.0, "progress": 0.0, "dev": false, "size": l["size"], "road": l["road"]})
+	for l in lots:
+		if l["id"] == START_APARTMENTS:
+			l["kind"] = "apartments"
 	infra = InfraSim.new(self)
 	infra.setup()
 	BUILD_COSTS["transport_hub"] = Region.HUB_COST
 	region = RegionSim.new(self)
 	region.setup()
 	council = CouncilSim.new(self)
-	for i in START_POP:
-		var home := _free_house()
-		if home == "":
-			break
-		villagers.append(_new_villager(home, doors[home], home))
+	people = PeopleSim.new(self)
+	people.populate()
+	people.hour_tick(int(hour()))
 	_assign_jobs()
 	_last_hour = int(hour())
 	council.setup()
@@ -127,7 +135,7 @@ func _init_businesses() -> void:
 
 func _new_villager(home: String, pos: Vector3, loc: String) -> Dictionary:
 	var v := {
-		"id": next_id, "name": NAMES[rng.randi() % NAMES.size()], "home": home, "job": "",
+		"id": next_id, "name": People.FIRST[rng.randi() % People.FIRST.size()], "home": home, "job": "",
 		"money": rng.randf_range(60, 120), "food": rng.randf_range(2.0, 6.0), "supplies": rng.randf_range(0.5, 2.0),
 		"happy": 0.6, "loc": loc, "pos": pos, "yaw": 0.0, "path": PackedVector3Array(), "pi": 0,
 		"purpose": "", "lane": rng.randf_range(4.2, 4.9), "wait_until": 0.0,
@@ -140,8 +148,12 @@ func _new_villager(home: String, pos: Vector3, loc: String) -> Dictionary:
 
 
 func _new_schedule(v: Dictionary) -> void:
-	v["work_start"] = rng.randf_range(6.8, 8.2)
-	v["work_end"] = rng.randf_range(16.0, 17.6)
+	if v.get("age", 30.0) < People.ADULT:
+		v["work_start"] = rng.randf_range(7.6, 8.1)
+		v["work_end"] = rng.randf_range(14.8, 15.4)
+	else:
+		v["work_start"] = rng.randf_range(6.8, 8.2)
+		v["work_end"] = rng.randf_range(16.0, 17.6)
 	v["worked_today"] = false
 
 
@@ -150,9 +162,20 @@ func house_ids() -> Array:
 	for h in Layout.HOUSES:
 		out.append(h["id"])
 	for l in lots:
-		if l["kind"] == "house" and not l.get("ribbon", false):
+		if l["kind"] in ["house", "apartments"] and not l.get("ribbon", false):
 			out.append(l["id"])
 	return out
+
+
+func home_cap(id: String) -> int:
+	for l in lots:
+		if l["id"] == id and l["kind"] == "apartments":
+			return APT_CAPACITY
+	return HOUSE_CAPACITY
+
+
+func _home_slots(id: String) -> int:
+	return APT_HOUSEHOLDS if home_cap(id) > HOUSE_CAPACITY else 1
 
 
 func lot_ribbon(id: String) -> bool:
@@ -163,15 +186,23 @@ func lot_ribbon(id: String) -> bool:
 
 
 func capacity() -> int:
-	return house_ids().size() * HOUSE_CAPACITY
+	var n := 0
+	for h in house_ids():
+		n += home_cap(h)
+	return n
 
 
-func _free_house() -> String:
+## A home with room for a household of this size ("" if none).
+func _free_house(size := 1) -> String:
 	var counts := {}
 	for v in villagers:
-		counts[v["home"]] = counts.get(v["home"], 0) + 1
+		if not v["leaving"]:
+			counts[v["home"]] = counts.get(v["home"], 0) + 1
+	var hhs := {}
+	for hh in people.households.values():
+		hhs[hh["home"]] = hhs.get(hh["home"], 0) + 1
 	for h in house_ids():
-		if counts.get(h, 0) < HOUSE_CAPACITY:
+		if counts.get(h, 0) + size <= home_cap(h) and hhs.get(h, 0) < _home_slots(h):
 			return h
 	return ""
 
@@ -185,7 +216,7 @@ func add_event(text: String, icon := "") -> void:
 
 
 func _reset_budget() -> void:
-	budget_today = {"income_tax": 0.0, "sales_tax": 0.0, "business_tax": 0.0, "dividends": 0.0, "utility_bills": 0.0, "wages": 0.0, "upkeep": 0.0, "building": 0.0, "funding": 0.0, "utility_imports": 0.0, "subsidies": 0.0, "grants": 0.0}
+	budget_today = {"income_tax": 0.0, "sales_tax": 0.0, "business_tax": 0.0, "dividends": 0.0, "utility_bills": 0.0, "wages": 0.0, "upkeep": 0.0, "building": 0.0, "funding": 0.0, "utility_imports": 0.0, "subsidies": 0.0, "grants": 0.0, "pensions": 0.0}
 
 
 # ---------------------------------------------------------------- main loop
@@ -202,21 +233,31 @@ func _process(delta: float) -> void:
 			_day_tick()
 		_hour_tick(h)
 		dirty = true
+	people.update_lod(delta)
 	_move_villagers(delta)
 	_move_trucks(delta)
 	_decide_timer -= delta
 	if _decide_timer <= 0.0:
 		_decide_timer = 0.2
 		var hf := hour()
+		_store_queue = 0
+		for v in villagers:
+			if v["loc"] == "store":
+				_store_queue += 1
 		for v in villagers:
 			_decide(v, hf)
+		for v in villagers:
+			if v.get("gone", false):
+				people.forget(v)
 		villagers = villagers.filter(func(v): return not v.get("gone", false))
 
 
 func _hour_tick(h: int) -> void:
+	people.hour_tick(h)
 	_assign_jobs()
 	_count_present()
 	_produce(h)
+	builder.hour_tick(h)
 	if h >= 6 and h <= 20:
 		_store_restock()
 		_bakery_supply()
@@ -225,7 +266,6 @@ func _hour_tick(h: int) -> void:
 		_warehouse_export()
 	if h == 9:
 		_migration()
-	_construction()
 	infra.hour_tick(h)
 	region.hour_tick(h)
 	council.hour_tick(h)
@@ -241,8 +281,10 @@ func _day_tick() -> void:
 	infra.day_tick()
 	region.day_tick()
 	council.day_tick()
+	people.day_tick()
+	builder.day_tick()
 	for b in biz.values():
-		if b["type"] == "office":
+		if b["type"] in TOWN_PAID:
 			continue
 		var up: float = UPKEEP.get(b["type"], 10.0)
 		b["cash"] -= up
@@ -278,7 +320,7 @@ func _day_tick() -> void:
 			elif b["cash"] > 2500.0 and b["jobs"] < 8:
 				b["jobs"] += 1
 				add_event("%s  +1 job" % b["name"], "person")
-	var upkeep := 20.0 + 3.0 * (house_ids().size() + 4)
+	var upkeep := 20.0 + 3.0 * (house_ids().size() + 4) + 30.0 * biz.values().filter(func(b): return b["type"] == "school").size()
 	treasury -= upkeep
 	budget_today["upkeep"] += upkeep
 	for v in villagers:
@@ -292,19 +334,26 @@ func _visible(v: Dictionary) -> bool:
 	return v["loc"] == "" or v["loc"] == "park" or v["loc"] == "store"
 
 
+## People with a body walk along the roads; the rest (far from every mayor) get there at once.
 func _go(v: Dictionary, place: String, purpose: String, target = null) -> void:
 	var to: Vector3 = target if target != null else doors.get(place, Layout.EDGE_EAST)
-	v["path"] = Layout.route(graph, v["pos"], to, v["lane"])
-	v["pi"] = 1
-	v["loc"] = ""
 	v["dest"] = place
 	v["purpose"] = purpose
+	v["loc"] = ""
+	if not v.get("body", false):
+		v["path"] = PackedVector3Array([to])
+		v["pi"] = 1
+		v["pos"] = to
+		_arrive(v)
+		return
+	v["path"] = Layout.route(graph, v["pos"], to, v["lane"])
+	v["pi"] = 1
 
 
 func _move_villagers(delta: float) -> void:
 	var step := 1.45 * delta * clampf(speed, 1.0, 6.0)
 	for v in villagers:
-		if v["loc"] != "":
+		if v["loc"] != "" or not v["body"]:
 			continue
 		var path: PackedVector3Array = v["path"]
 		var i: int = v["pi"]
@@ -333,9 +382,11 @@ func _arrive(v: Dictionary) -> void:
 		return
 	match v["purpose"]:
 		"work":
-			v["loc"] = v["job"] if v["job"] != "" else v["home"]
+			var wp := people.workplace(v)
+			v["loc"] = wp if wp != "" else v["home"]
 		"shop":
-			var queue := villagers.filter(func(x): return x["loc"] == "store").size()
+			var queue := _store_queue
+			_store_queue += 1
 			v["loc"] = "store"
 			_shop(v)
 			v["wait_until"] = minutes + 12.0 + queue * 2.0
@@ -355,43 +406,67 @@ func _decide(v: Dictionary, h: float) -> void:
 	if v["loc"] == "" or minutes < v["wait_until"]:
 		return
 	var store_open := h >= 7.0 and h < 21.0
-	var needs_shop: bool = (v["food"] < 3.0 or v["supplies"] < 0.5) and v["money"] > 3.0
+	var adult: bool = v["age"] >= People.ADULT
+	var needs_shop: bool = adult and v["money"] > 3.0 and (v["food"] < 3.0 or v["supplies"] < 0.5)
 	var loc: String = v["loc"]
+	var wp := people.workplace(v)
+	var due: bool = wp != "" and not v["worked_today"] and h >= v["work_start"] and h < v["work_end"] - 0.5
 	if loc == "park":
 		_go(v, v["home"], "home")
 	elif loc == "store":
-		if v["job"] != "" and not v["worked_today"] and h >= v["work_start"] and h < v["work_end"] - 0.5:
-			_go(v, v["job"], "work")
+		if due:
+			_go(v, wp, "work")
 		else:
 			_go(v, v["home"], "home")
-	elif v["job"] != "" and loc == v["job"]:
+	elif wp != "" and loc == wp:
 		if h >= v["work_end"] or h < 5.0:
 			v["worked_today"] = true
-			_pay_wage(v)
+			if v["job"] != "":
+				_pay_wage(v)
+			if adult and not needs_shop and v["money"] > 3.0:
+				needs_shop = _kids_hungry(v)
 			if store_open and needs_shop:
 				_go(v, "store", "shop")
-			elif h < 19.5 and rng.randf() < 0.3:
+			elif h < 19.5 and rng.randf() < (0.5 if "social" in v["traits"] else 0.3):
 				_go(v, "park", "stroll", Layout.PARK_POINTS[rng.randi() % Layout.PARK_POINTS.size()])
 			else:
 				_go(v, v["home"], "home")
 	elif loc == v["home"]:
-		if v["job"] != "" and not v["worked_today"] and h >= v["work_start"] and h < v["work_end"] - 0.5:
-			_go(v, v["job"], "work")
-		elif store_open and needs_shop and h < 20.5:
+		if due:
+			_go(v, wp, "work")
+		elif store_open and h < 20.5 and (needs_shop or (adult and v["money"] > 3.0 and rng.randf() < 0.05 and _kids_hungry(v))):
 			_go(v, "store", "shop")
-		elif h >= 9.0 and h < 19.5 and rng.randf() < 0.003:
+		elif h >= 9.0 and h < 19.5 and rng.randf() < _stroll_chance(v):
 			_go(v, "park", "stroll", Layout.PARK_POINTS[rng.randi() % Layout.PARK_POINTS.size()])
 	else:
 		_go(v, v["home"], "home")   # lost their job while at work, etc.
+
+
+func _stroll_chance(v: Dictionary) -> float:
+	var p := 0.003
+	if v["age"] >= People.RETIRE or v["age"] < People.ADULT:
+		p = 0.006
+	if "social" in v["traits"]:
+		p *= 1.8
+	if "homebody" in v["traits"]:
+		p *= 0.3
+	return p
+
+
+func _kids_hungry(v: Dictionary) -> bool:
+	for k in people.dependents(v):
+		if k["food"] < 3.0:
+			return true
+	return false
 
 
 func _pay_wage(v: Dictionary) -> void:
 	if not biz.has(v["job"]):
 		return
 	var b: Dictionary = biz[v["job"]]
-	var wage: float = b["wage"]
+	var wage: float = b["wage"] * (1.0 + People.RANK_PAY * int(v.get("rank", 0)))
 	var paid := wage
-	if b["type"] == "office":
+	if b["type"] in TOWN_PAID:
 		treasury -= wage
 		budget_today["wages"] += wage
 	else:
@@ -417,34 +492,18 @@ func _shop(v: Dictionary) -> void:
 		return
 	var sales_tax: float = taxes["sales"]
 	var want := int(ceil(clampf(7.0 - v["food"], 0.0, 7.0)))
-	var bought := 0
-	var richness := clampf(v["money"] / 150.0, 0.0, 1.0)
-	for _u in want:
-		var ranked := FOOD.duplicate()
-		ranked.sort_custom(func(a, b): return v["pref"][a] * BASE[a] / st["prices"][a] > v["pref"][b] * BASE[b] / st["prices"][b])
-		var first: String = ranked[0]
-		_inc(st["demand_today"], first, 1.0)
-		var got := false
-		for g in ranked:
-			if st["stock"][g] < 1.0:
-				_inc(st["stockouts_today"], g, 1.0)
-				_inc(st["stockouts_hour"], g, 1.0)
-				continue
-			var price: float = st["prices"][g]
-			var willing: float = BASE[g] * (1.0 + 0.7 * richness) * (1.4 if v["food"] < 1.0 else 1.0)
-			var cost := price * (1.0 + sales_tax)
-			if cost > willing or cost > v["money"]:
-				continue
-			_sell(st, v, g, price, sales_tax)
-			v["food"] += 1.0
-			bought += 1
-			got = true
-			break
-		if not got:
-			break
+	if "thrifty" in v["traits"]:
+		want = mini(want, 4)
+	var bought := _buy_food(st, v, v, want, sales_tax)
+	# parents shop for their children too
+	for kid in people.dependents(v):
+		var kw := int(ceil(clampf(5.0 - kid["food"], 0.0, 5.0)))
+		if kw > 0:
+			bought += _buy_food(st, v, kid, kw, sales_tax)
 	if v["supplies"] < 0.7:
 		_inc(st["demand_today"], "household", 1.0)
 		var hp: float = st["prices"]["household"]
+		var richness := clampf(v["money"] / 150.0, 0.0, 1.0)
 		if st["stock"]["household"] < 1.0:
 			_inc(st["stockouts_today"], "household", 1.0)
 			_inc(st["stockouts_hour"], "household", 1.0)
@@ -455,6 +514,37 @@ func _shop(v: Dictionary) -> void:
 		v["happy"] = maxf(0.0, v["happy"] - 0.04)
 	if bought > 0 or v["supplies"] >= 1.0:
 		v["bag"] = true
+
+
+## Buys up to want units of food; payer pays, eater eats.
+func _buy_food(st: Dictionary, v: Dictionary, eater: Dictionary, want: int, sales_tax: float) -> int:
+	var bought := 0
+	var richness := clampf(v["money"] / 150.0, 0.0, 1.0)
+	var picky := 1.25 if "foodie" in v["traits"] else 1.0
+	for _u in want:
+		var ranked := FOOD.duplicate()
+		ranked.sort_custom(func(a, b): return eater["pref"][a] * BASE[a] / st["prices"][a] > eater["pref"][b] * BASE[b] / st["prices"][b])
+		var first: String = ranked[0]
+		_inc(st["demand_today"], first, 1.0)
+		var got := false
+		for g in ranked:
+			if st["stock"][g] < 1.0:
+				_inc(st["stockouts_today"], g, 1.0)
+				_inc(st["stockouts_hour"], g, 1.0)
+				continue
+			var price: float = st["prices"][g]
+			var willing: float = BASE[g] * (1.0 + 0.7 * richness) * (1.4 if eater["food"] < 1.0 else 1.0) / (0.85 if "thrifty" in v["traits"] else 1.0) * picky
+			var cost := price * (1.0 + sales_tax)
+			if cost > willing or cost > v["money"]:
+				continue
+			_sell(st, v, g, price, sales_tax)
+			eater["food"] += 1.0
+			bought += 1
+			got = true
+			break
+		if not got:
+			break
+	return bought
 
 
 func _sell(st: Dictionary, v: Dictionary, g: String, price: float, sales_tax: float) -> void:
@@ -477,18 +567,27 @@ func _needs_and_happiness() -> void:
 	for g in FOOD:
 		idx += st["prices"][g] / BASE[g]
 	idx /= FOOD.size()
+	var school := people.has_school()
 	for v in villagers:
-		v["food"] = maxf(0.0, v["food"] - MEALS_PER_DAY / 24.0)
+		var child: bool = v["age"] < People.ADULT
+		v["food"] = maxf(0.0, v["food"] - MEALS_PER_DAY / 24.0 * (0.7 if child else 1.0))
 		v["supplies"] = maxf(0.0, v["supplies"] - 1.0 / 72.0)
 		var t := 0.5
-		t += 0.12 if v["job"] != "" else -0.08
+		if child:
+			t += 0.1 if (school or v["age"] < People.SCHOOL_FROM) else -0.05
+			t += 0.06
+		elif v["age"] >= People.RETIRE or v.get("owns", "") != "":
+			t += 0.1
+		else:
+			t += (0.12 + 0.02 * int(v.get("rank", 0))) if v["job"] != "" else -0.08 - minf(0.12, 0.02 * int(v.get("jobless_days", 0)))
 		t += 0.1 if v["food"] > 0.5 else -0.3
 		t -= 0.1 if v["supplies"] <= 0.0 else 0.0
 		t -= (taxes["income"] - 0.10) * 2.0 + (taxes["sales"] - 0.06) * 1.5
 		t += (1.0 - idx) * 0.35
-		t += 0.06 if v["money"] > 80.0 else (-0.1 if v["money"] < 15.0 else 0.0)
+		if not child:
+			t += 0.06 if v["money"] > 80.0 else (-0.1 if v["money"] < 15.0 else 0.0)
 		t += 0.04 if treasury > 0.0 else -0.15
-		t += infra.villager_mod(v)
+		t += infra.villager_mod(v) * (1.5 if "green" in v["traits"] else 1.0)
 		if v["job"] != "" and biz.has(v["job"]) and biz[v["job"]].get("manager", {}).get("trait", "") == "friendly":
 			t += 0.04
 		v["happy"] = lerpf(v["happy"], clampf(t, 0.0, 1.0), 0.12)
@@ -497,13 +596,16 @@ func _needs_and_happiness() -> void:
 func _migration() -> void:
 	var avg := avg_happiness()
 	var free := capacity() - villagers.size()
+	var open_jobs := 0
+	for b in biz.values():
+		open_jobs += maxi(0, b["jobs"] - b["workers"])
 	if avg > 0.55 and free > 0:
-		var n := mini(free, 1 + (1 if avg > 0.68 else 0) + council.stage)
+		var n := mini(3, 1 + (1 if avg > 0.68 else 0) + (1 if open_jobs >= 3 else 0) + council.stage / 2)
 		for i in n:
 			var v := add_newcomer()
 			if v.is_empty():
 				break
-			add_event("%s moved in" % v["name"], "house")
+			add_event("%s family moved in" % v["last"], "house")
 	elif free <= 0 and avg > 0.6:
 		add_event("Homes full", "house")
 		council.note("Newcomers turned away: no homes", "house", 4, "full")
@@ -515,48 +617,65 @@ func _migration() -> void:
 			v["sad_days"] += 1
 		else:
 			v["sad_days"] = 0
-		if v["sad_days"] >= 2 and left < 2:
+		if v["sad_days"] >= 2 and left < 2 and v["age"] >= People.ADULT:
 			left += 1
-			send_away(v, "%s left, unhappy" % v["name"])
+			var hh := people.household_of(v)
+			if hh.is_empty() or hh["members"].size() <= 1:
+				send_away(v, "%s left, unhappy" % v["name"])
+			else:
+				people.leave(hh, "%s family left, unhappy" % v["last"])
 
 
+## A new household arrives from the highway. Returns its first member ({} if no room).
 func add_newcomer() -> Dictionary:
-	var home := _free_house()
+	var home := _free_house(2)
+	if home == "":
+		home = _free_house(1)
 	if home == "":
 		return {}
-	var v := _new_villager(home, Layout.EDGE_EAST, "")
-	v["money"] = 120.0
-	villagers.append(v)
-	_go(v, home, "home")
-	council.moved_in += 1
-	return v
+	var room := home_cap(home) - villagers.filter(func(x): return x["home"] == home and not x["leaving"]).size()
+	var hh := people.new_household(home, true, mini(room, 6))
+	for mid in hh["members"]:
+		var m: Dictionary = people.by_id[mid]
+		if m["age"] >= People.ADULT:
+			m["money"] = 120.0
+	council.moved_in += hh["members"].size()
+	return people.by_id[hh["members"][0]]
 
 
-func send_away(v: Dictionary, why: String) -> void:
+func send_away(v: Dictionary, why: String, event := true) -> void:
 	council.moved_out += 1
 	v["leaving"] = true
 	v["job"] = ""
+	v["owns"] = ""
 	if v["loc"] != "":
 		v["pos"] = doors.get(v["loc"], doors.get(v["home"], v["pos"]))
 	_go(v, "edge", "leave", Layout.EDGE_EAST)
-	add_event(why, "frown")
+	if event and why != "":
+		add_event(why, "frown")
 
 
+## Businesses hire from the real population. Too many staff: the newest go first.
 func _assign_jobs() -> void:
 	for b in biz.values():
 		var workers := villagers.filter(func(v): return v["job"] == b["id"] and not v["leaving"])
-		while workers.size() > b["jobs"]:
-			var w: Dictionary = workers.pop_back()
-			w["job"] = ""
+		if workers.size() > b["jobs"]:
+			workers.sort_custom(func(x, y): return x.get("tenure", 0) > y.get("tenure", 0))
+			while workers.size() > b["jobs"]:
+				var w: Dictionary = workers.pop_back()
+				w["job"] = ""
+				w["rank"] = 0
+				w["happy"] = maxf(0.0, w["happy"] - 0.1)
 		b["workers"] = workers.size()
-	var order := biz.values()
+	var order := biz.values().filter(func(b): return not lot_ribbon(b["id"]))
 	order.sort_custom(func(a, b): return a["wage"] > b["wage"])
 	for v in villagers:
-		if v["job"] != "" or v["leaving"]:
+		if v["job"] != "" or v["leaving"] or v["age"] < People.ADULT or v["age"] >= People.RETIRE or v.get("owns", "") != "":
 			continue
 		for b in order:
-			if b["workers"] < b["jobs"]:
+			if b["workers"] < b["jobs"] and people.can_work(v, b):
 				v["job"] = b["id"]
+				v["tenure"] = 0
 				b["workers"] += 1
 				break
 
@@ -756,12 +875,11 @@ func _cargo_text(cargo: Dictionary) -> String:
 	return ", ".join(parts)
 
 
+## Finishes lots whose construction project is done (the construction company sets progress).
 func _construction() -> void:
 	for l in lots:
 		if l["kind"] != "construction":
 			continue
-		var hours := PLANT_BUILD_HOURS if Infra.is_plant(l["build_kind"]) else BUILD_HOURS
-		l["progress"] = clampf((minutes - l["start"]) / (hours * 60.0), 0.0, 1.0)
 		if l["progress"] >= 1.0:
 			l["kind"] = l["build_kind"]
 			var id: String = l["id"]
@@ -785,6 +903,12 @@ func _construction() -> void:
 			match l["kind"]:
 				"house":
 					add_event("House ready  (%s)" % id, "scissors")
+				"apartments":
+					add_event("Apartments ready  (%s)" % id, "scissors")
+				"school":
+					var sc := _new_biz(id, "Village School", "school", "mayor", 0.0, 3, 34.0)
+					biz[id] = sc
+					add_event("School ready  (%s)" % id, "scissors")
 				"bakery":
 					var b := _new_biz(id, "Village Bakery", "bakery", "npc" if dev else "mayor", 600.0, 3, 30.0)
 					b["stock"] = {"wheat": 10.0, "bread": 0.0}
@@ -855,6 +979,8 @@ func _truck_arrived(t: Dictionary) -> void:
 		"feed":
 			for g in cargo:
 				infra.feed_arrived(t["info"]["to"], cargo[g])
+		"crew":
+			builder.crew_arrived(int(t["info"]["project"]))
 		"deliver":
 			var to: String = t["info"]["to"]
 			if biz.has(to):
@@ -892,6 +1018,10 @@ func apply_action(a: Dictionary, who: String, pid := 1) -> void:
 	if region.apply_action(a, who):
 		return
 	if council.apply_action(a, who, pid):
+		return
+	if people.apply_action(a, who):
+		return
+	if builder.apply_action(a, who):
 		return
 	var t: String = a.get("type", "")
 	var b: Dictionary = biz.get(a.get("biz", ""), {})
@@ -944,6 +1074,9 @@ func apply_action(a: Dictionary, who: String, pid := 1) -> void:
 					treasury -= amt
 					b["cash"] += amt
 					budget_today["funding"] += amt
+					var own := people.owner_of(b["id"])
+					if not own.is_empty():
+						people.relate(own, minf(0.15, amt / 4000.0))
 					add_event("%s  +%s" % [b["name"], UITheme.money(amt)], "coin")
 		"withdraw":
 			if not b.is_empty() and b["mode"] in ["mayor", "coop"]:
@@ -963,19 +1096,7 @@ func apply_action(a: Dictionary, who: String, pid := 1) -> void:
 					if problem != "":
 						add_event("%s: %s" % [l["id"], problem], "warn")
 						break
-					var cost: float = BUILD_COSTS[kind]
-					if treasury < cost:
-						add_event("Need %s" % UITheme.money(cost), "coin")
-						break
-					treasury -= cost
-					budget_today["building"] += cost
-					l["kind"] = "construction"
-					l["build_kind"] = kind
-					l["start"] = minutes
-					l["progress"] = 0.0
-					l["dev"] = false
-					add_event("%s  %s  %dh" % [Infra.kind_name(kind), l["id"], int(PLANT_BUILD_HOURS if Infra.is_plant(kind) else BUILD_HOURS)], "hammer")
-					council.note("%s orders a new %s" % [who, Infra.kind_name(kind).to_lower()], "hammer", 4)
+					builder.order_lot(l, kind, "town", who)
 		"speed":
 			speed = clampf(float(a.get("value", 1.0)), 1.0, 10.0)
 	dirty = true
@@ -986,6 +1107,8 @@ func _set_tax(k: String, value: float, who: String) -> void:
 	taxes[k] = clampf(snappedf(value, 0.005), 0.0, 0.5)
 	if absf(taxes[k] - old) < 0.001:
 		return
+	if k == "business":
+		people.business_tax_changed(taxes[k] - old)
 	var txt := "%s tax %s%%" % [k.capitalize(), String.num(taxes[k] * 100.0, 1).trim_suffix(".0")]
 	add_event(txt, "tax")
 	council.note(txt + (" (up)" if taxes[k] > old else " (down)"), "tax", 4, "tax:" + k)
@@ -999,12 +1122,15 @@ func dynamic_packet() -> Array:
 	var yaw := PackedFloat32Array()
 	var vis := PackedByteArray()
 	for v in villagers:
+		if not v["body"]:
+			continue
 		ids.append(v["id"])
 		pos.append(v["pos"])
 		yaw.append(v["yaw"])
 		var h: float = v["happy"]
 		var mood := 1 if h > 0.7 else (3 if h < 0.25 else (2 if h < 0.42 else 0))
-		vis.append((1 if _visible(v) else 0) | (2 if v.get("bag", false) else 0) | (mood << 2))
+		var key: bool = v.get("owns", "") != "" or v.get("lobby", "") != ""
+		vis.append((1 if _visible(v) else 0) | (2 if v.get("bag", false) else 0) | (mood << 2) | (16 if v["age"] < People.ADULT else 0) | (32 if key else 0) | (v.get("flag", 0) << 6))
 	var tids := PackedInt32Array()
 	var tpos := PackedVector3Array()
 	var tyaw := PackedFloat32Array()
@@ -1044,7 +1170,7 @@ func public_state() -> Dictionary:
 	var money := 0.0
 	var fed := 0
 	for v in villagers:
-		if v["job"] != "":
+		if v["job"] != "" or v.get("owns", "") != "":
 			employed += 1
 		money += v["money"]
 		if v["food"] > 0.5:
@@ -1058,7 +1184,7 @@ func public_state() -> Dictionary:
 			out[k] = b[k]
 		if b.has("plant"):
 			out["plant"] = b["plant"]
-		for k in ["trucks", "rate", "trips_today", "strategy", "strategy_by", "manager"]:
+		for k in ["trucks", "rate", "trips_today", "strategy", "strategy_by", "manager", "tier", "teams", "prio"]:
 			if b.has(k):
 				out[k] = b[k]
 		out["factor"] = snappedf(infra.biz_factor(b), 0.01)
@@ -1082,4 +1208,6 @@ func public_state() -> Dictionary:
 	out.merge(infra.public())
 	out.merge(region.public())
 	out.merge(council.public())
+	out.merge(people.public())
+	out.merge(builder.public())
 	return out

@@ -222,20 +222,31 @@ func _work_for(kind: String, key: String) -> Dictionary:
 	for w in state["works"]:
 		if w["kind"] == kind and w["key"] == key:
 			return w
+	for p in state.get("builder", {}).get("projects", []):
+		if p["kind"] == kind and p["key"] == key:
+			return {"mode": "crew", "progress": p["progress"], "kind": kind, "id": "", "state": p["state"]}
 	return {}
 
 
 func _work_controls(parent: Control, w: Dictionary) -> void:
 	var r := _row(parent)
 	var by_hand: bool = w["mode"] == "hand"
-	r.add_child(UITheme.sym("hand" if by_hand else "hammer", 20))
+	r.add_child(UITheme.sym("hand" if by_hand else ("clock" if w.get("state", "active") == "queued" else "crane"), 20))
 	r.add_child(UITheme.bar(w["progress"], UITheme.WARN, 120, 12))
 	r.add_child(UITheme.label("%d%%" % int(w["progress"] * 100), 15, UITheme.WARN))
 	if by_hand:
-		var cost: float = (Infra.HOOKUP_CREW_COST if w["kind"] == "hookup" else Infra.ROAD_CREW_COST) * (1.0 - w["progress"])
+		var cost: float = _quote(w["kind"]) * maxf(0.2, 1.0 - w["progress"])
 		var b := UITheme.ibtn("hammer", UITheme.money(cost), true, state["treasury"] >= cost, 14)
 		b.pressed.connect(func(): _send({"type": "crew", "work": w["id"]}))
 		r.add_child(b)
+
+
+func _quote(kind: String) -> float:
+	return state.get("builder", {}).get("quotes", {}).get(kind, Infra.HOOKUP_CREW_COST if kind == "hookup" else Infra.ROAD_CREW_COST)
+
+
+func _eta(kind: String) -> int:
+	return state.get("builder", {}).get("etas", {}).get(kind, 0)
 
 
 func _ibtn(icon: String, text: String, a: Dictionary, enabled := true, soft := true) -> Button:
@@ -262,7 +273,7 @@ func _road_panel(k: String) -> void:
 		_work_controls(c, w)
 		return
 	var r := _row(c)
-	r.add_child(_ibtn("hammer", "%s  %dh" % [UITheme.money(Infra.ROAD_CREW_COST), int(Infra.ROAD_HOURS)], {"type": "road", "road": k, "mode": "crew"}, state["treasury"] >= Infra.ROAD_CREW_COST, false))
+	r.add_child(_ibtn("crane", "%s  ~%dh" % [UITheme.money(_quote("road")), _eta("road")], {"type": "road", "road": k, "mode": "crew"}, state["treasury"] >= _quote("road"), false))
 	r.add_child(_ibtn("hand", "Free", {"type": "road", "road": k, "mode": "hand"}))
 
 
@@ -324,7 +335,7 @@ func _parcel_panel(pid: String) -> void:
 				_work_controls(row, w)
 			else:
 				top.add_child(UITheme.sym("cross", 18, UITheme.BAD if dem > 0.0 and u in Infra.ESSENTIAL else UITheme.MUTED))
-				top.add_child(_ibtn("hammer", UITheme.money(Infra.HOOKUP_CREW_COST), {"type": "hookup", "parcel": pid, "util": u, "mode": "crew"}, state["treasury"] >= Infra.HOOKUP_CREW_COST))
+				top.add_child(_ibtn("crane", UITheme.money(_quote("hookup")), {"type": "hookup", "parcel": pid, "util": u, "mode": "crew"}, state["treasury"] >= _quote("hookup")))
 				top.add_child(_ibtn("hand", "", {"type": "hookup", "parcel": pid, "util": u, "mode": "hand"}))
 		if not utils[u]["import_on"] and pc["hook"][u]:
 			var has_plant := false
@@ -343,3 +354,9 @@ func _jobs_panel() -> void:
 		ch.tooltip_text = w["label"]
 		ch.mouse_filter = Control.MOUSE_FILTER_PASS
 		h.add_child(ch)
+	for p in state.get("builder", {}).get("projects", []):
+		if p["kind"] in ["road", "hookup"]:
+			var ch2 := UITheme.chip("crane", "%d%%" % int(p["progress"] * 100), 15)
+			ch2.tooltip_text = p["label"]
+			ch2.mouse_filter = Control.MOUSE_FILTER_PASS
+			h.add_child(ch2)
