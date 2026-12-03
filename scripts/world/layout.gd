@@ -28,13 +28,55 @@ const HOUSES := [
 	{"id": "h5", "pos": Vector2(-41, -14), "rot": PI / 2},
 	{"id": "h6", "pos": Vector2(-41, 14), "rot": PI / 2},
 ]
-## Empty plots the mayors can build on.
+## Empty plots the mayors can build on. "large" plots fit a utility plant.
+## "road" names a planned road that must be built before the plot can be used.
 const LOTS := [
-	{"id": "L1", "pos": Vector2(-41, -30), "rot": PI / 2},
-	{"id": "L2", "pos": Vector2(-41, 30), "rot": PI / 2},
-	{"id": "L3", "pos": Vector2(41, -14), "rot": -PI / 2},
-	{"id": "L4", "pos": Vector2(41, -30), "rot": -PI / 2},
-	{"id": "L5", "pos": Vector2(-19, 32), "rot": -PI / 2},
+	{"id": "L1", "pos": Vector2(-41, -30), "rot": PI / 2, "size": "small", "road": ""},
+	{"id": "L2", "pos": Vector2(-41, 30), "rot": PI / 2, "size": "small", "road": ""},
+	{"id": "L3", "pos": Vector2(41, -14), "rot": -PI / 2, "size": "small", "road": ""},
+	{"id": "L4", "pos": Vector2(41, -30), "rot": -PI / 2, "size": "small", "road": ""},
+	{"id": "L5", "pos": Vector2(-19, 32), "rot": -PI / 2, "size": "small", "road": ""},
+	{"id": "N1", "pos": Vector2(-18, -48), "rot": 0.0, "size": "small", "road": "north"},
+	{"id": "N2", "pos": Vector2(-6, -48), "rot": 0.0, "size": "small", "road": "north"},
+	{"id": "N3", "pos": Vector2(6, -48), "rot": 0.0, "size": "small", "road": "north"},
+	{"id": "N4", "pos": Vector2(18, -48), "rot": 0.0, "size": "small", "road": "north"},
+	{"id": "S1", "pos": Vector2(-18, 48), "rot": PI, "size": "small", "road": "south"},
+	{"id": "S2", "pos": Vector2(-6, 48), "rot": PI, "size": "small", "road": "south"},
+	{"id": "S3", "pos": Vector2(6, 48), "rot": PI, "size": "small", "road": "south"},
+	{"id": "S4", "pos": Vector2(18, 48), "rot": PI, "size": "small", "road": "south"},
+	{"id": "U1", "pos": Vector2(76, -20), "rot": 0.0, "size": "large", "road": ""},
+	{"id": "U2", "pos": Vector2(102, -20), "rot": 0.0, "size": "large", "road": ""},
+	{"id": "U3", "pos": Vector2(76, 20), "rot": PI, "size": "large", "road": ""},
+	{"id": "U4", "pos": Vector2(102, 20), "rot": PI, "size": "large", "road": ""},
+	{"id": "U5", "pos": Vector2(89, -54), "rot": 0.0, "size": "large", "road": "works"},
+]
+const LARGE_LOT := Vector2(18, 16)
+const PLANT_SIZE := Vector3(16, 7, 12)
+
+## Roads the mayors can plan on the planning table and then build (by crew or by hand).
+const PLANNED_ROADS := {
+	"north": {"name": "North Lane", "a": Vector2(-30, -40), "b": Vector2(30, -40)},
+	"south": {"name": "South Lane", "a": Vector2(-30, 40), "b": Vector2(30, 40)},
+	"works": {"name": "Works Lane", "a": Vector2(89, 0), "b": Vector2(89, -44)},
+}
+
+## Parcels are the areas the mayors zone. "rect" is x0, z0, x1, z1. "sign" is where the
+## zone sign stands, "decor" is the line along which utility poles and boxes appear.
+const PARCELS := [
+	{"id": "centre", "name": "Town Centre", "rect": [-10, -26, 10, 26], "zone": "commercial", "mixed": false,
+		"sign": Vector2(-3.5, 7.4), "decor": [Vector2(-9, -7.5), Vector2(9, -7.5), Vector2(9, 7.5), Vector2(-9, 7.5)]},
+	{"id": "west", "name": "West End", "rect": [-50, -38, -10, 38], "zone": "residential", "mixed": true,
+		"sign": Vector2(-12, -6.8), "decor": [Vector2(-47, -7), Vector2(-35, -7), Vector2(-24, -7), Vector2(-24, -19), Vector2(-24, -33), Vector2(-35, 7), Vector2(-47, 7), Vector2(-24, 7), Vector2(-24, 18), Vector2(-24, 28)]},
+	{"id": "east", "name": "East End", "rect": [10, -38, 58, 38], "zone": "residential", "mixed": true,
+		"sign": Vector2(12, 6.8), "decor": [Vector2(24, -7), Vector2(36, -7), Vector2(50, -7), Vector2(24, -18), Vector2(24, -33), Vector2(36, 7), Vector2(50, 7), Vector2(24, 7), Vector2(24, 18), Vector2(24, 33)]},
+	{"id": "north", "name": "North Fields", "rect": [-28, -58, 28, -38], "zone": "", "mixed": true,
+		"sign": Vector2(-26, -44.6), "decor": [Vector2(-12, -44.2), Vector2(0, -44.2), Vector2(12, -44.2), Vector2(26, -44.2)]},
+	{"id": "south", "name": "South Meadow", "rect": [-28, 38, 28, 58], "zone": "", "mixed": true,
+		"sign": Vector2(-26, 44.6), "decor": [Vector2(-12, 44.2), Vector2(0, 44.2), Vector2(12, 44.2), Vector2(26, 44.2)]},
+	{"id": "works", "name": "Works Yard", "rect": [64, -64, 114, 32], "zone": "utility", "mixed": false,
+		"sign": Vector2(66, -6.8), "decor": []},
+	{"id": "farmland", "name": "Farmland", "rect": [-150, -80, -66, 80], "zone": "agricultural", "mixed": false,
+		"sign": Vector2(-72, -6.8), "decor": [Vector2(-78, -6), Vector2(-90, -6), Vector2(-102, -6), Vector2(-114, -6)]},
 ]
 
 const PARK := Vector2(-62, 16)
@@ -55,6 +97,37 @@ static func door_point(b: Dictionary, depth: float) -> Vector3:
 	return to3(b["pos"]) + basis * Vector3(0, 0, depth * 0.5 + 1.2)
 
 
+static func parcel_by_id(id: String) -> Dictionary:
+	for p in PARCELS:
+		if p["id"] == id:
+			return p
+	return {}
+
+
+## Which parcel a point on the map is in ("" if none).
+static func parcel_at(p: Vector2) -> String:
+	for pc in PARCELS:
+		var r: Array = pc["rect"]
+		if p.x >= r[0] and p.x <= r[2] and p.y >= r[1] and p.y <= r[3]:
+			return pc["id"]
+	return ""
+
+
+## Map position of a building or lot by its id.
+static func place_pos(id: String) -> Vector2:
+	for b in [OFFICE, STORE, WAREHOUSE, FARM]:
+		if b["id"] == id:
+			return b["pos"]
+	for h in HOUSES + LOTS:
+		if h["id"] == id:
+			return h["pos"]
+	return Vector2(1e6, 1e6)
+
+
+static func lot_depth(l: Dictionary) -> float:
+	return PLANT_SIZE.z if l.get("size", "small") == "large" else HOUSE_SIZE.z
+
+
 static func lot_by_id(id: String) -> Dictionary:
 	for l in LOTS:
 		if l["id"] == id:
@@ -72,7 +145,7 @@ static func doors() -> Dictionary:
 	for h in HOUSES:
 		d[h["id"]] = door_point(h, HOUSE_SIZE.z)
 	for l in LOTS:
-		d[l["id"]] = door_point(l, HOUSE_SIZE.z)
+		d[l["id"]] = door_point(l, lot_depth(l))
 	return d
 
 
@@ -86,7 +159,7 @@ static func footprints() -> Array:
 			half = Vector2(half.y, half.x)
 		out.append([b["pos"], half + Vector2(4, 4)])
 	for h in HOUSES + LOTS:
-		out.append([h["pos"], Vector2(7, 7)])
+		out.append([h["pos"], Vector2(11, 10) if h.get("size", "small") == "large" else Vector2(7, 7)])
 	for f in FIELDS:
 		out.append([f["pos"], f["size"] * 0.5 + Vector2(3, 3)])
 	out.append([PARK, Vector2(9, 9)])
@@ -96,7 +169,10 @@ static func footprints() -> Array:
 
 static func dist_to_roads(p: Vector2) -> float:
 	var best := 1e9
-	for r in ROADS:
+	var all := ROADS.duplicate()
+	for k in PLANNED_ROADS:
+		all.append([PLANNED_ROADS[k]["a"], PLANNED_ROADS[k]["b"]])
+	for r in all:
 		var a: Vector2 = r[0]
 		var b: Vector2 = r[1]
 		var q := Geometry2D.get_closest_point_to_segment(p, a, b)
@@ -104,12 +180,16 @@ static func dist_to_roads(p: Vector2) -> float:
 	return best
 
 
-## Road network as a graph with a node every 2 m.
-static func build_graph() -> AStar3D:
+## Road network as a graph with a node every 2 m. built_extra lists planned roads that are finished.
+static func build_graph(built_extra: Array = []) -> AStar3D:
 	var a := AStar3D.new()
 	var ids := {}
 	var next := 0
-	for r in ROADS:
+	var all := ROADS.duplicate()
+	for k in built_extra:
+		if PLANNED_ROADS.has(k):
+			all.append([PLANNED_ROADS[k]["a"], PLANNED_ROADS[k]["b"]])
+	for r in all:
 		var p0: Vector2 = r[0]
 		var p1: Vector2 = r[1]
 		var steps := int(round(p0.distance_to(p1) / 2.0))

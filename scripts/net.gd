@@ -66,6 +66,8 @@ func _setup_input() -> void:
 	_bind("jump", [KEY_SPACE])
 	_bind("sprint", [KEY_SHIFT])
 	_bind("interact", [KEY_E])
+	_bind("interact_alt", [KEY_Q])
+	_bind("drop", [KEY_G])
 	_bind("help", [KEY_F1])
 	_bind("render_scale", [KEY_F2])
 

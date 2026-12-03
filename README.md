@@ -2,7 +2,7 @@
 
 A co-op first-person village economy game for 1–4 players on a local network. You and your friends are the mayors of a small modern village. You walk its streets, and you run its economy: set taxes, build things, and run businesses yourself, run them as a co-op with NPCs, or hand them to NPC owners.
 
-This is **prototype 1**. It has a small walkable village, simulated villagers, a working food supply chain with supply and demand pricing, and the mayor's dashboard in the Town Hall.
+This is **prototype 1**. It has a small walkable village, simulated villagers, a working food supply chain with supply and demand pricing, the mayor's dashboard in the Town Hall, and now **zoning, roads and utilities** (water, electricity, gas, internet, phone) with utility plants you walk into and run by hand.
 
 ## What's in the prototype
 
@@ -49,21 +49,79 @@ You can also manage a single business on the spot: at the store's counter, at th
 
 **Multiplayer.** One player hosts and up to 3 friends join by IP. The host runs the whole simulation. The other players get snapshots of it, and any mayor's actions are sent to the host. All mayors share one treasury.
 
+### Zoning, roads and utilities
+
+**The planning table** stands in the Town Hall, next to the dashboard desk. It shows the village from above, split into areas: Town Centre, West End, East End, North Fields, South Meadow, the Works Yard by the highway and the Farmland. Click an area to:
+- **Zone it:** residential, commercial, industrial, agricultural or utility. The zone decides what may be built on its plots.
+- **Make it strict or mixed:** strict allows only the zoned use. Mixed allows fitting extras too (a bakery on a residential street, an urban greenhouse), and NPC developers open them when there is demand.
+- **Release its empty plots to NPC developers:** they build at their own cost (houses when homes run short, a bakery or greenhouse, or a missing utility plant), once the area has water and electricity hookups.
+- **Hook it up to a utility network.** Hire a crew ($350, 4 work hours) or build it **by hand** for free: a work site appears by the area's zone sign. Walk there and **hold E**.
+
+Click an orange dashed road (North Lane, South Lane, Works Lane) to build it the same way, by crew ($2,000) or by hand (slow). Each road opens new plots. Out in the street, every area has a **zone sign** with its zone and a colored dot per utility it has. Hooked-up areas also get decorative **power poles, hydrants, manhole covers, gas meters, internet cabinets and a phone booth**.
+
+**Utilities** are coverage per area, not pipes. Each hour every network shares out what local plants supply, then imports fill the rest (if imports are on). At the start the town imports water, electricity and phone. Gas and internet aren't hooked up anywhere.
+- Homes and businesses pay utility bills. The **operators set the price** from their costs unless a mayor fixes it (dashboard, **Utilities** tab). Imports cost the town the difference between the import price and the bill, and the import price moves with the outside market.
+- The region sometimes has an **outage**: imports are cut for a few hours, and only local plants keep the lights on.
+- **Outages escalate:** a short one makes people unhappy, gas or internet outages hurt happiness a bit, and after 18 hours without water (or 30 without electricity) unhappy residents **move out**.
+- Businesses depend on utilities: the farm needs water, the shop needs electricity (and loses card payments without internet), the bakery needs electricity and bakes faster with gas, the greenhouse needs water.
+- Power stations and gas works are cheap to run but **pollute**: homes within about 45 m are less happy.
+
+### Utility plants: run them by hand
+
+Build plants on the **large lots** U1 to U5 in the Works Yard (U5 needs Works Lane): Water Works, Power Station, Gas Works, Internet Hub, Phone Exchange. Walk inside. The machines spin faster under load, and the lamp over the door turns amber when something needs attention and flashes red when the plant is broken.
+
+| On the plant floor | What you do |
+|---|---|
+| **District board** (left wall): valves, breakers or patch cables, one per area | Press **E** on one to connect that area to this plant. A new plant starts with everything disconnected. |
+| **Main valve / throttle / lever** (center console) | **Hold E** to open, **hold Q** to close. More output, but above 80% the parts wear out fast. The gauge shows the load. |
+| **Worn parts** on the machines (labels show their condition) | Take a **spare part** from the shelf (E), carry it to the worn part and press E to fit it. A broken plant runs again at once. |
+| **Hopper** and **sack pile** (power, water, gas) | Pick up a sack from the pile by the door (E), carry it to the hopper and tip it in (E). The plant stops when the hopper is empty. |
+| **Manager's office** (glass booth by the door) | The plant's dashboard: output, efficiency, buy spare parts, order fuel or chemicals (a truck brings them), maintenance budget, upgrades, selling surplus to the region, the price. |
+
+Press **G** to put back what you carry. Staff help slowly: they top up the hopper when it runs low and fit a spare after a few hours of breakdown. A plant handed to an **NPC operator** runs itself (it connects every hooked-up area and orders its own supplies). A **co-op** orders its own supplies but leaves the controls to you.
+
 ### Some things to try
 - The village starts out importing all of its bread, which is expensive. Build a bakery and watch bread prices drop.
 - Raise the income tax and watch happiness fall.
 - Take over the grocery store, set your own prices, and see what customers will and won't buy.
 - When all the houses are full, people stop moving in, so build houses.
 - If the farm (an NPC-run business) loses money, it cuts jobs. Invest in it or turn it into a co-op.
+- Build a Power Station on U1, go inside, flip the breakers for every area, then switch off electricity imports. Keep it fed and repaired.
+- Turn off water imports with no Water Works and watch the town's mood fall, then people leave.
+- Hook West End up to internet by hand: open the planning table, choose "By hand", then hold E at the work site by the West End sign.
+- Build North Lane, zone North Fields residential, hook up water and electricity, and release the plots to developers.
 
 ## Setup (first time)
 
 1. **Install Godot 4.7 or newer, standard version, not .NET.** Download it from <https://godotengine.org/download>.
    - **Mac (M-series):** download the macOS build, unzip it, and move `Godot.app` to Applications. The first time you open it, right-click it and choose **Open** (it's not notarized).
    - **Windows:** download the Windows 64-bit zip, unzip it, and run `Godot_v4.x-stable_win64.exe`.
-2. **Get the code:** `git clone https://github.com/jspr-1/slopgame.git`. Or use GitHub Desktop, or download the ZIP from GitHub.
-3. Open Godot. In the Project Manager click **Import**, select the `slopgame` folder (the one that has `project.godot` in it), then click **Import & Edit**. The first import takes a few seconds.
-4. Press **F5** (or the ▶ Play button at the top right) to run the game.
+2. **Get the code once with git** (no more ZIPs). On a Mac, open Terminal and run:
+   ```
+   xcode-select --install          # only if git isn't installed yet; a dialog walks you through it
+   cd ~/Documents
+   git clone https://github.com/jspr-1/slopgame.git
+   ```
+   GitHub Desktop works too: **File → Clone repository**, then pick `jspr-1/slopgame`.
+3. **Play:** double-click `play.command` in the `slopgame` folder. It downloads the newest version and starts the game. (The first time, macOS may ask whether to open it: choose Open.)
+4. To work in the editor instead: open Godot, click **Import** in the Project Manager, select the `slopgame` folder, click **Import & Edit**, then press **F5**.
+
+## Getting updates (fast)
+
+You only clone once. After that, every update is a small download of just what changed:
+- **Easiest:** double-click `play.command`. It updates and starts the game in one go.
+- **Terminal:** `cd ~/Documents/slopgame && git pull`
+- **GitHub Desktop:** click **Fetch origin**, then **Pull origin**.
+- If Godot is already open, it reloads changed scripts by itself. Press F5 again.
+
+**Trying a pull request before it is merged:** each PR lives on a branch. In Terminal:
+```
+cd ~/Documents/slopgame
+./play.command claude/project-thread-lgxaq6     # the branch name is shown on the PR
+```
+That switches to the branch, pulls it and starts the game. Run `./play.command main` to go back. (GitHub Desktop: pick the branch from the **Current branch** menu, then Pull.)
+
+If Godot changed a file on your side, `play.command` parks your change with `git stash` before updating, so the update never fails (get it back with `git stash pop`).
 
 ### Playing together on your LAN
 1. **Host:** run the game, type a name, and click **Host a new village**. The controls panel (top right) shows your LAN IP, for example `192.168.1.23`.
@@ -78,7 +136,10 @@ Run from the project folder (on Mac, `godot` is `/Applications/Godot.app/Content
 ```
 godot --path . -- --host --name=Jasper
 godot --path . -- --join=192.168.1.23 --name=Friend
+godot --path . -- --host --script=showcase      # start with four plants already built, for a quick look
+godot --path . -- --host --speed=10              # start at 10x speed
 ```
+Automated checks (no window needed): `godot --headless --path . -- --host --speed=10 --autotest=100 --script=plants` builds plants, hookups and a road, repairs a broken plant by hand and prints the state. `--script=outage` switches off water imports to test people moving out.
 
 ## Controls
 | Key | Action |
@@ -87,7 +148,9 @@ godot --path . -- --join=192.168.1.23 --name=Friend
 | Shift | Run |
 | Space | Jump |
 | Mouse | Look |
-| E | Use / interact (Town Hall desk, store counter, depot door, farm barn, lot signs) |
+| E | Use / interact (Town Hall desk and planning table, store counter, depot door, farm barn, lot and zone signs, plant machines). Hold it on valves and work sites |
+| Q | Close a valve or lower a lever (hold) |
+| G | Put back what you carry (a spare part or a sack) |
 | Esc | Close the dashboard / free the mouse (click to capture it again) |
 | F1 | Show or hide help |
 | F2 | Lower the 3D render scale (100% → 77% → 59%) if a laptop struggles |
@@ -99,13 +162,18 @@ scenes/main.tscn         entry scene
 scripts/net.gd           autoload: hosting, joining, key bindings
 scripts/main.gd          game flow, network messages, interaction
 scripts/sim/simulation.gd   the whole economy and villager simulation (host only)
+scripts/sim/infra.gd     shared definitions: utilities, zones, plants, prices
+scripts/sim/infra_sim.gd zoning, roads, work orders, utility networks, plants, outages (host only)
 scripts/world/layout.gd  map layout and road graph (shared)
 scripts/world/world.gd   builds the village from primitive shapes, day/night, villagers, trucks, other mayors
 scripts/world/build.gd   helpers for the soft clay-like look
+scripts/world/infra_view.gd  zone signs, utility poles and boxes, planned roads, work sites, planning table model
+scripts/world/plant_view.gd  utility plant buildings, their machines and the hands-on controls
 scripts/player/player.gd first-person controller
-scripts/ui/*             HUD, dashboard, charts, start menu, theme
+scripts/ui/*             HUD, dashboard, planning table, charts, start menu, theme
+play.command             double-click on a Mac: update and play
 ```
 Everything is made in code from primitive shapes. There are no imported assets yet, so the look can be swapped later for CC0 models such as Kenney or Quaternius.
 
 ## Not in prototype 1
-No saving, no sound, and no menus beyond host and join. The numbers in the simulation are first guesses and need balancing as we play.
+No saving, no sound, and no menus beyond host and join. Roads can only be built where the plan has them (three planned roads), and they don't affect traffic yet. The numbers in the simulation are first guesses and need balancing as we play.

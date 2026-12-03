@@ -33,6 +33,8 @@ var clouds: Array = []
 var cloud_mat: StandardMaterial3D
 var hour := 7.0
 var _sky_timer := 0.0
+var infra_view: InfraView
+var plant_views := {}              # lot id -> PlantView
 
 
 func _ready() -> void:
@@ -74,6 +76,8 @@ func _ready() -> void:
 	add_child(remote_root)
 	for l in Layout.LOTS:
 		_set_lot_visual(l, "", 0.0)
+	infra_view = InfraView.new(self)
+	add_child(infra_view)
 	set_time(7.0)
 
 
@@ -83,8 +87,10 @@ func _g(def: Dictionary, local: Vector3) -> Vector3:
 	return Layout.to3(def["pos"]) + Basis(Vector3.UP, def["rot"]) * local
 
 
-func _add_interact(pos: Vector3, kind: String, id: String, text: String, radius := 2.6) -> void:
-	interactables.append({"pos": pos, "radius": radius, "kind": kind, "id": id, "text": text})
+func _add_interact(pos: Vector3, kind: String, id: String, text: String, radius := 2.6) -> Dictionary:
+	var it := {"pos": pos, "radius": radius, "kind": kind, "id": id, "text": text}
+	interactables.append(it)
+	return it
 
 
 func _remove_interact(id: String) -> void:
@@ -540,27 +546,39 @@ func _make_greenhouse(def: Dictionary) -> StaticBody3D:
 
 func _make_construction(def: Dictionary, progress: float) -> StaticBody3D:
 	var b := Build.body_at(self, def["pos"], def["rot"], "Construction")
-	var h := 0.5 + 4.0 * progress
-	Build.box(b, Vector3(7.5, h, 7.5), Vector3(0, h / 2, 0), Color("c9c4ba"), true)
-	for x in [-4.2, 4.2]:
-		for z in [-4.2, 4.2]:
+	var large: bool = def.get("size", "small") == "large"
+	var hx := 8.2 if large else 4.2
+	var hz := 6.2 if large else 4.2
+	var h := 0.5 + (6.5 if large else 4.0) * progress
+	Build.box(b, Vector3(hx * 2 - 0.9, h, hz * 2 - 0.9), Vector3(0, h / 2, 0), Color("c9c4ba"), true)
+	for x in [-hx, hx]:
+		for z in [-hz, hz]:
 			Build.box(b, Vector3(0.14, 5.5, 0.14), Vector3(x, 2.75, z), Color("f0a040"), false)
 	for y in [1.8, 3.6, 5.4]:
-		for side in [-4.2, 4.2]:
-			Build.box(b, Vector3(8.5, 0.1, 0.1), Vector3(0, y, side), Color("f0a040"), false, Vector3.ZERO, false)
-			Build.box(b, Vector3(0.1, 0.1, 8.5), Vector3(side, y, 0), Color("f0a040"), false, Vector3.ZERO, false)
-	Build.label(b, "UNDER CONSTRUCTION %d%%" % int(progress * 100), Vector3(0, 6.3, 4.3), 48, Color("f0a040"), Color("3a3a42"))
+		for side in [-1.0, 1.0]:
+			Build.box(b, Vector3(hx * 2 + 0.3, 0.1, 0.1), Vector3(0, y, side * hz), Color("f0a040"), false, Vector3.ZERO, false)
+			Build.box(b, Vector3(0.1, 0.1, hz * 2 + 0.3), Vector3(side * hx, y, 0), Color("f0a040"), false, Vector3.ZERO, false)
+	Build.label(b, "UNDER CONSTRUCTION %d%%" % int(progress * 100), Vector3(0, 6.3, hz + 0.1), 48, Color("f0a040"), Color("3a3a42"))
 	return b
 
 
 func _make_empty_lot(def: Dictionary) -> StaticBody3D:
 	var b := Build.body_at(self, def["pos"], def["rot"], "Lot")
-	Build.box(b, Vector3(8.5, 0.06, 8.5), Vector3(0, 0.03, 0), Color("c9a479"), false, Vector3.ZERO, false)
-	Build.box(b, Vector3(0.12, 1.6, 0.12), Vector3(-0.8, 0.8, 4.6), Color("8a5a3c"), true)
-	Build.box(b, Vector3(0.12, 1.6, 0.12), Vector3(0.8, 0.8, 4.6), Color("8a5a3c"), false)
-	Build.box(b, Vector3(2.2, 1.0, 0.1), Vector3(0, 1.6, 4.6), Color("fbfbf7"))
-	Build.label(b, "BUILD LOT\n" + String(def["id"]), Vector3(0, 1.6, 4.66), 30, Color("2c4a8a"), Color.WHITE)
-	for c in [Vector3(-4, 0.25, -4), Vector3(4, 0.25, -4), Vector3(-4, 0.25, 4), Vector3(4, 0.25, 4)]:
+	var large: bool = def.get("size", "small") == "large"
+	var sz: Vector2 = Layout.LARGE_LOT if large else Vector2(8.5, 8.5)
+	var front := sz.y / 2 + 0.4
+	Build.box(b, Vector3(sz.x, 0.06, sz.y), Vector3(0, 0.03, 0), Color("c9a479") if not large else Color("b9b4a8"), false, Vector3.ZERO, false)
+	Build.box(b, Vector3(0.12, 1.6, 0.12), Vector3(-0.8, 0.8, front), Color("8a5a3c"), true)
+	Build.box(b, Vector3(0.12, 1.6, 0.12), Vector3(0.8, 0.8, front), Color("8a5a3c"), false)
+	Build.box(b, Vector3(2.2, 1.0, 0.1), Vector3(0, 1.6, front), Color("fbfbf7"))
+	var road: String = def.get("road", "")
+	var txt := ("LARGE LOT " if large else "BUILD LOT\n") + String(def["id"])
+	if large:
+		txt += "\nfor utility plants"
+	if road != "":
+		txt += "\n(needs %s)" % Layout.PLANNED_ROADS[road]["name"]
+	Build.label(b, txt, Vector3(0, 1.6, front + 0.06), 26, Color("2c4a8a"), Color.WHITE)
+	for c in [Vector3(-sz.x / 2 + 0.3, 0.25, -sz.y / 2 + 0.3), Vector3(sz.x / 2 - 0.3, 0.25, -sz.y / 2 + 0.3), Vector3(-sz.x / 2 + 0.3, 0.25, sz.y / 2 - 0.3), Vector3(sz.x / 2 - 0.3, 0.25, sz.y / 2 - 0.3)]:
 		Build.put(b, Build.cyl_mesh(0.15, 0.2, 0.5), c, Build.mat(Color("f0a040")))
 	return b
 
@@ -574,11 +592,21 @@ func _set_lot_visual(def: Dictionary, kind: String, progress: float) -> void:
 		(cur["node"] as Node).queue_free()
 	var node: StaticBody3D
 	_remove_interact(id)
+	if plant_views.has(id):
+		(plant_views[id] as PlantView).remove_interacts()
+		plant_views.erase(id)
 	var door_local := Vector3(0, 1.0, Layout.HOUSE_SIZE.z / 2 + 1.4)
+	if Infra.is_plant(kind):
+		var pv := PlantView.new().setup(self, def, kind)
+		add_child(pv)
+		plant_views[id] = pv
+		lot_nodes[id] = {"node": pv, "kind": kind, "progress": progress}
+		return
 	match kind:
 		"":
 			node = _make_empty_lot(def)
-			_add_interact(_g(def, Vector3(0, 1.0, 5.6)), "lot", id, "Plan a building on lot %s" % id, 2.4)
+			var front: float = (Layout.LARGE_LOT.y if def.get("size", "small") == "large" else 8.5) / 2 + 1.4
+			_add_interact(_g(def, Vector3(0, 1.0, front)), "lot", id, "Plan a building on lot %s" % id, 2.4)
 		"construction":
 			node = _make_construction(def, progress)
 		"house":
@@ -929,3 +957,8 @@ func apply_state(s: Dictionary) -> void:
 		var def := Layout.lot_by_id(l["id"])
 		if not def.is_empty():
 			_set_lot_visual(def, l["kind"], float(l.get("progress", 0.0)))
+	infra_view.apply(s)
+	var mine: Dictionary = s.get("carry", {}).get(str(multiplayer.get_unique_id()), {})
+	for id in plant_views:
+		if biz.has(id) and biz[id].has("plant"):
+			(plant_views[id] as PlantView).apply(biz[id], s.get("parcels", {}), mine)

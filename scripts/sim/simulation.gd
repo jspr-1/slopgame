@@ -11,11 +11,13 @@ const RETAIL := ["vegetables", "milk", "bread", "household"]
 const BASE := {"vegetables": 4.4, "milk": 3.2, "bread": 5.2, "household": 12.0, "wheat": 1.6}      # what villagers think is a fair shop price
 const IMPORT := {"vegetables": 3.8, "milk": 2.8, "bread": 4.2, "household": 8.4, "wheat": 1.9}   # outside wholesalers sell at this
 const EXPORT := {"vegetables": 1.8, "milk": 1.4, "bread": 2.0, "household": 4.0, "wheat": 0.8}    # outside buyers pay this
-const UPKEEP := {"farm": 25.0, "warehouse": 10.0, "store": 15.0, "bakery": 15.0, "greenhouse": 10.0}
+const UPKEEP := {"farm": 25.0, "warehouse": 10.0, "store": 15.0, "bakery": 15.0, "greenhouse": 10.0,
+	"waterworks": 15.0, "power_plant": 15.0, "gasworks": 15.0, "datacenter": 15.0, "exchange": 10.0}
 const MEALS_PER_DAY := 3.0
 const GAME_MIN_PER_SEC := 1.2   # 1440 game minutes / 1200 real seconds = a 20-minute day
-const BUILD_COSTS := {"house": 1500.0, "bakery": 3000.0, "greenhouse": 2200.0}
+var BUILD_COSTS := {"house": 1500.0, "bakery": 3000.0, "greenhouse": 2200.0}
 const BUILD_HOURS := 4.0
+const PLANT_BUILD_HOURS := 6.0
 const HOUSE_CAPACITY := 4
 const START_POP := 16
 const NAMES := ["Ava", "Ben", "Cleo", "Dan", "Ella", "Finn", "Gina", "Hugo", "Ida", "Jon", "Kira", "Leo", "Mia", "Nils", "Olga", "Paul", "Quinn", "Rosa", "Sam", "Tara", "Ugo", "Vera", "Wim", "Xena", "Yuri", "Zoe", "Amir", "Bea", "Carl", "Dina", "Emil", "Fay", "Gus", "Hana", "Ivo", "Jade"]
@@ -40,6 +42,7 @@ var dirty := true
 var _last_hour := -1
 var _decide_timer := 0.0
 var _event_seq := 0
+var infra: InfraSim
 
 
 func _ready() -> void:
@@ -48,8 +51,12 @@ func _ready() -> void:
 	graph = Layout.build_graph()
 	_reset_budget()
 	_init_businesses()
+	for c in Infra.PLANTS:
+		BUILD_COSTS[c] = Infra.PLANTS[c]["cost"]
 	for l in Layout.LOTS:
-		lots.append({"id": l["id"], "kind": "", "build_kind": "", "start": 0.0, "progress": 0.0})
+		lots.append({"id": l["id"], "kind": "", "build_kind": "", "start": 0.0, "progress": 0.0, "dev": false, "size": l["size"], "road": l["road"]})
+	infra = InfraSim.new(self)
+	infra.setup()
 	for i in START_POP:
 		var home := _free_house()
 		if home == "":
@@ -164,7 +171,7 @@ func add_event(text: String) -> void:
 
 
 func _reset_budget() -> void:
-	budget_today = {"income_tax": 0.0, "sales_tax": 0.0, "business_tax": 0.0, "dividends": 0.0, "wages": 0.0, "upkeep": 0.0, "building": 0.0, "funding": 0.0}
+	budget_today = {"income_tax": 0.0, "sales_tax": 0.0, "business_tax": 0.0, "dividends": 0.0, "utility_bills": 0.0, "wages": 0.0, "upkeep": 0.0, "building": 0.0, "funding": 0.0, "utility_imports": 0.0}
 
 
 # ---------------------------------------------------------------- main loop
@@ -203,6 +210,7 @@ func _hour_tick(h: int) -> void:
 	if h == 9:
 		_migration()
 	_construction()
+	infra.hour_tick(h)
 	_needs_and_happiness()
 	_record_history()
 	for b in biz.values():
@@ -212,6 +220,7 @@ func _hour_tick(h: int) -> void:
 func _day_tick() -> void:
 	budget_yday = budget_today.duplicate()
 	_reset_budget()
+	infra.day_tick()
 	for b in biz.values():
 		if b["type"] == "office":
 			continue
@@ -377,6 +386,10 @@ func _pay_wage(v: Dictionary) -> void:
 
 func _shop(v: Dictionary) -> void:
 	var st: Dictionary = biz["store"]
+	if rng.randf() > infra.biz_factor(st):
+		_inc(st["demand_today"], "vegetables", 1.0)
+		v["happy"] = maxf(0.0, v["happy"] - 0.02)   # tills or card machine down
+		return
 	var sales_tax: float = taxes["sales"]
 	var want := int(ceil(clampf(7.0 - v["food"], 0.0, 7.0)))
 	var bought := 0
@@ -448,6 +461,7 @@ func _needs_and_happiness() -> void:
 		t += (1.0 - idx) * 0.35
 		t += 0.06 if v["money"] > 80.0 else (-0.1 if v["money"] < 15.0 else 0.0)
 		t += 0.04 if treasury > 0.0 else -0.15
+		t += infra.villager_mod(v)
 		v["happy"] = lerpf(v["happy"], clampf(t, 0.0, 1.0), 0.12)
 
 
@@ -477,11 +491,16 @@ func _migration() -> void:
 			v["sad_days"] = 0
 		if v["sad_days"] >= 2 and left < 2:
 			left += 1
-			v["leaving"] = true
-			v["job"] = ""
-			v["pos"] = doors.get(v["home"], v["pos"])
-			_go(v, "edge", "leave", Layout.EDGE_EAST)
-			add_event("%s was unhappy and left the village." % v["name"])
+			send_away(v, "%s was unhappy and left the village." % v["name"])
+
+
+func send_away(v: Dictionary, why: String) -> void:
+	v["leaving"] = true
+	v["job"] = ""
+	if v["loc"] != "":
+		v["pos"] = doors.get(v["loc"], doors.get(v["home"], v["pos"]))
+	_go(v, "edge", "leave", Layout.EDGE_EAST)
+	add_event(why)
 
 
 func _assign_jobs() -> void:
@@ -524,7 +543,7 @@ func avg_happiness() -> float:
 
 func _produce(h: int) -> void:
 	for b in biz.values():
-		var n: int = b["present"]
+		var n: float = b["present"] * infra.biz_factor(b)
 		match b["type"]:
 			"farm":
 				if h >= 6 and h < 18 and n > 0:
@@ -540,7 +559,7 @@ func _produce(h: int) -> void:
 					_ship_to_depot(b, ["vegetables"])
 			"bakery":
 				if h >= 5 and h < 16 and n > 0:
-					var batches := minf(n * 0.3, floorf(b["stock"].get("wheat", 0.0) / 2.0))
+					var batches := minf(snappedf(n * 0.3, 0.1), floorf(b["stock"].get("wheat", 0.0) / 2.0))
 					if batches > 0.0:
 						b["stock"]["wheat"] -= batches * 2.0
 						_add_output(b, "bread", batches * 3.0)
@@ -711,23 +730,34 @@ func _construction() -> void:
 	for l in lots:
 		if l["kind"] != "construction":
 			continue
-		l["progress"] = clampf((minutes - l["start"]) / (BUILD_HOURS * 60.0), 0.0, 1.0)
+		var hours := PLANT_BUILD_HOURS if Infra.is_plant(l["build_kind"]) else BUILD_HOURS
+		l["progress"] = clampf((minutes - l["start"]) / (hours * 60.0), 0.0, 1.0)
 		if l["progress"] >= 1.0:
 			l["kind"] = l["build_kind"]
 			var id: String = l["id"]
+			var dev: bool = l.get("dev", false)
+			if Infra.is_plant(l["kind"]):
+				var pb := infra.make_plant(id, l["kind"], dev)
+				biz[id] = pb
+				_assign_jobs()
+				if dev:
+					add_event("The %s on lot %s opened, run by an NPC operator." % [pb["name"], id])
+				else:
+					add_event("The %s on lot %s is finished (town-run). Go inside: connect the districts on the %s and get it running." % [pb["name"], id, Infra.PLANTS[l["kind"]]["board"].to_lower()])
+				continue
 			match l["kind"]:
 				"house":
 					add_event("A new house on lot %s is finished: room for %d more villagers." % [id, HOUSE_CAPACITY])
 				"bakery":
-					var b := _new_biz(id, "Village Bakery", "bakery", "mayor", 600.0, 3, 30.0)
+					var b := _new_biz(id, "Village Bakery", "bakery", "npc" if dev else "mayor", 600.0, 3, 30.0)
 					b["stock"] = {"wheat": 10.0, "bread": 0.0}
 					biz[id] = b
-					add_event("The Village Bakery opened (town-run). It turns local wheat into bread.")
+					add_event("The Village Bakery opened (%s). It turns local wheat into bread." % ("NPC-run" if dev else "town-run"))
 				"greenhouse":
-					var g := _new_biz(id, "Sunny Greenhouse", "greenhouse", "mayor", 400.0, 2, 28.0)
+					var g := _new_biz(id, "Sunny Greenhouse", "greenhouse", "npc" if dev else "mayor", 400.0, 2, 28.0)
 					g["stock"] = {"vegetables": 0.0}
 					biz[id] = g
-					add_event("The Sunny Greenhouse opened (town-run). More local vegetables!")
+					add_event("The Sunny Greenhouse opened (%s). More local vegetables!" % ("NPC-run" if dev else "town-run"))
 
 
 # ---------------------------------------------------------------- trucks
@@ -769,6 +799,9 @@ func _move_trucks(delta: float) -> void:
 func _truck_arrived(t: Dictionary) -> void:
 	var cargo: Dictionary = t["cargo"]
 	match t["arrive"]:
+		"feed":
+			for g in cargo:
+				infra.feed_arrived(t["info"]["to"], cargo[g])
 		"deliver":
 			var to: String = t["info"]["to"]
 			if biz.has(to):
@@ -800,7 +833,9 @@ func _truck_arrived(t: Dictionary) -> void:
 
 # ---------------------------------------------------------------- mayor actions
 
-func apply_action(a: Dictionary, who: String) -> void:
+func apply_action(a: Dictionary, who: String, pid := 1) -> void:
+	if infra.apply_action(a, who, pid):
+		return
 	var t: String = a.get("type", "")
 	var b: Dictionary = biz.get(a.get("biz", ""), {})
 	match t:
@@ -859,6 +894,10 @@ func apply_action(a: Dictionary, who: String) -> void:
 			var kind: String = a.get("kind", "")
 			for l in lots:
 				if l["id"] == a.get("lot", "") and l["kind"] == "" and BUILD_COSTS.has(kind):
+					var problem := infra.build_problem(l["id"], kind)
+					if problem != "":
+						add_event("Can't build a %s on lot %s: %s" % [Infra.kind_name(kind).to_lower(), l["id"], problem])
+						break
 					var cost: float = BUILD_COSTS[kind]
 					if treasury < cost:
 						add_event("Not enough money to build a %s ($%d needed)." % [kind, int(cost)])
@@ -869,7 +908,8 @@ func apply_action(a: Dictionary, who: String) -> void:
 					l["build_kind"] = kind
 					l["start"] = minutes
 					l["progress"] = 0.0
-					add_event("%s ordered a %s on lot %s for $%d. Ready in %d hours." % [who, kind, l["id"], int(cost), int(BUILD_HOURS)])
+					l["dev"] = false
+					add_event("%s ordered a %s on lot %s for $%d. Ready in %d hours." % [who, Infra.kind_name(kind).to_lower(), l["id"], int(cost), int(PLANT_BUILD_HOURS if Infra.is_plant(kind) else BUILD_HOURS)])
 		"speed":
 			speed = clampf(float(a.get("value", 1.0)), 1.0, 10.0)
 			add_event("%s set the game speed to %dx." % [who, int(speed)])
@@ -939,12 +979,16 @@ func public_state() -> Dictionary:
 		var out := {}
 		for k in ["id", "name", "type", "mode", "cash", "jobs", "wage", "stock", "targets", "prices", "avg_cost", "pending", "auto_price", "markup", "revenue_today", "costs_today", "profit_yday", "to_town_yday", "sold_today", "demand_today", "stockouts_today", "produced_today", "present", "workers"]:
 			out[k] = b[k]
+		if b.has("plant"):
+			out["plant"] = b["plant"]
+		out["factor"] = snappedf(infra.biz_factor(b), 0.01)
+		out["parcel"] = infra.parcel_of(b["id"])
 		bz[b["id"]] = out
 	var depot_prices := {}
 	for g in biz["warehouse"]["targets"]:
 		depot_prices[g] = [snappedf(depot_buy_price(g), 0.01), snappedf(depot_sell_price(g), 0.01)]
 	var pop := villagers.size()
-	return {
+	var out := {
 		"clock": clock(), "day": day(), "hour": hour(), "speed": speed,
 		"treasury": treasury, "taxes": taxes, "pop": pop, "cap": capacity(),
 		"employed": employed, "jobs_total": jobs_total,
@@ -954,3 +998,5 @@ func public_state() -> Dictionary:
 		"budget_today": budget_today, "budget_yday": budget_yday,
 		"base": BASE, "import": IMPORT, "export": EXPORT, "trucks": trucks.size(),
 	}
+	out.merge(infra.public())
+	return out
