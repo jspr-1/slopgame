@@ -10,7 +10,8 @@ const ROADS := [
 	[Vector2(30, -40), Vector2(30, 40)],   # East Street
 ]
 const TOWN_ROAD_X := Vector2(-70, 64)      # Main Street is paved between these; outside it's country road
-const EDGE_EAST := Vector3(110, 0, 0)      # Where outside traders and newcomers arrive
+const EDGE_EAST := Vector3(110, 0, 0)      # Where outside traders and newcomers arrive (the highway)
+const EDGE_WEST := Vector3(-120, 0, 0)     # The farm road out west, for trade with the western region
 const WORLD_MIN := Vector2(-150, -80)
 const WORLD_MAX := Vector2(118, 80)
 

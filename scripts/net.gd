@@ -70,6 +70,7 @@ func _setup_input() -> void:
 	_bind("drop", [KEY_G])
 	_bind("help", [KEY_F1])
 	_bind("render_scale", [KEY_F2])
+	_bind("map", [KEY_M])
 
 
 func _bind(action: String, keys: Array) -> void:

@@ -356,6 +356,8 @@ func _biz_card(box: VBoxContainer, b: Dictionary) -> void:
 			_store_controls(c, b)
 		"warehouse":
 			_depot_controls(c, b)
+		"hub":
+			_hub_controls(c, b)
 		_:
 			var prod: Dictionary = b["produced_today"]
 			var parts := []
@@ -416,6 +418,32 @@ func _depot_controls(c: VBoxContainer, b: Dictionary) -> void:
 	c.add_child(UITheme.label("Stock far above target is exported every afternoon at 15:00.", 14, UITheme.MUTED))
 
 
+func _hub_controls(c: VBoxContainer, b: Dictionary) -> void:
+	var id: String = b["id"]
+	var hub: Dictionary = state.get("region", {}).get("hub", {})
+	var r := _row(c, 8)
+	for i in b.get("trucks", 0):
+		var busy: bool = i < hub.get("out", 0)
+		r.add_child(IconView.make("truck", "", 34, Color("c9d1e0") if i >= b["workers"] else (Color("b8a8e0") if busy else Color("7d5fc4"))))
+	r.add_child(UITheme.label("  %d trucks  ·  %d on the road  ·  %d drivers  ·  %d trips today" % [b.get("trucks", 0), hub.get("out", 0), b["workers"], b.get("trips_today", 0)], 16))
+	var r2 := _row(c, 8)
+	r2.add_child(_btn("Buy a truck (%s from the hub's cash)" % UITheme.money(Region.HUB_TRUCK_PRICE), {"type": "hub_truck"}, b["mode"] != "npc" and b["cash"] >= Region.HUB_TRUCK_PRICE, true))
+	r2.add_child(UITheme.label("    Charge: $%.2f per hour on the road" % float(hub.get("rate", b.get("rate", 2.0))), 16))
+	r2.add_child(_btn(" -0.5 ", {"type": "hub_rate", "delta": -0.5}, b["mode"] == "mayor", true))
+	r2.add_child(_btn(" +0.5 ", {"type": "hub_rate", "delta": 0.5}, b["mode"] == "mayor", true))
+	c.add_child(UITheme.label("Each truck needs a driver (a job). Trucks drive out and back, burn fuel, and now and then break down on the road. Town businesses pay the hub's charge instead of a firm's.", 14, UITheme.MUTED))
+
+
+## Cheapest delivered price for a plant's fuel or chemicals, from the regional markets.
+func _feed_estimate(feed: String) -> float:
+	var g: String = Region.FEED_GOOD.get(feed, "")
+	var best := 1e9
+	for n in state.get("region", {}).get("nodes", {}).values():
+		if n["sells"].has(g):
+			best = minf(best, n["sells"][g]["landed"])
+	return (best if best < 1e8 else 1.0) * Infra.FEED_ORDER
+
+
 func _build_problem(l: Dictionary, kind: String) -> String:
 	var def := Layout.lot_by_id(l["id"])
 	if def["road"] != "" and not state["roads"][def["road"]]["built"]:
@@ -437,6 +465,7 @@ func _build_lots(box: VBoxContainer) -> void:
 		"house": "House: room for 4 more villagers (people only move in if they are happy)",
 		"bakery": "Bakery: 3 jobs, turns local wheat into bread, so less bread is imported",
 		"greenhouse": "Greenhouse: 2 jobs, grows vegetables all day",
+		"transport_hub": "Transport Hub: 2 trucks and 2 driver jobs. Your own trucks carry imports and exports cheaper than a hired firm (see the map, M)",
 	}
 	for k in Infra.PLANTS:
 		info[k] = "%s: %s" % [Infra.PLANTS[k]["name"], Infra.PLANTS[k]["blurb"]]
@@ -456,7 +485,7 @@ func _build_lots(box: VBoxContainer) -> void:
 		var zone_txt: String = "not zoned" if pc.get("zone", "") == "" else "%s%s" % [pc["zone"], ", mixed" if pc["mixed"] else ""]
 		c.add_child(UITheme.label("Lot %s%s   ·   %s   ·   %s (%s)" % [l["id"], " (large)" if def["size"] == "large" else "", status, pc.get("name", ""), zone_txt], 20))
 		if kind == "":
-			var kinds := ["house", "bakery", "greenhouse"]
+			var kinds := ["house", "bakery", "greenhouse", "transport_hub"]
 			if def["size"] == "large":
 				kinds += Infra.PLANTS.keys()
 			for k in kinds:
@@ -607,7 +636,8 @@ func _plant_controls(c: VBoxContainer, b: Dictionary) -> void:
 	r.add_child(_btn("Buy a spare part (%s)" % UITheme.money(Infra.SPARE_PRICE), {"type": "plant_buy_spare", "lot": id}, b["cash"] >= Infra.SPARE_PRICE))
 	if info["feed_rate"] > 0.0:
 		r.add_child(UITheme.label("   Hopper %d / %d %s,  pile %d" % [int(pl["hopper"]), int(Infra.HOPPER_SIZE), info["feed"], int(pl["pile"])], 16))
-		r.add_child(_btn("Order %d %s (%s)" % [int(Infra.FEED_ORDER), info["feed"], UITheme.money(Infra.FEED_ORDER * info["feed_price"] + 20.0)], {"type": "plant_order_feed", "lot": id}, b["cash"] >= Infra.FEED_ORDER * info["feed_price"] + 20.0))
+		var est := _feed_estimate(info["feed"])
+		r.add_child(_btn("Order %d %s (about %s)" % [int(Infra.FEED_ORDER), info["feed"], UITheme.money(est)], {"type": "plant_order_feed", "lot": id}, b["cash"] >= est))
 	var m := _row(c, 8)
 	m.add_child(UITheme.label("Maintenance:", 16))
 	for i in 3:
