@@ -6,6 +6,7 @@ extends Control
 
 signal action(a: Dictionary)
 signal closed
+signal stamp(form: Dictionary, a: Dictionary)
 
 const TOWN_SPAN_KM := 0.275           # the village is about this wide
 const TOWN_CENTER := Vector2(-0.016, 0.0)
@@ -56,25 +57,20 @@ func _ready() -> void:
 	var header := HBoxContainer.new()
 	header.add_theme_constant_override("separation", 8)
 	v.add_child(header)
+	header.add_child(UITheme.sym("map", 34))
 	header.add_child(UITheme.label("Map", 28))
-	var town_btn := Button.new()
-	town_btn.text = "Village"
-	town_btn.theme_type_variation = "SoftButton"
+	var town_btn := UITheme.ibtn("house", "Village")
 	town_btn.pressed.connect(func(): fly_to(0.0, TOWN_CENTER))
 	header.add_child(town_btn)
-	var region_btn := Button.new()
-	region_btn.text = "Country"
-	region_btn.theme_type_variation = "SoftButton"
+	var region_btn := UITheme.ibtn("map", "Country")
 	region_btn.pressed.connect(func(): fly_to(1.0, Region.BOUNDS.get_center()))
 	header.add_child(region_btn)
-	header.add_child(UITheme.label("  Scroll or pinch to zoom, drag to move. Hover for details, click a place to trade.", 15, UITheme.MUTED))
 	var sp := Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(sp)
 	_clock = UITheme.label("", 18, UITheme.MUTED)
 	header.add_child(_clock)
-	var close := Button.new()
-	close.text = "  Close (M / Esc)  "
+	var close := UITheme.ibtn("cross", "", false)
 	close.pressed.connect(close_panel)
 	header.add_child(close)
 	var body := HBoxContainer.new()
@@ -327,7 +323,7 @@ func _ship_screen(s: Dictionary) -> Array:
 func _ship_title(s: Dictionary) -> String:
 	var nm: String = Region.NODES[s["node"]]["name"]
 	var what := _cargo_text(s["cargo"])
-	return "%s  ·  %s" % [what, ("%s → your village" % nm) if s["dir"] == "in" else ("your village → %s" % nm)]
+	return "%s  ·  %s" % [what, ("%s > Village" % nm) if s["dir"] == "in" else ("Village > %s" % nm)]
 
 
 func _cargo_text(cargo: Dictionary) -> String:
@@ -576,20 +572,17 @@ func _ship_glyph(ci: CanvasItem, s: Dictionary, p: Vector2, dir: Vector2, big: b
 
 func _legend(ci: CanvasItem, font: Font) -> void:
 	var p := Vector2(12, _canvas.size.y - 34)
-	ci.draw_rect(Rect2(p - Vector2(6, 8), Vector2(600, 32)), Color(1, 1, 1, 0.85))
+	ci.draw_rect(Rect2(p - Vector2(6, 8), Vector2(330, 32)), Color(1, 1, 1, 0.85))
 	var x := p.x
 	for k in ["in", "out", "hub"]:
 		Icons.truck(ci, Vector2(x + 10, p.y + 8), 9.0, DIR_COLOR[k])
-		var t: String = {"in": "import", "out": "export", "hub": "our own truck"}[k]
-		ci.draw_string(font, Vector2(x + 24, p.y + 13), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UITheme.INK)
-		x += 34 + font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 10
+		Sym.draw(ci, {"in": "down", "out": "up", "hub": "house"}[k], Vector2(x + 30, p.y + 8), 7.0, UITheme.INK)
+		x += 50
 	x += 8
 	for k in ["ok", "late", "broken"]:
 		ci.draw_circle(Vector2(x + 6, p.y + 8), 6.0, STATUS_COLOR[k])
-		ci.draw_string(font, Vector2(x + 16, p.y + 13), STATUS_TEXT[k].to_lower(), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UITheme.INK)
-		x += 26 + font.get_string_size(STATUS_TEXT[k].to_lower(), HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
-	if z < 0.15:
-		_tag(ci, font, Vector2(_canvas.size.x * 0.5, 22), "Scroll out to see the country and the cargo on its roads", 15, 1.0)
+		Sym.draw(ci, {"ok": "check", "late": "clock", "broken": "wrench"}[k], Vector2(x + 22, p.y + 8), 7.0, UITheme.INK)
+		x += 40
 
 
 func _tip_box(ci: CanvasItem, lines: Array) -> void:
@@ -622,12 +615,9 @@ func _ship_tip(ci: CanvasItem, font: Font, s: Dictionary) -> void:
 	var st: String = s["status"]
 	var lines := [[_ship_title(s), 16, Color.WHITE]]
 	for g in s["cargo"]:
-		lines.append(["%d %s" % [int(s["cargo"][g]), Region.good_name(g).to_lower()], 14, Color("dfe6f5"), "good", g])
-	var by := "our own truck" if s["mode"] == "hub" else "a hired transport firm"
-	lines.append(["%s %s · for %s · by %s" % ["Bought for" if s["dir"] == "in" else "Sells for", UITheme.money(s["value"]), s["owner_name"], by], 14, Color("dfe6f5")])
-	var eta := _ship_eta(s)
-	var when := ("arrives in " if s["dir"] == "in" else ("delivers in " if not s["delivered"] else "home in ")) + Region.time_text(eta)
-	lines.append(["%s  ·  %s  (%s)" % [STATUS_TEXT[st], when, _ship_phase(s)], 14, STATUS_COLOR[st].lightened(0.3)])
+		lines.append(["%d" % int(s["cargo"][g]), 14, Color("dfe6f5"), "good", g])
+	lines.append(["%s  ·  %s" % [UITheme.money(s["value"]), s["owner_name"]], 14, Color("dfe6f5")])
+	lines.append(["%s  %s" % [STATUS_TEXT[st], Region.time_text(_ship_eta(s))], 14, STATUS_COLOR[st].lightened(0.3)])
 	if s["delay_text"] != "":
 		lines.append([s["delay_text"], 13, Color("f2c27a")])
 	_tip_box(ci, lines)
@@ -636,17 +626,15 @@ func _ship_tip(ci: CanvasItem, font: Font, s: Dictionary) -> void:
 func _node_tip(ci: CanvasItem, font: Font, id: String) -> void:
 	var def: Dictionary = Region.NODES[id]
 	var nd: Dictionary = state["region"]["nodes"].get(id, {})
-	var lines := [["%s  ·  %s by truck" % [def["name"], Region.time_text(Region.hours("village", id))], 16, Color.WHITE]]
-	lines.append([def["blurb"], 13, Color("c9d1e0")])
+	var lines := [["%s  ·  %s" % [def["name"], Region.time_text(Region.hours("village", id))], 16, Color.WHITE]]
 	for g in nd.get("sells", {}):
 		var e: Dictionary = nd["sells"][g]
-		lines.append(["sells %s  $%.2f  (here about $%.2f)" % [Region.good_name(g).to_lower(), e["p"], e["landed"]], 14, _deal_color(g, id, "in").lightened(0.35), "good", g])
+		lines.append(["in  $%.2f  >  $%.2f" % [e["p"], e["landed"]], 14, _deal_color(g, id, "in").lightened(0.35), "good", g])
 	for g in nd.get("buys", {}):
 		var e2: Dictionary = nd["buys"][g]
-		lines.append(["buys %s  $%.2f  (you keep about $%.2f)" % [Region.good_name(g).to_lower(), e2["p"], e2["net"]], 14, _deal_color(g, id, "out").lightened(0.35), "good", g])
+		lines.append(["out  $%.2f  >  $%.2f" % [e2["p"], e2["net"]], 14, _deal_color(g, id, "out").lightened(0.35), "good", g])
 	if nd.get("event", "") != "":
 		lines.append([nd["event"], 13, Color("f2c27a")])
-	lines.append(["Click to trade with %s" % def["name"], 13, Color("9fb4dc")])
 	_tip_box(ci, lines)
 
 
@@ -655,7 +643,7 @@ func _node_tip(ci: CanvasItem, font: Font, id: String) -> void:
 func _rebuild() -> void:
 	if state.is_empty() or not state.has("region"):
 		return
-	_clock.text = "%s     Treasury %s" % [state["clock"], UITheme.money(state["treasury"])]
+	_clock.text = "%s     %s" % [state["clock"], UITheme.money(state["treasury"])]
 	for c in _side.get_children():
 		_side.remove_child(c)
 		c.queue_free()
@@ -669,15 +657,15 @@ func _rebuild() -> void:
 		_overview()
 
 
-func _card(title := "") -> VBoxContainer:
+func _card(title := "", icon := "") -> VBoxContainer:
 	var p := PanelContainer.new()
 	p.theme_type_variation = "Card"
 	_side.add_child(p)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 6)
 	p.add_child(v)
-	if title != "":
-		v.add_child(UITheme.label(title, 19))
+	if title != "" or icon != "":
+		v.add_child(UITheme.chip(icon, title, 19))
 	return v
 
 
@@ -740,18 +728,16 @@ func _stock_color(have: float, target: float) -> Color:
 func _overview() -> void:
 	var reg: Dictionary = state["region"]
 	var ships := _ships()
-	var c := _card("Cargo on the road (%d)" % ships.size())
-	if ships.is_empty():
-		c.add_child(_wrap("Nothing on the road right now. Imports and exports show up here and on the map."))
+	var c := _card("%d" % ships.size(), "truck")
 	for s in ships:
 		_ship_row(c, s)
 	var wh: Dictionary = state["biz"]["warehouse"]
-	var d := _card("Village Depot")
+	var d := _card("Depot", "crate")
 	var top := _row(d)
-	top.add_child(UITheme.label("Cash " + UITheme.money(wh["cash"]), 16, UITheme.GOOD if wh["cash"] > 200 else UITheme.BAD))
-	top.add_child(_btn("Invest $500", {"type": "fund", "biz": "warehouse", "amount": 500}, state["treasury"] >= 500.0))
+	top.add_child(UITheme.chip("coin", UITheme.money(wh["cash"]), 16, UITheme.GOOD if wh["cash"] > 200 else UITheme.BAD))
+	top.add_child(_btn("+$500", {"type": "fund", "biz": "warehouse", "amount": 500}, state["treasury"] >= 500.0))
 	if wh["mode"] == "npc":
-		d.add_child(_wrap("The depot is privately owned: make it town-run or a co-op (dashboard, Businesses) to trade from the map.", 13, UITheme.WARN))
+		d.add_child(UITheme.chip("lock", "Private", 14, UITheme.WARN))
 	var grid := GridContainer.new()
 	grid.columns = 4
 	grid.add_theme_constant_override("h_separation", 8)
@@ -762,21 +748,20 @@ func _overview() -> void:
 		grid.add_child(IconView.make("good", g, 24))
 		grid.add_child(UITheme.label(Region.good_name(g), 15))
 		_bar(grid, have / maxf(1.0, target * 1.5), _stock_color(have, target), 110)
-		grid.add_child(UITheme.label("%d / %d" % [int(have), int(target)], 14, UITheme.MUTED))
-	d.add_child(_wrap("Bar: depot stock against its target (red low, green fine, blue surplus). Click a place on the map to buy or sell.", 12))
+		grid.add_child(UITheme.label("%d" % int(have), 14, UITheme.MUTED))
 
-	var tr := _card("Transport")
 	var hub: Dictionary = reg["hub"]
+	var tr := _card("Hub" if not hub.is_empty() else "Firm", "truck")
 	if hub.is_empty():
-		tr.add_child(_wrap("All cargo goes by hired transport firms. Build a Transport Hub on a lot (Works Yard, or any industrial area) for %s: your own trucks are cheaper per trip, but drive out and back, need drivers, and can break down." % UITheme.money(Region.HUB_COST), 13))
+		tr.add_child(UITheme.chip("clock", "~%s/h" % UITheme.money(Region.firm_fee(1.0, Region.REF_QTY)), 14, UITheme.MUTED))
 	else:
 		var hr := _row(tr, 4)
 		for i in hub["trucks"]:
 			var busy: bool = i < hub["out"]
 			var idle_no_driver: bool = i >= hub["drivers"]
 			hr.add_child(IconView.make("truck", "", 30, Color("c9d1e0") if idle_no_driver else (DIR_COLOR["hub"] if not busy else Color("b8a8e0"))))
-		hr.add_child(UITheme.label("  %d free  ·  %d on the road  ·  %d drivers" % [hub["free"], hub["out"], hub["drivers"]], 14))
-		tr.add_child(_wrap("Own trucks: %s per hour on the road (a firm charges about %s for an hour-long trip)." % [UITheme.money(hub["rate"]) if hub["rate"] >= 10 else "$%.2f" % hub["rate"], UITheme.money(Region.firm_fee(1.0, Region.REF_QTY))], 13))
+		hr.add_child(UITheme.chip("person", "%d" % hub["drivers"], 14))
+		tr.add_child(UITheme.chip("clock", "$%.2f/h  vs  ~%s" % [hub["rate"], UITheme.money(Region.firm_fee(1.0, Region.REF_QTY))], 14, UITheme.MUTED))
 		var flow := HFlowContainer.new()
 		flow.add_theme_constant_override("h_separation", 6)
 		flow.add_theme_constant_override("v_separation", 6)
@@ -785,16 +770,16 @@ func _overview() -> void:
 			var mode: String = reg["transport"].get(g, "auto")
 			var box := HBoxContainer.new()
 			box.add_child(IconView.make("good", g, 22))
-			var b := _btn("own trucks" if mode == "auto" else "firm only", {"type": "transport", "good": g, "mode": "firm" if mode == "auto" else "auto"}, true, "%s: click to switch between own trucks (when one is free) and always using a firm" % Region.good_name(g))
+			var b := _btn("own" if mode == "auto" else "firm", {"type": "transport", "good": g, "mode": "firm" if mode == "auto" else "auto"}, true, Region.good_name(g))
 			box.add_child(b)
 			flow.add_child(box)
 	var so: Array = reg["standing"]
 	if not so.is_empty():
-		var o := _card("Daily orders (every morning at 8:00)")
+		var o := _card("08:00", "clock")
 		for e in so:
 			var r := _row(o)
 			r.add_child(IconView.make("good", e["good"], 22))
-			r.add_child(UITheme.label("%s %d %s %s" % ["Buy" if e["dir"] == "in" else "Sell", int(e["qty"]), "from" if e["dir"] == "in" else "to", Region.NODES[e["node"]]["name"]], 15))
+			r.add_child(UITheme.label("%s%d  %s" % ["+" if e["dir"] == "in" else "-", int(e["qty"]), Region.NODES[e["node"]]["name"]], 15))
 			r.add_child(_btn("Stop", {"type": "standing_cancel", "id": e["id"]}))
 
 
@@ -819,7 +804,7 @@ func _ship_row(parent: Control, s: Dictionary) -> void:
 	for g in s["cargo"]:
 		r.add_child(IconView.make("good", g, 22))
 	var nm: String = Region.NODES[s["node"]]["name"]
-	r.add_child(UITheme.label("%s %s" % [("from" if s["dir"] == "in" else "to"), nm], 15))
+	r.add_child(UITheme.label(nm, 15))
 	var sp := Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	r.add_child(sp)
@@ -841,35 +826,37 @@ func _node_panel(id: String) -> void:
 	h.add_child(hv)
 	hv.add_child(UITheme.label(def["name"], 24))
 	var hours := Region.hours("village", id)
-	hv.add_child(UITheme.label("%s by truck  ·  %d km  ·  %s end of Main Street" % [Region.time_text(hours), int(Region.poly_length(Region.route("village", id))), Region.village_side(id)], 14, UITheme.MUTED))
-	c.add_child(_wrap(def["blurb"], 14, UITheme.INK))
-	if nd["event"] != "":
-		c.add_child(_wrap(nd["event"], 14, UITheme.WARN))
-	var back := _btn("← Back to the overview", {})
+	hv.add_child(UITheme.chip("clock", "%s  ·  %d km" % [Region.time_text(hours), int(Region.poly_length(Region.route("village", id)))], 14, UITheme.MUTED))
+	var sp0 := Control.new()
+	sp0.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(sp0)
+	var back := UITheme.ibtn("cross", "", true, true, 13)
 	back.pressed.connect(_back)
-	c.add_child(back)
+	h.add_child(back)
+	if nd["event"] != "":
+		c.add_child(UITheme.chip("warn", nd["event"], 14, UITheme.WARN))
 	if not can_trade:
-		c.add_child(_wrap("The depot is privately owned, so its NPC owner trades by itself. Make it town-run or a co-op to trade here.", 13, UITheme.WARN))
+		c.add_child(UITheme.chip("lock", "Depot private", 14, UITheme.WARN))
 
 	var sells: Dictionary = nd["sells"]
 	if not sells.is_empty():
-		var bc := _card("Buy here, bring to the depot")
+		var bc := _card("Buy", "down")
 		for g in sells:
 			var e: Dictionary = sells[g]
-			_trade_tile(bc, id, g, "in", e["p"], e["trend"], e["landed"], "about $%.2f a unit delivered" % e["landed"], e["avail"], can_trade and g in Region.DEPOT_GOODS)
+			_trade_tile(bc, id, g, "in", e["p"], e["trend"], e["landed"], "> $%.2f" % e["landed"], e["avail"], can_trade and g in Region.DEPOT_GOODS)
 	var buys: Dictionary = nd["buys"]
 	if not buys.is_empty():
-		var sc := _card("Sell from the depot")
+		var sc := _card("Sell", "up")
 		for g in buys:
 			var e2: Dictionary = buys[g]
 			var have: float = wh["stock"].get(g, 0.0)
-			_trade_tile(sc, id, g, "out", e2["p"], e2["trend"], e2["net"], "you keep about $%.2f a unit  ·  depot has %d" % [e2["net"], int(have)], e2["want"], can_trade, have)
+			_trade_tile(sc, id, g, "out", e2["p"], e2["trend"], e2["net"], "> $%.2f   ·   %d" % [e2["net"], int(have)], e2["want"], can_trade, have)
 	var tc := _card()
 	var hub: Dictionary = reg["hub"]
-	if hub.is_empty():
-		tc.add_child(_wrap("Transport: hired firm, about %s for 30 units on this route." % UITheme.money(Region.firm_fee(hours, 30.0)), 13))
-	else:
-		tc.add_child(_wrap("Transport: own truck when one is free (%d of %d now): about %s for the round trip, %s there and back. Otherwise a firm: about %s, one way." % [hub["free"], hub["trucks"], UITheme.money(hub["rate"] * hours * 2.0), Region.time_text(hours * 2.0), UITheme.money(Region.firm_fee(hours, 30.0))], 13))
+	var tr2 := _row(tc, 12)
+	tr2.add_child(UITheme.chip("truck", "30:  ~%s" % UITheme.money(Region.firm_fee(hours, 30.0)), 14, UITheme.MUTED))
+	if not hub.is_empty():
+		tr2.add_child(UITheme.chip("house", "%d/%d  ~%s  %s" % [hub["free"], hub["trucks"], UITheme.money(hub["rate"] * hours * 2.0), Region.time_text(hours * 2.0)], 14, UITheme.MUTED))
 
 
 func _trade_tile(parent: Control, id: String, g: String, dir: String, price: float, trend: float, _ref: float, sub: String, room: int, enabled: bool, have := 1e9) -> void:
@@ -898,23 +885,28 @@ func _trade_tile(parent: Control, id: String, g: String, dir: String, price: flo
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	r.add_child(sp)
 	_bar(r, room / 200.0, UITheme.ACCENT.lightened(0.3), 50)
-	v.add_child(UITheme.label(sub, 13, UITheme.MUTED))
+	v.add_child(UITheme.chip("truck", sub, 13, UITheme.MUTED))
 	if not g in Region.DEPOT_GOODS:
-		v.add_child(UITheme.label("Bought by your utility plants automatically.", 13, UITheme.MUTED))
+		v.add_child(UITheme.chip("bolt", "auto", 13, UITheme.MUTED))
 		return
 	var br := HBoxContainer.new()
 	br.add_theme_constant_override("separation", 6)
 	v.add_child(br)
-	var verb := "Buy" if dir == "in" else "Sell"
+	var verb := "+" if dir == "in" else "-"
 	for q in [10, 30]:
-		br.add_child(_btn("%s %d" % [verb, q], {"type": "trade", "node": id, "good": g, "qty": q, "dir": dir}, enabled and room >= q and have >= q,
-			"%s %d %s for about %s" % [verb, q, Region.good_name(g).to_lower(), UITheme.money(price * q)]))
+		br.add_child(_btn("%s%d" % [verb, q], {"type": "trade", "node": id, "good": g, "qty": q, "dir": dir}, enabled and room >= q and have >= q,
+			"~" + UITheme.money(price * q)))
 	var standing := false
 	for o in state["region"]["standing"]:
 		if o["node"] == id and o["good"] == g and o["dir"] == dir:
 			standing = true
-	br.add_child(_btn("Stop daily order" if standing else "Every day: 20", {"type": "standing", "node": id, "good": g, "qty": 20, "dir": dir}, enabled,
-		"A standing order: %s 20 every morning at 8:00 at the market price" % verb.to_lower()))
+	var sa := {"type": "standing", "node": id, "good": g, "qty": 20, "dir": dir}
+	if standing:
+		br.add_child(_btn("Stop daily", sa, enabled))
+	else:
+		var db := _btn("Daily %s20" % verb, {}, enabled, "08:00")
+		db.pressed.connect(func(): stamp.emit({"icon": g, "title": Region.NODES[id]["name"], "lines": [["clock", "08:00"], [g, "%s20  ~%s" % [verb, UITheme.money(price * 20)]]]}, sa))
+		br.add_child(db)
 
 
 func _back() -> void:
@@ -931,19 +923,24 @@ func _ship_panel(sid: int) -> void:
 	var c := _card()
 	var h := _row(c)
 	h.add_child(IconView.make("truck", "", 40, DIR_COLOR["hub"] if s["mode"] == "hub" else DIR_COLOR[s["dir"]]))
-	h.add_child(UITheme.label(("Import" if s["dir"] == "in" else "Export") + " from " + (Region.NODES[s["node"]]["name"] if s["dir"] == "in" else "your village"), 22))
+	h.add_child(UITheme.sym("down" if s["dir"] == "in" else "up", 22))
+	h.add_child(UITheme.label(Region.NODES[s["node"]]["name"], 22))
+	var sp1 := Control.new()
+	sp1.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(sp1)
+	var back := UITheme.ibtn("cross", "", true, true, 13)
+	back.pressed.connect(_back)
+	h.add_child(back)
+	var cr := _row(c, 14)
 	for g in s["cargo"]:
-		var r := _row(c)
-		r.add_child(IconView.make("good", g, 26))
-		r.add_child(UITheme.label("%d %s" % [int(s["cargo"][g]), Region.good_name(g).to_lower()], 17))
+		cr.add_child(UITheme.chip(g, "%d" % int(s["cargo"][g]), 17))
 	var st: String = s["status"]
 	var sr := _row(c)
 	sr.add_child(IconView.make("dot", "", 18, STATUS_COLOR[st]))
-	sr.add_child(UITheme.label("%s  ·  %s %s" % [STATUS_TEXT[st], "arrives in" if s["dir"] == "in" else ("delivers in" if not s["delivered"] else "home in"), Region.time_text(_ship_eta(s))], 17, STATUS_COLOR[st].darkened(0.15)))
+	sr.add_child(UITheme.chip("clock", "%s  %s" % [STATUS_TEXT[st], Region.time_text(_ship_eta(s))], 17, STATUS_COLOR[st].darkened(0.15)))
 	if s["delay_text"] != "":
-		c.add_child(_wrap(s["delay_text"], 14, UITheme.WARN))
-	c.add_child(_wrap("Route: %s → %s, %s." % [Region.NODES[s["legs"][0]]["name"], Region.NODES[s["legs"][s["legs"].size() - 1]]["name"] if s["legs"].size() == 2 else Region.NODES[s["legs"][1]]["name"] + " and back", _ship_phase(s)], 14, UITheme.INK))
-	c.add_child(_wrap("%s: %s  ·  transport %s by %s  ·  for %s%s" % ["Goods cost" if s["dir"] == "in" else "Sells for", UITheme.money(s["value"]), UITheme.money(s["fee"]), "our own truck" if s["mode"] == "hub" else "a hired firm", s["owner_name"], (", ordered by " + s["by"]) if s["by"] != "" else ""], 14))
-	var back := _btn("← Back to the overview", {})
-	back.pressed.connect(_back)
-	c.add_child(back)
+		c.add_child(UITheme.chip("warn", s["delay_text"], 14, UITheme.WARN))
+	var mr := _row(c, 14)
+	mr.add_child(UITheme.chip("coin", UITheme.money(s["value"]), 16))
+	mr.add_child(UITheme.chip("truck", UITheme.money(s["fee"]), 16))
+	mr.add_child(UITheme.chip(Sym.BIZ_ICON.get(s["owner_name"], "person"), s["owner_name"], 15, UITheme.MUTED))

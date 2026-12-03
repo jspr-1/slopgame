@@ -44,6 +44,7 @@ var _decide_timer := 0.0
 var _event_seq := 0
 var infra: InfraSim
 var region: RegionSim
+var council: CouncilSim
 
 
 func _ready() -> void:
@@ -61,6 +62,7 @@ func _ready() -> void:
 	BUILD_COSTS["transport_hub"] = Region.HUB_COST
 	region = RegionSim.new(self)
 	region.setup()
+	council = CouncilSim.new(self)
 	for i in START_POP:
 		var home := _free_house()
 		if home == "":
@@ -68,8 +70,9 @@ func _ready() -> void:
 		villagers.append(_new_villager(home, doors[home], home))
 	_assign_jobs()
 	_last_hour = int(hour())
+	council.setup()
 	_record_history()
-	add_event("Day 1 begins. Welcome, mayors!")
+	add_event("Day 1", "sun")
 
 
 # ---------------------------------------------------------------- time
@@ -147,9 +150,16 @@ func house_ids() -> Array:
 	for h in Layout.HOUSES:
 		out.append(h["id"])
 	for l in lots:
-		if l["kind"] == "house":
+		if l["kind"] == "house" and not l.get("ribbon", false):
 			out.append(l["id"])
 	return out
+
+
+func lot_ribbon(id: String) -> bool:
+	for l in lots:
+		if l["id"] == id:
+			return l.get("ribbon", false)
+	return false
 
 
 func capacity() -> int:
@@ -166,16 +176,16 @@ func _free_house() -> String:
 	return ""
 
 
-func add_event(text: String) -> void:
+func add_event(text: String, icon := "") -> void:
 	_event_seq += 1
-	events.append({"n": _event_seq, "t": clock(), "text": text})
+	events.append({"n": _event_seq, "t": clock(), "text": text, "icon": icon})
 	if events.size() > 60:
 		events.pop_front()
 	dirty = true
 
 
 func _reset_budget() -> void:
-	budget_today = {"income_tax": 0.0, "sales_tax": 0.0, "business_tax": 0.0, "dividends": 0.0, "utility_bills": 0.0, "wages": 0.0, "upkeep": 0.0, "building": 0.0, "funding": 0.0, "utility_imports": 0.0}
+	budget_today = {"income_tax": 0.0, "sales_tax": 0.0, "business_tax": 0.0, "dividends": 0.0, "utility_bills": 0.0, "wages": 0.0, "upkeep": 0.0, "building": 0.0, "funding": 0.0, "utility_imports": 0.0, "subsidies": 0.0, "grants": 0.0}
 
 
 # ---------------------------------------------------------------- main loop
@@ -218,6 +228,7 @@ func _hour_tick(h: int) -> void:
 	_construction()
 	infra.hour_tick(h)
 	region.hour_tick(h)
+	council.hour_tick(h)
 	_needs_and_happiness()
 	_record_history()
 	for b in biz.values():
@@ -229,6 +240,7 @@ func _day_tick() -> void:
 	_reset_budget()
 	infra.day_tick()
 	region.day_tick()
+	council.day_tick()
 	for b in biz.values():
 		if b["type"] == "office":
 			continue
@@ -262,22 +274,22 @@ func _day_tick() -> void:
 		if b["mode"] == "npc":
 			if b["cash"] < 150.0 and b["jobs"] > 1:
 				b["jobs"] -= 1
-				add_event("%s (NPC-run) cut a job to save money." % b["name"])
+				add_event("%s  -1 job" % b["name"], "person")
 			elif b["cash"] > 2500.0 and b["jobs"] < 8:
 				b["jobs"] += 1
-				add_event("%s (NPC-run) is doing well and hires one more worker." % b["name"])
+				add_event("%s  +1 job" % b["name"], "person")
 	var upkeep := 20.0 + 3.0 * (house_ids().size() + 4)
 	treasury -= upkeep
 	budget_today["upkeep"] += upkeep
 	for v in villagers:
 		_new_schedule(v)
-	add_event("Day %d begins. Treasury: $%d." % [day(), int(treasury)])
+	add_event("Day %d" % day(), "sun")
 
 
 # ---------------------------------------------------------------- villagers
 
 func _visible(v: Dictionary) -> bool:
-	return v["loc"] == "" or v["loc"] == "park"
+	return v["loc"] == "" or v["loc"] == "park" or v["loc"] == "store"
 
 
 func _go(v: Dictionary, place: String, purpose: String, target = null) -> void:
@@ -323,15 +335,20 @@ func _arrive(v: Dictionary) -> void:
 		"work":
 			v["loc"] = v["job"] if v["job"] != "" else v["home"]
 		"shop":
+			var queue := villagers.filter(func(x): return x["loc"] == "store").size()
 			v["loc"] = "store"
 			_shop(v)
-			v["wait_until"] = minutes + 12.0
+			v["wait_until"] = minutes + 12.0 + queue * 2.0
+			var door: Vector3 = doors["store"]
+			v["pos"] = door + Vector3(1.6 + (queue % 8) * 0.85, 0, -0.9 + int(queue / 8) * 0.8)
+			v["yaw"] = -PI / 2
 		"stroll":
 			v["loc"] = "park"
 			v["wait_until"] = minutes + rng.randf_range(25.0, 80.0)
 			v["yaw"] = rng.randf() * TAU
 		_:
 			v["loc"] = v["home"]
+			v["bag"] = false
 
 
 func _decide(v: Dictionary, h: float) -> void:
@@ -436,6 +453,8 @@ func _shop(v: Dictionary) -> void:
 			v["supplies"] += 1.0
 	if want > 0 and bought == 0:
 		v["happy"] = maxf(0.0, v["happy"] - 0.04)
+	if bought > 0 or v["supplies"] >= 1.0:
+		v["bag"] = true
 
 
 func _sell(st: Dictionary, v: Dictionary, g: String, price: float, sales_tax: float) -> void:
@@ -470,6 +489,8 @@ func _needs_and_happiness() -> void:
 		t += 0.06 if v["money"] > 80.0 else (-0.1 if v["money"] < 15.0 else 0.0)
 		t += 0.04 if treasury > 0.0 else -0.15
 		t += infra.villager_mod(v)
+		if v["job"] != "" and biz.has(v["job"]) and biz[v["job"]].get("manager", {}).get("trait", "") == "friendly":
+			t += 0.04
 		v["happy"] = lerpf(v["happy"], clampf(t, 0.0, 1.0), 0.12)
 
 
@@ -477,18 +498,15 @@ func _migration() -> void:
 	var avg := avg_happiness()
 	var free := capacity() - villagers.size()
 	if avg > 0.55 and free > 0:
-		var n := mini(free, 1 + (1 if avg > 0.68 else 0))
+		var n := mini(free, 1 + (1 if avg > 0.68 else 0) + council.stage)
 		for i in n:
-			var home := _free_house()
-			if home == "":
+			var v := add_newcomer()
+			if v.is_empty():
 				break
-			var v := _new_villager(home, Layout.EDGE_EAST, "")
-			v["money"] = 120.0
-			villagers.append(v)
-			_go(v, home, "home")
-			add_event("%s moved to the village (people are happy here)." % v["name"])
+			add_event("%s moved in" % v["name"], "house")
 	elif free <= 0 and avg > 0.6:
-		add_event("People want to move here, but every house is full. Build houses!")
+		add_event("Homes full", "house")
+		council.note("Newcomers turned away: no homes", "house", 4, "full")
 	var left := 0
 	for v in villagers:
 		if v["leaving"]:
@@ -499,16 +517,29 @@ func _migration() -> void:
 			v["sad_days"] = 0
 		if v["sad_days"] >= 2 and left < 2:
 			left += 1
-			send_away(v, "%s was unhappy and left the village." % v["name"])
+			send_away(v, "%s left, unhappy" % v["name"])
+
+
+func add_newcomer() -> Dictionary:
+	var home := _free_house()
+	if home == "":
+		return {}
+	var v := _new_villager(home, Layout.EDGE_EAST, "")
+	v["money"] = 120.0
+	villagers.append(v)
+	_go(v, home, "home")
+	council.moved_in += 1
+	return v
 
 
 func send_away(v: Dictionary, why: String) -> void:
+	council.moved_out += 1
 	v["leaving"] = true
 	v["job"] = ""
 	if v["loc"] != "":
 		v["pos"] = doors.get(v["loc"], doors.get(v["home"], v["pos"]))
 	_go(v, "edge", "leave", Layout.EDGE_EAST)
-	add_event(why)
+	add_event(why, "frown")
 
 
 func _assign_jobs() -> void:
@@ -551,7 +582,11 @@ func avg_happiness() -> float:
 
 func _produce(h: int) -> void:
 	for b in biz.values():
-		var n: float = b["present"] * infra.biz_factor(b)
+		if not b["type"] in ["farm", "greenhouse", "bakery"]:
+			continue
+		if lot_ribbon(b["id"]):
+			continue
+		var n: float = b["present"] * infra.biz_factor(b) * council.produce_mult(b)
 		match b["type"]:
 			"farm":
 				if h >= 6 and h < 18 and n > 0:
@@ -646,7 +681,7 @@ func _store_restock() -> void:
 	if not import_cargo.is_empty():
 		var what := region.auto_import("store", import_cargo)
 		if what != "":
-			add_event("Corner Grocery ordered %s." % what)
+			add_event("Grocery imports " + what, "truck")
 
 
 func _bakery_supply() -> void:
@@ -692,7 +727,7 @@ func _store_pricing() -> void:
 		var r: float = st["stock"][g] / maxf(1.0, st["targets"][g])
 		var so: float = st["stockouts_hour"].get(g, 0.0)
 		var c: float = st["avg_cost"].get(g, IMPORT[g])
-		var tp := c * 1.35 * clampf(1.0 + 0.5 * (0.7 - r) + 0.06 * so, 0.85, 1.7)
+		var tp: float = c * Council.STORE_MARGIN[Council.strategy_of(st)] * council.price_bias(st) * clampf(1.0 + 0.5 * (0.7 - r) + 0.06 * so, 0.85, 1.7)
 		var p: float = st["prices"][g]
 		p += (tp - p) * 0.3
 		p = clampf(p, c * 1.02, BASE[g] * 2.0)
@@ -710,7 +745,8 @@ func _warehouse_export() -> void:
 	if not cargo.is_empty():
 		var what := region.auto_export("warehouse", cargo)
 		if what != "":
-			add_event("Village Depot is exporting surplus: %s. It gets paid on delivery." % what)
+			add_event("Depot exports " + what, "truck")
+			council.note("Depot exports " + what, "truck", 2, "export")
 
 
 func _cargo_text(cargo: Dictionary) -> String:
@@ -730,33 +766,37 @@ func _construction() -> void:
 			l["kind"] = l["build_kind"]
 			var id: String = l["id"]
 			var dev: bool = l.get("dev", false)
+			if not Infra.is_plant(l["kind"]):
+				l["ribbon"] = true
+				l["ribbon_at"] = minutes
 			if Infra.is_plant(l["kind"]):
 				var pb := infra.make_plant(id, l["kind"], dev)
 				biz[id] = pb
 				_assign_jobs()
-				if dev:
-					add_event("The %s on lot %s opened, run by an NPC operator." % [pb["name"], id])
-				else:
-					add_event("The %s on lot %s is finished (town-run). Go inside: connect the districts on the %s and get it running." % [pb["name"], id, Infra.PLANTS[l["kind"]]["board"].to_lower()])
+				add_event("%s ready  (%s)" % [pb["name"], id], "bolt")
+				council.note("New %s in the Works Yard" % pb["name"], "bolt", 5)
 				continue
 			if l["kind"] == "transport_hub":
 				biz[id] = region.make_hub(id, dev)
+				council.set_strategy(biz[id], "balanced", "")
 				_assign_jobs()
-				add_event("The Transport Hub on lot %s opened with 2 trucks. Shipments now use your own trucks when one is free (see the map, M)." % id)
+				add_event("Transport Hub ready  (%s)" % id, "scissors")
 				continue
 			match l["kind"]:
 				"house":
-					add_event("A new house on lot %s is finished: room for %d more villagers." % [id, HOUSE_CAPACITY])
+					add_event("House ready  (%s)" % id, "scissors")
 				"bakery":
 					var b := _new_biz(id, "Village Bakery", "bakery", "npc" if dev else "mayor", 600.0, 3, 30.0)
 					b["stock"] = {"wheat": 10.0, "bread": 0.0}
 					biz[id] = b
-					add_event("The Village Bakery opened (%s). It turns local wheat into bread." % ("NPC-run" if dev else "town-run"))
+					council.set_strategy(b, "balanced", "")
+					add_event("Bakery ready  (%s)" % id, "scissors")
 				"greenhouse":
 					var g := _new_biz(id, "Sunny Greenhouse", "greenhouse", "npc" if dev else "mayor", 400.0, 2, 28.0)
 					g["stock"] = {"vegetables": 0.0}
 					biz[id] = g
-					add_event("The Sunny Greenhouse opened (%s). More local vegetables!" % ("NPC-run" if dev else "town-run"))
+					council.set_strategy(g, "balanced", "")
+					add_event("Greenhouse ready  (%s)" % id, "scissors")
 
 
 # ---------------------------------------------------------------- trucks
@@ -789,8 +829,22 @@ func _move_trucks(delta: float) -> void:
 		t["pos"] = pos
 		t["i"] = i
 		if i >= path.size():
-			_truck_arrived(t)
-			done.append(t)
+			if not t.get("arrived", false):
+				t["arrived"] = true
+				_truck_arrived(t)
+				if not t["arrive"] in ["sell_to_depot", "deliver"] or path.size() < 2:
+					done.append(t)
+					continue
+				t["dwell_until"] = minutes + 8.0
+				var q := 0
+				for o in trucks:
+					if o != t and o.get("arrived", false) and o["path"].size() > 0 and o["path"][o["path"].size() - 1].distance_to(path[path.size() - 1]) < 1.0:
+						q += 1
+				if q > 0:
+					var d := (path[path.size() - 1] - path[path.size() - 2]).normalized()
+					t["pos"] = path[path.size() - 1] - d * 7.5 * q
+			elif minutes >= t["dwell_until"]:
+				done.append(t)
 	for t in done:
 		trucks.erase(t)
 
@@ -824,7 +878,7 @@ func _truck_arrived(t: Dictionary) -> void:
 				wh["costs_today"] += take * p
 				_inc(wh["stock"], g, take)
 				var rest := q - take
-				var earned: float = take * p + rest * EXPORT[g]
+				var earned: float = (take * p + rest * EXPORT[g]) * council.sale_mult(seller)
 				seller["cash"] += earned
 				seller["revenue_today"] += earned
 				_inc(seller["sold_today"], g, q)
@@ -837,20 +891,27 @@ func apply_action(a: Dictionary, who: String, pid := 1) -> void:
 		return
 	if region.apply_action(a, who):
 		return
+	if council.apply_action(a, who, pid):
+		return
 	var t: String = a.get("type", "")
 	var b: Dictionary = biz.get(a.get("biz", ""), {})
 	match t:
 		"tax":
 			var k: String = a.get("key", "")
 			if taxes.has(k):
-				taxes[k] = clampf(snappedf(taxes[k] + float(a.get("delta", 0.0)), 0.005), 0.0, 0.5)
-				add_event("%s set %s tax to %d%%." % [who, k, roundi(taxes[k] * 100)])
+				_set_tax(k, taxes[k] + float(a.get("delta", 0.0)), who)
+		"tax_set":
+			if taxes.has(a.get("key", "")):
+				_set_tax(a["key"], float(a.get("value", 0.1)), who)
 		"mode":
 			var m: String = a.get("mode", "")
 			if not b.is_empty() and b["type"] != "office" and m in ["mayor", "coop", "npc"] and b["mode"] != m:
 				b["mode"] = m
-				var txt := {"mayor": "takes over %s: it is now town-run (you are the CEO, all profit goes to the town)", "coop": "makes %s a co-op: NPCs manage day to day, profit is split 50/50 with the town", "npc": "hands %s to a private NPC owner: they run it and pay business tax"}
-				add_event(("%s " + txt[m] + ".") % [who, b["name"]])
+				if m == "npc":
+					b.erase("manager")
+				var txt := {"mayor": "%s: town-run", "coop": "%s: co-op", "npc": "%s: private"}
+				add_event(txt[m] % b["name"], "person")
+				council.note(txt[m] % b["name"], "person", 4, "mode:" + b["id"])
 		"price":
 			if not b.is_empty() and b["mode"] == "mayor" and b["prices"].has(a.get("good", "")):
 				var g: String = a["good"]
@@ -867,11 +928,12 @@ func apply_action(a: Dictionary, who: String, pid := 1) -> void:
 		"jobs":
 			if not b.is_empty() and (b["mode"] != "npc"):
 				b["jobs"] = clampi(b["jobs"] + int(a.get("delta", 0)), 0, 12)
+				b["touched_day"] = day()
 				_assign_jobs()
-				add_event("%s set %s to %d jobs." % [who, b["name"], b["jobs"]])
 		"wage":
 			if not b.is_empty() and (b["mode"] != "npc"):
 				b["wage"] = clampf(b["wage"] + float(a.get("delta", 0.0)), 10.0, 150.0)
+				b["touched_day"] = day()
 		"markup":
 			if not b.is_empty() and b["mode"] == "mayor":
 				b["markup"] = clampf(snappedf(b["markup"] + float(a.get("delta", 0.0)), 0.01), 0.0, 1.0)
@@ -882,7 +944,7 @@ func apply_action(a: Dictionary, who: String, pid := 1) -> void:
 					treasury -= amt
 					b["cash"] += amt
 					budget_today["funding"] += amt
-					add_event("%s invested $%d of town money in %s." % [who, int(amt), b["name"]])
+					add_event("%s  +%s" % [b["name"], UITheme.money(amt)], "coin")
 		"withdraw":
 			if not b.is_empty() and b["mode"] in ["mayor", "coop"]:
 				var amt2 := minf(float(a.get("amount", 0.0)), maxf(0.0, b["cash"]))
@@ -890,18 +952,20 @@ func apply_action(a: Dictionary, who: String, pid := 1) -> void:
 					b["cash"] -= amt2
 					treasury += amt2
 					budget_today["dividends"] += amt2
-					add_event("%s moved $%d from %s to the treasury." % [who, int(amt2), b["name"]])
+					add_event("%s  -%s" % [b["name"], UITheme.money(amt2)], "coin")
 		"build":
 			var kind: String = a.get("kind", "")
 			for l in lots:
 				if l["id"] == a.get("lot", "") and l["kind"] == "" and BUILD_COSTS.has(kind):
 					var problem := infra.build_problem(l["id"], kind)
+					if not council.unlocked(kind):
+						problem = Council.stage_name(1)
 					if problem != "":
-						add_event("Can't build a %s on lot %s: %s" % [Infra.kind_name(kind).to_lower(), l["id"], problem])
+						add_event("%s: %s" % [l["id"], problem], "warn")
 						break
 					var cost: float = BUILD_COSTS[kind]
 					if treasury < cost:
-						add_event("Not enough money to build a %s ($%d needed)." % [kind, int(cost)])
+						add_event("Need %s" % UITheme.money(cost), "coin")
 						break
 					treasury -= cost
 					budget_today["building"] += cost
@@ -910,11 +974,21 @@ func apply_action(a: Dictionary, who: String, pid := 1) -> void:
 					l["start"] = minutes
 					l["progress"] = 0.0
 					l["dev"] = false
-					add_event("%s ordered a %s on lot %s for $%d. Ready in %d hours." % [who, Infra.kind_name(kind).to_lower(), l["id"], int(cost), int(PLANT_BUILD_HOURS if Infra.is_plant(kind) else BUILD_HOURS)])
+					add_event("%s  %s  %dh" % [Infra.kind_name(kind), l["id"], int(PLANT_BUILD_HOURS if Infra.is_plant(kind) else BUILD_HOURS)], "hammer")
+					council.note("%s orders a new %s" % [who, Infra.kind_name(kind).to_lower()], "hammer", 4)
 		"speed":
 			speed = clampf(float(a.get("value", 1.0)), 1.0, 10.0)
-			add_event("%s set the game speed to %dx." % [who, int(speed)])
 	dirty = true
+
+
+func _set_tax(k: String, value: float, who: String) -> void:
+	var old: float = taxes[k]
+	taxes[k] = clampf(snappedf(value, 0.005), 0.0, 0.5)
+	if absf(taxes[k] - old) < 0.001:
+		return
+	var txt := "%s tax %s%%" % [k.capitalize(), String.num(taxes[k] * 100.0, 1).trim_suffix(".0")]
+	add_event(txt, "tax")
+	council.note(txt + (" (up)" if taxes[k] > old else " (down)"), "tax", 4, "tax:" + k)
 
 
 # ---------------------------------------------------------------- snapshots for the network
@@ -928,7 +1002,9 @@ func dynamic_packet() -> Array:
 		ids.append(v["id"])
 		pos.append(v["pos"])
 		yaw.append(v["yaw"])
-		vis.append(1 if _visible(v) else 0)
+		var h: float = v["happy"]
+		var mood := 1 if h > 0.7 else (3 if h < 0.25 else (2 if h < 0.42 else 0))
+		vis.append((1 if _visible(v) else 0) | (2 if v.get("bag", false) else 0) | (mood << 2))
 	var tids := PackedInt32Array()
 	var tpos := PackedVector3Array()
 	var tyaw := PackedFloat32Array()
@@ -982,7 +1058,7 @@ func public_state() -> Dictionary:
 			out[k] = b[k]
 		if b.has("plant"):
 			out["plant"] = b["plant"]
-		for k in ["trucks", "rate", "trips_today"]:
+		for k in ["trucks", "rate", "trips_today", "strategy", "strategy_by", "manager"]:
 			if b.has(k):
 				out[k] = b[k]
 		out["factor"] = snappedf(infra.biz_factor(b), 0.01)
@@ -1001,7 +1077,9 @@ func public_state() -> Dictionary:
 		"lots": lots, "build_costs": BUILD_COSTS, "hist": hist, "events": events,
 		"budget_today": budget_today, "budget_yday": budget_yday,
 		"base": BASE, "import": IMPORT, "export": EXPORT, "trucks": trucks.size(),
+		"price_idx": council._price_index(),
 	}
 	out.merge(infra.public())
 	out.merge(region.public())
+	out.merge(council.public())
 	return out

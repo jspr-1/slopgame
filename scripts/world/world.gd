@@ -35,6 +35,7 @@ var hour := 7.0
 var _sky_timer := 0.0
 var infra_view: InfraView
 var plant_views := {}              # lot id -> PlantView
+var life: LifeView
 
 
 func _ready() -> void:
@@ -78,6 +79,8 @@ func _ready() -> void:
 		_set_lot_visual(l, "", 0.0)
 	infra_view = InfraView.new(self)
 	add_child(infra_view)
+	life = LifeView.new(self)
+	add_child(life)
 	set_time(7.0)
 
 
@@ -302,40 +305,95 @@ func _make_office() -> void:
 	Build.put(b, Build.prism_mesh(Vector3(12.4, 2.2, 3.0)), Vector3(0, s.y + 1.2, front + 1.4), Build.mat(Color("4b74c9")))
 	Build.box(b, Vector3(13, 0.12, 3.6), Vector3(0, 0.06, front + 1.7), Color("d8d9e2"), false, Vector3.ZERO, false)
 	Build.label(b, "TOWN HALL", Vector3(0, 4.35, front + 0.26), 90, Color("2c4a8a"), Color.WHITE)
-	# windows, two floors
-	for x in [-6.2, -4.0, 4.0, 6.2]:
+	for x in [-8.0, -6.2, 6.2, 8.0]:
 		for y in [1.8, 4.9]:
-			Build.box(b, Vector3(1.5, 1.6, 0.18), Vector3(x, y, front + 0.02), Color.WHITE, false, Vector3.ZERO, false)
-			Build.put(b, Build.box_mesh(Vector3(1.2, 1.3, 0.2)), Vector3(x, y, front + 0.06), window_mat, Vector3.ZERO, false)
-	for z in [-3.0, 1.0]:
+			Build.box(b, Vector3(1.3, 1.6, 0.18), Vector3(x, y, front + 0.02), Color.WHITE, false, Vector3.ZERO, false)
+			Build.put(b, Build.box_mesh(Vector3(1.0, 1.3, 0.2)), Vector3(x, y, front + 0.06), window_mat, Vector3.ZERO, false)
+	for z in [-6.6, 1.2, 6.0]:
 		for side in [-1.0, 1.0]:
 			Build.put(b, Build.box_mesh(Vector3(0.2, 1.3, 1.4)), Vector3(side * (s.x / 2 + 0.02), 2.0, z), window_mat, Vector3.ZERO, false)
 	# flag
 	Build.put(b, Build.cyl_mesh(0.06, 0.08, 9.0), Vector3(7.6, 4.5, front + 3.2), Build.mat(Color("c9ccd6"), 0.4))
 	Build.box(b, Vector3(1.8, 1.1, 0.05), Vector3(8.5, 8.3, front + 3.2), Color("3fa3e0"))
 	Build.put(b, Build.sphere_mesh(0.12), Vector3(7.6, 9.05, front + 3.2), Build.mat(Color("f2c94c"), 0.3))
-	# interior: rug, desk, monitor, chair, plants, map board
-	var back := -s.z / 2 + 0.4
-	Build.box(b, Vector3(6, 0.03, 7), Vector3(0, 0.02, 0), Color("c64f4f"), false, Vector3.ZERO, false)
-	Build.box(b, Vector3(3.6, 0.95, 1.3), Vector3(0, 0.475, back + 2.2), Color("a8774f"), true)
-	Build.box(b, Vector3(1.5, 0.9, 0.08), Vector3(0, 1.45, back + 1.9), Color("2a3450"))
-	Build.put(b, Build.box_mesh(Vector3(1.35, 0.75, 0.02)), Vector3(0, 1.45, back + 1.95), Build.mat(Color("6fc2ff"), 0.3, 2.2), Vector3.ZERO, false)
-	Build.box(b, Vector3(0.7, 1.0, 0.7), Vector3(0, 0.5, back + 0.9), Color("3b4a7a"))
-	Build.box(b, Vector3(6.0, 2.6, 0.1), Vector3(0, 3.0, back + 0.06), Color("e9f3e1"), false, Vector3.ZERO, false)
-	Build.label(b, "VILLAGE PLAN", Vector3(0, 4.05, back + 0.13), 40, Color("2c4a8a"), Color.WHITE)
-	for i in 6:
-		Build.box(b, Vector3(0.6, 0.5, 0.05), Vector3(-2.2 + i * 0.9, 2.6 + (i % 2) * 0.6, back + 0.13), WALLS[i], false, Vector3.ZERO, false)
-	for x in [-s.x / 2 + 1.2, s.x / 2 - 1.2]:
-		Build.put(b, Build.cyl_mesh(0.35, 0.28, 0.6), Vector3(x, 0.3, back + 1.0), Build.mat(Color("d9774f")))
-		Build.put(b, Build.sphere_mesh(0.6, 1.0), Vector3(x, 1.05, back + 1.0), Build.mat(FOLIAGE[0]))
-	var light := OmniLight3D.new()
-	light.position = Vector3(0, s.y - 1.2, 0)
-	light.omni_range = 11.0
-	light.light_energy = 1.2
-	light.light_color = Color(1.0, 0.95, 0.85)
-	b.add_child(light)
-	_add_interact(_g(d, Vector3(0, 1.0, back + 3.4)), "dashboard", "office", "Open the mayor's dashboard", 2.4)
-	_add_interact(_g(d, Vector3(0, 1.0, front + 2.5)), "info", "office_sign", "Town Hall: the dashboard is on the desk inside", 2.0)
+	# the hall: rug from the door, plants
+	Build.box(b, Vector3(3.4, 0.03, 12.5), Vector3(0, 0.02, 3.4), Color("c64f4f"), false, Vector3.ZERO, false)
+	for x in [-s.x / 2 + 1.0, s.x / 2 - 1.0]:
+		Build.put(b, Build.cyl_mesh(0.35, 0.28, 0.6), Vector3(x, 0.3, front - 1.2), Build.mat(Color("d9774f")))
+		Build.put(b, Build.sphere_mesh(0.6, 1.0), Vector3(x, 1.05, front - 1.2), Build.mat(FOLIAGE[0]))
+	# offices along the back: Economy, the mayor, Infrastructure. Citizens on the left.
+	var bz := -s.z / 2 + 0.4
+	var fz := -3.6
+	_partition(b, Vector2(-9.6, fz), Vector2(-7.4, fz))
+	_partition(b, Vector2(-5.8, fz), Vector2(-0.8, fz))
+	_partition(b, Vector2(0.8, fz), Vector2(5.8, fz))
+	_partition(b, Vector2(7.4, fz), Vector2(9.6, fz))
+	_partition(b, Vector2(-3.6, bz), Vector2(-3.6, fz))
+	_partition(b, Vector2(3.6, bz), Vector2(3.6, fz))
+	_partition(b, Vector2(-9.6, -1.6), Vector2(-5.0, -1.6))
+	_partition(b, Vector2(-5.0, -1.6), Vector2(-5.0, 0.4))
+	_partition(b, Vector2(-5.0, 2.1), Vector2(-5.0, 4.0))
+	_partition(b, Vector2(-9.6, 4.0), Vector2(-5.0, 4.0))
+	_advisor_office(b, d, "econ", Vector3(-6.6, 0, -7.4), 0.0, Vector3(-6.6, 2.9, fz + 0.1))
+	_advisor_office(b, d, "infra", Vector3(6.6, 0, -7.4), 0.0, Vector3(6.6, 2.9, fz + 0.1))
+	_advisor_office(b, d, "people", Vector3(-8.2, 0, 1.2), PI / 2, Vector3(-4.9, 2.9, 1.25))
+	# the mayor's office: desk, laptop, chair, flag
+	var mz := -7.4
+	Build.box(b, Vector3(2.6, 0.85, 1.1), Vector3(0, 0.425, mz), Color("8a5a3c"), true)
+	Build.box(b, Vector3(0.75, 0.04, 0.5), Vector3(0, 0.87, mz + 0.15), Color("2a3450"), false, Vector3.ZERO, false)
+	Build.box(b, Vector3(0.75, 0.48, 0.03), Vector3(0, 1.1, mz - 0.1), Color("2a3450"), false, Vector3(-0.25, 0, 0), false)
+	Build.put(b, Build.box_mesh(Vector3(0.68, 0.42, 0.01)), Vector3(0, 1.1, mz - 0.08), Build.mat(Color("6fc2ff"), 0.3, 2.2), Vector3(-0.25, 0, 0), false)
+	Build.box(b, Vector3(0.7, 1.1, 0.7), Vector3(0, 0.55, mz - 1.3), Color("3b4a7a"))
+	Build.put(b, Build.cyl_mesh(0.03, 0.03, 2.2), Vector3(2.6, 1.1, bz + 0.4), Build.mat(Color("c9ccd6"), 0.4))
+	Build.box(b, Vector3(0.9, 0.6, 0.03), Vector3(3.05, 1.9, bz + 0.4), Color("3fa3e0"), false)
+	Build.label(b, "MAYOR", Vector3(0, 2.9, fz + 0.1), 40, Color("2c4a8a"), Color.WHITE)
+	_add_interact(_g(d, Vector3(0, 1.0, mz + 1.2)), "laptop", "office", "Laptop", 1.9)
+	for z in [-5.0, 4.0]:
+		var light := OmniLight3D.new()
+		light.position = Vector3(0, s.y - 1.2, z)
+		light.omni_range = 11.0
+		light.light_energy = 1.1
+		light.light_color = Color(1.0, 0.95, 0.85)
+		b.add_child(light)
+	# the paper box outside
+	var px := Vector3(-8.0, 0, front + 3.0)
+	Build.box(b, Vector3(0.7, 1.1, 0.5), px + Vector3(0, 0.55, 0), Color("2f6fb0"), true)
+	Build.box(b, Vector3(0.6, 0.3, 0.06), px + Vector3(0, 0.85, 0.26), Color("f6f1e4"), false, Vector3.ZERO, false)
+	Build.label(b, "NEWS", Vector3(px.x, 1.3, px.z + 0.27), 36, Color.WHITE, Color("2f6fb0"))
+	_add_interact(_g(d, px + Vector3(0, 1.0, 0.6)), "paper", "paperbox", "The Village Times", 1.8)
+
+
+## A low office wall with glass on top, from a to b (local x, z; axis aligned).
+func _partition(b: StaticBody3D, a: Vector2, c: Vector2) -> void:
+	var mid := (a + c) * 0.5
+	var horiz := absf(c.x - a.x) > absf(c.y - a.y)
+	var len := a.distance_to(c)
+	var sz := Vector3(len, 1.1, 0.16) if horiz else Vector3(0.16, 1.1, len)
+	Build.box(b, sz, Vector3(mid.x, 0.55, mid.y), Color("dfe6f2"), true)
+	var gsz := Vector3(len, 1.6, 0.06) if horiz else Vector3(0.06, 1.6, len)
+	Build.put(b, Build.box_mesh(gsz), Vector3(mid.x, 1.9, mid.y), Build.glass(Color(0.8, 0.9, 0.97, 0.22)), Vector3.ZERO, false)
+	Build.add_box_shape(b, gsz + Vector3(0.1, 0, 0.1), Vector3(mid.x, 1.9, mid.y))
+	var tsz := Vector3(len, 0.08, 0.2) if horiz else Vector3(0.2, 0.08, len)
+	Build.box(b, tsz, Vector3(mid.x, 2.74, mid.y), Color("a8774f"), false, Vector3.ZERO, false)
+
+
+func _advisor_office(b: StaticBody3D, d: Dictionary, id: String, at: Vector3, yaw: float, sign_at: Vector3) -> void:
+	var adv: Dictionary = Council.ADVISORS[id]
+	var basis := Basis(Vector3.UP, yaw)
+	var desk := at + basis * Vector3(0, 0, 0.4)
+	Build.box(b, Vector3(2.0, 0.85, 0.9), desk + Vector3(0, 0.425, 0), Color("a8774f"), true, Vector3(0, yaw, 0))
+	Build.box(b, Vector3(0.5, 0.06, 0.35), desk + Vector3(0.4, 0.88, 0), Color("f6f1e4"), false, Vector3(0, yaw + 0.2, 0), false)
+	var fig := at + basis * Vector3(0, 0, -0.7)
+	var col: Color = adv["color"]
+	Build.put(b, Build.capsule_mesh(0.3, 1.2), fig + Vector3(0, 0.95, 0), Build.mat(col))
+	Build.put(b, Build.sphere_mesh(0.24), fig + Vector3(0, 1.75, 0), Build.mat(Color("f2c9a8")))
+	Build.put(b, Build.sphere_mesh(0.25, 0.3), fig + Vector3(0, 1.88, 0) - basis * Vector3(0, 0, 0.03), Build.mat(Color("6b4226") if id != "infra" else Color("b7b7b7")))
+	for x in [-0.08, 0.08]:
+		Build.put(b, Build.sphere_mesh(0.035), fig + basis * Vector3(x, 1.78, 0.21), Build.mat(Color("1d1d26")), Vector3.ZERO, false)
+	var l := Build.label(b, adv["role"].to_upper(), sign_at, 34, Color.WHITE, col.darkened(0.35))
+	if yaw != 0.0:
+		l.rotation.y = yaw
+	_add_interact(_g(d, at + basis * Vector3(0, 1.0, 1.6)), "advisor", "adv:" + id, "%s · %s" % [adv["name"], adv["role"]], 1.9)
 
 
 func _make_store() -> void:
@@ -373,6 +431,8 @@ func _make_store() -> void:
 				items.append(Build.box(b, Vector3(0.42, 0.42, 0.75), Vector3(x + side, 0.69 + lvl * 0.6, -4.0 + k * 1.0), GOOD_COLORS[good], false, Vector3.ZERO, false))
 		shelf_items[good] = items
 		Build.label(b, good.capitalize(), Vector3(x, 2.2, 0.55), 22, Color("2c4a3a"), Color.WHITE)
+		var sh := _add_interact(_g(d, Vector3(x + (1.0 if x < 0 else -1.0), 1.0, -2.0)), "shelf", "shelf:" + good, good.capitalize(), 1.6)
+		sh["good"] = good
 	# counter + register
 	Build.box(b, Vector3(3.0, 1.0, 1.0), Vector3(-5.5, 0.5, 3.4), Color("4f9e8c"), true)
 	Build.box(b, Vector3(0.6, 0.4, 0.5), Vector3(-5.0, 1.2, 3.4), Color("2a3450"))
@@ -382,7 +442,7 @@ func _make_store() -> void:
 	light.omni_range = 12.0
 	light.light_energy = 1.3
 	b.add_child(light)
-	_add_interact(_g(d, Vector3(-5.5, 1.0, 4.6)), "business", "store", "Manage the grocery store", 2.2)
+	_add_interact(_g(d, Vector3(-5.5, 1.0, 4.6)), "business", "store", "Grocery", 2.2)
 
 
 func _make_warehouse() -> void:
@@ -406,7 +466,8 @@ func _make_warehouse() -> void:
 		var cx := -8.5 + (i % 4) * 1.15
 		var cy := 0.5 + int(i / 4) * 1.0
 		crate_nodes.append(Build.box(b, Vector3(1.0, 0.95, 1.0), Vector3(cx, cy, front + 1.2), Color("c08f5a"), false))
-	_add_interact(_g(d, Vector3(0, 1.0, front + 1.6)), "business", "warehouse", "Manage the depot (warehouse)", 2.6)
+	_add_interact(_g(d, Vector3(0, 1.0, front + 1.6)), "business", "warehouse", "Depot", 2.6)
+	_add_interact(_g(d, Vector3(-7.0, 1.0, front + 2.4)), "crate", "crates", "Take a crate", 2.4)
 
 
 func _make_farm() -> void:
@@ -428,7 +489,7 @@ func _make_farm() -> void:
 	# hay bales
 	for i in 3:
 		Build.put(b, Build.cyl_mesh(0.7, 0.7, 1.2), Vector3(8.0, 0.7, -2.0 + i * 1.6), Build.mat(Color("e8c766")), Vector3(0, 0, PI / 2))
-	_add_interact(_g(d, Vector3(0, 1.0, front + 1.8)), "business", "farm", "Manage the farm", 2.8)
+	_add_interact(_g(d, Vector3(0, 1.0, front + 1.8)), "business", "farm", "Farm", 2.8)
 	# fields with crop rows
 	for fi in Layout.FIELDS.size():
 		var f: Dictionary = Layout.FIELDS[fi]
@@ -630,21 +691,21 @@ func _set_lot_visual(def: Dictionary, kind: String, progress: float) -> void:
 		"":
 			node = _make_empty_lot(def)
 			var front: float = (Layout.LARGE_LOT.y if def.get("size", "small") == "large" else 8.5) / 2 + 1.4
-			_add_interact(_g(def, Vector3(0, 1.0, front)), "lot", id, "Plan a building on lot %s" % id, 2.4)
+			_add_interact(_g(def, Vector3(0, 1.0, front)), "lot", id, "Lot " + id, 2.4)
 		"construction":
 			node = _make_construction(def, progress)
 		"house":
 			node = _make_house(def, id.hash())
 		"bakery":
 			node = _make_bakery(def)
-			_add_interact(_g(def, door_local), "business", id, "Manage the bakery", 2.6)
+			_add_interact(_g(def, door_local), "business", id, "Bakery", 2.6)
 		"greenhouse":
 			node = _make_greenhouse(def)
-			_add_interact(_g(def, door_local), "business", id, "Manage the greenhouse", 2.6)
+			_add_interact(_g(def, door_local), "business", id, "Greenhouse", 2.6)
 		"transport_hub":
 			node = _make_hub(def)
 			var depth: float = (Layout.LARGE_LOT.y if def.get("size", "small") == "large" else 8.0) / 2 + 1.0
-			_add_interact(_g(def, Vector3(0, 1.0, depth)), "business", id, "Manage the transport hub (trucks, drivers, rates)", 2.8)
+			_add_interact(_g(def, Vector3(0, 1.0, depth)), "business", id, "Transport Hub", 2.8)
 		_:
 			node = _make_empty_lot(def)
 	lot_nodes[id] = {"node": node, "kind": kind, "progress": progress}
@@ -867,7 +928,19 @@ func _make_npc(id: int) -> Dictionary:
 	if rng.randf() < 0.3:
 		Build.put(body, Build.cyl_mesh(0.18, 0.2, 0.18), Vector3(0, 1.92, 0), Build.mat(shirt.darkened(0.3)))
 		Build.put(body, Build.cyl_mesh(0.32, 0.32, 0.03), Vector3(0, 1.84, 0), Build.mat(shirt.darkened(0.3)))
-	return {"node": n, "body": body, "target": Vector3.ZERO, "yaw": 0.0, "phase": rng.randf() * 3.0}
+	var bag := Node3D.new()
+	body.add_child(bag)
+	Build.box(bag, Vector3(0.3, 0.34, 0.16), Vector3(0.36, 0.62, 0.05), Color("d9b38c"), false, Vector3.ZERO, false)
+	Build.put(bag, Build.sphere_mesh(0.07), Vector3(0.33, 0.82, 0.05), Build.mat(Color("6cc24a")), Vector3.ZERO, false)
+	Build.put(bag, Build.cyl_mesh(0.04, 0.04, 0.1), Vector3(0.4, 0.84, 0.05), Build.mat(Color("e0a85a")), Vector3.ZERO, false)
+	bag.visible = false
+	var mood := Sprite3D.new()
+	mood.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	mood.pixel_size = 0.006
+	mood.position = Vector3(0, 2.25, 0)
+	mood.visible = false
+	n.add_child(mood)
+	return {"node": n, "body": body, "target": Vector3.ZERO, "yaw": 0.0, "phase": rng.randf() * 3.0, "bag": bag, "mood": mood, "mood_id": 0}
 
 
 func apply_npcs(ids: PackedInt32Array, pos: PackedVector3Array, yaw: PackedFloat32Array, vis: PackedByteArray) -> void:
@@ -882,7 +955,12 @@ func apply_npcs(ids: PackedInt32Array, pos: PackedVector3Array, yaw: PackedFloat
 		var view: Dictionary = npc_views[id]
 		view["target"] = pos[i]
 		view["yaw"] = yaw[i]
-		(view["node"] as Node3D).visible = vis[i] == 1
+		(view["node"] as Node3D).visible = (vis[i] & 1) == 1
+		(view["bag"] as Node3D).visible = (vis[i] & 2) == 2
+		var mood := (vis[i] >> 2) & 3
+		if mood != view["mood_id"]:
+			view["mood_id"] = mood
+			(view["mood"] as Sprite3D).texture = life.face(mood) if mood > 0 else null
 	for id in npc_views.keys():
 		if not seen.has(id):
 			(npc_views[id]["node"] as Node).queue_free()
@@ -986,6 +1064,14 @@ func apply_state(s: Dictionary) -> void:
 		if not def.is_empty():
 			_set_lot_visual(def, l["kind"], float(l.get("progress", 0.0)))
 	infra_view.apply(s)
+	life.apply(s)
+	var carrying: Dictionary = s.get("carry", {}).get(str(multiplayer.get_unique_id()), {})
+	if biz.has("store"):
+		for it in interactables:
+			if it["kind"] == "shelf":
+				var g: String = it["good"]
+				var r := float(biz["store"]["stock"].get(g, 0.0)) / maxf(1.0, float(biz["store"]["targets"].get(g, 1.0)))
+				it["text"] = ("Restock  " if carrying.get("item", "") == "crate" else "") + "%s %d%%" % [Region.good_name(g), roundi(r * 100)]
 	var mine: Dictionary = s.get("carry", {}).get(str(multiplayer.get_unique_id()), {})
 	for id in plant_views:
 		if biz.has(id) and biz[id].has("plant"):
