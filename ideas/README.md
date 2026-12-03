@@ -8,6 +8,7 @@ Nothing here is committed scope. Pick ideas up when playing the prototype shows 
 |---|------|--------|------------|
 | 001 | [Infrastructure, zoning & utilities](001-infrastructure-zoning-utilities.md) | Sketched | Economy tick, ownership model, NPC workers, mayor's office UI |
 | 002 | [Regional map & cargo tracking](002-regional-map-cargo-tracking.md) | Sketched | Economy tick, idea 001 (imports, planning table), ownership model |
+| 003 | [Simple UI, deep economy](003-simple-ui-deep-economy.md) | Sketched | Whole game: design rule plus advisors, newspaper, mini-games, NPC managers |
 
 **Status values:** Sketched → Refined → Planned → Building → Shipped (or Parked)
 
