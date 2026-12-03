@@ -113,6 +113,15 @@ Times are in game hours (one game hour is 50 real seconds at 1x speed).
 
 **Transport.** By default a **hired transport firm** carries everything: no management, paid per shipment (a base fee plus a bit per hour on the road). Or build a **Transport Hub** ($4,000, Build tab or a lot sign; allowed in the Works Yard, industrial areas, and mixed commercial or agricultural areas). It comes with 2 trucks and 2 driver jobs. While a truck and a driver are free, shipments use your own trucks: much cheaper per trip, but a truck drives out and back (so an import takes twice the one-way time), trucks need drivers and upkeep, and now and then one breaks down on the road. The hub is a business like the others: run it yourself (set its charge per hour, buy more trucks), make it a co-op, or hand it to an NPC owner. On the map's overview you can switch each good between "own trucks" (when one is free) and "firm only".
 
+### Town Hall, advisors and the paper
+- **Laptop** in the Mayor's office: sector status, money flows, tax sliders, businesses, utilities, build.
+- **Advisors** (Marta: economy, Otto: utilities, Lena: citizens) each have an office. Walk in, press E: a short report with one-click fixes.
+- **Paper** (N, or the box outside): published every evening at 19:00. Small daily news, reports on what you did, sometimes a decision.
+- **Goals board**: reach the goals to grow Hamlet, Village, Market Town, Town. Each stage brings a grant and more newcomers. The Transport Hub unlocks at Village.
+- **Businesses** run on a strategy (Cheap / Balanced / Premium) instead of typed prices. Hire a manager (each has a trait); talk them into a wage with the offer slider.
+- **Hands-on**: stamp forms, cut the ribbon on new buildings, carry crates from the depot to the shelves, hold E at help spots.
+- **The street shows it**: shop queues, shopping bags, mood bubbles, worn or lively shopfronts, signs with profit per day.
+
 ### Some things to try
 - The village starts out importing all of its bread, which is expensive. Build a bakery and watch bread prices drop.
 - Raise the income tax and watch happiness fall.
@@ -177,7 +186,7 @@ godot --path . -- --host --script=showcase      # start with four plants already
 godot --path . -- --host --speed=10              # start at 10x speed
 godot --path . -- --host --gfx=medium            # graphics: high (desktop GPU), medium (laptops, Macs), low
 ```
-Automated checks (no window needed): `godot --headless --path . -- --host --speed=10 --autotest=100 --script=plants` builds plants, hookups and a road, repairs a broken plant by hand and prints the state. `--script=outage` switches off water imports to test people moving out. `--script=trade` builds a transport hub and places a few regional orders. Add `--map=1` to open the map zoomed out (or `--map=town`, `--map=1:hollin` with Hollin selected).
+Automated checks (no window needed): `godot --headless --path . -- --host --speed=10 --autotest=100 --script=plants` builds plants, hookups and a road, repairs a broken plant by hand and prints the state. `--script=outage` switches off water imports to test people moving out. `--script=council` hires a manager, sets a tax, carries a crate, builds and opens a bakery. `--script=trade` builds a transport hub and places a few regional orders. Add `--map=1` to open the map zoomed out (or `--map=town`, `--map=1:hollin` with Hollin selected).
 
 ## Controls
 | Key | Action |
@@ -192,6 +201,7 @@ Automated checks (no window needed): `godot --headless --path . -- --host --spee
 | Esc | Close the dashboard / free the mouse (click to capture it again) |
 | F1 | Show or hide help |
 | F2 | Lower the 3D render scale (100% → 77% → 59%) if a laptop struggles |
+| N | Open or close today's paper |
 | M | Open or close the map (from anywhere). On the map: scroll / pinch to zoom, drag to move, + and − keys to zoom |
 
 ## Project layout
@@ -205,6 +215,9 @@ scripts/sim/infra.gd     shared definitions: utilities, zones, plants, prices
 scripts/sim/infra_sim.gd zoning, roads, work orders, utility networks, plants, outages (host only)
 scripts/sim/region.gd    the country: places, roads, goods, travel times (shared)
 scripts/sim/region_sim.gd regional markets, orders, shipments, transport hub, booms and busts (host only)
+scripts/sim/council.gd   strategies, managers, advisors, stages, newspaper events (shared)
+scripts/sim/council_sim.gd managers, paper, goals, advisors, hands-on jobs (host only)
+scripts/world/life_view.gd shop signs, queues, decor, ribbons, goals board, chatter
 scripts/world/layout.gd  map layout and road graph (shared)
 scripts/world/world.gd   builds the village from primitive shapes, day/night, villagers, trucks, other mayors
 scripts/world/build.gd   helpers for simple shapes (now with rounded edges)
@@ -218,7 +231,9 @@ scripts/player/player.gd first-person controller
 scripts/ui/region_map.gd the map (M): village view, country view, cargo, trading panel
 scripts/ui/town_map.gd   draws the village from above (map and planning table)
 scripts/ui/icons.gd      goods, places and trucks drawn from shapes
-scripts/ui/*             HUD, dashboard, planning table, charts, start menu, theme
+scripts/ui/sym.gd        icon set for the simplified UI
+scripts/ui/minigame.gd   stamp, ribbon and hiring talk
+scripts/ui/*             HUD, laptop, paper, advisors, planning table, charts, start menu, theme
 play.command             double-click on a Mac: update and play
 ```
 Everything is made in code. There are no textures or imported assets: models are generated from bevelled shapes with colours stored in the vertices, so they stay crisp up close, and each building is merged into a few meshes so it stays cheap to draw. The look follows soft clay-style city renders: pastel walls, a few strong accents, fine geometric detail (window frames, sills, AC units, railings, downpipes, planters), soft shadows and ambient occlusion, and windows and signs that glow at night.

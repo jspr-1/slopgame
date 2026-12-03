@@ -348,7 +348,7 @@ func _make_office() -> void:
 	Build.box(self, Vector3(0.9, 0.6, 0.06), o + Vector3(-0.4, 1.15, -0.85), Color("2a3450"), false)
 	Build.put(self, Build.box_mesh(Vector3(0.8, 0.5, 0.02)), o + Vector3(-0.4, 1.15, -0.81), Build.mat(Color("6fc2ff"), 0.3, 2.2), Vector3.ZERO, false)
 	Build.box(self, Vector3(0.6, 0.9, 0.6), o + Vector3(-0.4, 0.45, 0.3), Color("3b4a7a"), false)
-	var it := _interact("office", o + Vector3(-0.4, 1.0, 0.2), "plant_office", "Open the plant manager's dashboard", 1.8, false)
+	var it := _interact("office", o + Vector3(-0.4, 1.0, 0.2), "plant_office", "Office", 1.8, false)
 	it["id2"] = lot["id"]
 
 
@@ -378,21 +378,18 @@ func apply(b: Dictionary, parcels: Dictionary, carrying: Dictionary) -> void:
 		_part_lamps[i].albedo_color = lc
 		_part_lamps[i].emission = lc
 		(_part_labels[i] as Label3D).text = "%s  %d%%" % [part["name"], int(c * 100)]
-		var t := "%s: %d%% condition" % [part["name"], int(c * 100)]
+		var t := "%s %d%%" % [part["name"], int(c * 100)]
 		if held == "spare":
-			t = "Fit the spare part as a new %s (now %d%%)" % [part["name"].to_lower(), int(c * 100)]
+			t = "Fit spare  >  " + t
 		elif c <= 0.0:
-			t = "The %s is broken! Grab a spare from the shelf to fix it" % part["name"].to_lower()
-		elif c < 0.5:
-			t += ". Worn: grab a spare from the shelf"
+			t = part["name"] + "  BROKEN"
 		_items["part%d" % i]["text"] = t
 	var thr: float = pl["throttle"]
 	_wheel.rotation.z = -thr * TAU * (0.25 if kind in ["datacenter", "exchange"] else 1.0)
 	if kind in ["datacenter", "exchange"]:
 		_wheel.rotation.z = -thr * 1.4 + 0.7
 	_needle.rotation.z = lerpf(1.2, -1.2, clampf(_load, 0.0, 1.0))
-	_items["throttle"]["text"] = "%s %d%%  (hold E to open, Q to close)%s" % [info["control"], int(thr * 100), "  Above 80%% the parts wear fast!" if thr > 0.8 else ""]
-	var util_name: String = Infra.UTIL_NAME[info["util"]].to_lower()
+	_items["throttle"]["text"] = "%s %d%%%s" % [info["control"], int(thr * 100), "  !" if thr > 0.8 else ""]
 	for pid in _switches:
 		var on: bool = pl["districts"].get(pid, false)
 		var sw: Dictionary = _switches[pid]
@@ -410,10 +407,9 @@ func apply(b: Dictionary, parcels: Dictionary, carrying: Dictionary) -> void:
 			_:
 				(sw["cable"] as Node3D).visible = on
 		var pname: String = Layout.parcel_by_id(pid)["name"]
-		var verb: String = {"power_plant": "breaker", "waterworks": "valve", "gasworks": "valve"}.get(kind, "cable")
-		var txt := "%s %s for %s: %s" % [("Flip the" if verb == "breaker" else ("Turn the" if verb == "valve" else "Patch the")), verb, pname, "ON" if on else "off"]
+		var txt := "%s: %s" % [pname, "ON" if on else "off"]
 		if not hooked:
-			txt += "  (no %s hookup there yet: use the planning table)" % util_name
+			txt += "  (no hookup)"
 		_items["d_" + pid]["text"] = txt
 	if info["feed_rate"] > 0.0:
 		var f := clampf(pl["hopper"] / Infra.HOPPER_SIZE, 0.0, 1.0)
@@ -422,12 +418,12 @@ func apply(b: Dictionary, parcels: Dictionary, carrying: Dictionary) -> void:
 		var n := int(ceil(pl["pile"] / Infra.SACK))
 		for i in _sacks.size():
 			(_sacks[i] as Node3D).visible = i < n
-		var ht := "Hopper %d / %d %s" % [int(pl["hopper"]), int(Infra.HOPPER_SIZE), info["feed"]]
-		_items["hopper"]["text"] = ("Tip your sack into the hopper (%d / %d)" % [int(pl["hopper"]), int(Infra.HOPPER_SIZE)]) if held == "feed" else ht + (". Bring a sack from the pile by the door" if pl["hopper"] < Infra.HOPPER_SIZE - 9.0 else "")
-		_items["pile"]["text"] = ("Put the sack back on the pile" if held == "feed" else ("Pick up a sack of %s (%d left)" % [info["feed"], int(pl["pile"])] if pl["pile"] >= 1.0 else "No %s left: order more in the manager's office" % info["feed"]))
+		var ht := "Hopper %d / %d" % [int(pl["hopper"]), int(Infra.HOPPER_SIZE)]
+		_items["hopper"]["text"] = ("Tip in  >  " + ht) if held == "feed" else ht
+		_items["pile"]["text"] = ("Put back" if held == "feed" else ("Take a sack (%d)" % int(pl["pile"]) if pl["pile"] >= 1.0 else "Empty"))
 	for i in _spares.size():
 		(_spares[i] as Node3D).visible = i < pl["spares"]
-	_items["shelf"]["text"] = "Put the spare part back" if held == "spare" else ("Take a spare part (%d on the shelf)" % pl["spares"] if pl["spares"] > 0 else "No spare parts: buy some in the manager's office")
+	_items["shelf"]["text"] = "Put back" if held == "spare" else ("Take a spare (%d)" % pl["spares"] if pl["spares"] > 0 else "No spares")
 
 
 func _process(delta: float) -> void:

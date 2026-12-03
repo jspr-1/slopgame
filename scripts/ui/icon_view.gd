@@ -2,7 +2,7 @@ class_name IconView
 extends Control
 ## A Control that shows one of the drawn icons (a good, a place or a truck), for use in panels.
 
-var kind := "good"     # "good", "place", "truck", "dot"
+var kind := "good"     # "good", "place", "truck", "dot", "sym"
 var id := ""
 var color := Color.WHITE
 
@@ -29,3 +29,5 @@ func _draw() -> void:
 			Icons.truck(self, c, r, color)
 		"dot":
 			draw_circle(c, r * 0.6, color)
+		"sym":
+			Sym.draw(self, id, c, r, color if color != Color.WHITE else Color(0, 0, 0, 0))

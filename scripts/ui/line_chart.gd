@@ -46,7 +46,7 @@ func _draw() -> void:
 			hi = maxf(hi, v)
 		n = maxi(n, s["values"].size())
 	if n < 2:
-		draw_string(font, plot.position + Vector2(0, plot.size.y / 2), "Collecting data...", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, UITheme.MUTED)
+		draw_string(font, plot.position + Vector2(0, plot.size.y / 2), "...", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, UITheme.MUTED)
 		return
 	if is_equal_approx(lo, hi):
 		lo -= 1.0

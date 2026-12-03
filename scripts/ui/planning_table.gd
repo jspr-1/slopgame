@@ -36,16 +36,14 @@ func _ready() -> void:
 	panel.add_child(v)
 	var header := HBoxContainer.new()
 	v.add_child(header)
-	header.add_child(UITheme.label("Planning Table", 28))
-	var hint := UITheme.label("   Click an area to zone it and hook it up. Click an orange dashed road to build it.", 15, UITheme.MUTED)
-	header.add_child(hint)
+	header.add_child(UITheme.sym("zone", 32))
+	header.add_child(UITheme.label("Planning", 28))
 	var sp := Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(sp)
 	_clock = UITheme.label("", 18, UITheme.MUTED)
 	header.add_child(_clock)
-	var close := Button.new()
-	close.text = "  Close (Esc)  "
+	var close := UITheme.ibtn("cross", "", false)
 	close.pressed.connect(close_panel)
 	header.add_child(close)
 	var body := HBoxContainer.new()
@@ -205,7 +203,7 @@ func _map_input(e: InputEvent) -> void:
 func _rebuild() -> void:
 	if state.is_empty():
 		return
-	_clock.text = "%s     Treasury %s" % [state["clock"], UITheme.money(state["treasury"])]
+	_clock.text = "%s     %s" % [state["clock"], UITheme.money(state["treasury"])]
 	for c in _side.get_children():
 		_side.remove_child(c)
 		c.queue_free()
@@ -230,109 +228,118 @@ func _work_for(kind: String, key: String) -> Dictionary:
 func _work_controls(parent: Control, w: Dictionary) -> void:
 	var r := _row(parent)
 	var by_hand: bool = w["mode"] == "hand"
-	r.add_child(UITheme.label("In progress: %d%% %s" % [int(w["progress"] * 100), "(by hand: go to the work site and hold E)" if by_hand else "(crew working 7:00-19:00)"], 15, UITheme.WARN))
+	r.add_child(UITheme.sym("hand" if by_hand else "hammer", 20))
+	r.add_child(UITheme.bar(w["progress"], UITheme.WARN, 120, 12))
+	r.add_child(UITheme.label("%d%%" % int(w["progress"] * 100), 15, UITheme.WARN))
 	if by_hand:
 		var cost: float = (Infra.HOOKUP_CREW_COST if w["kind"] == "hookup" else Infra.ROAD_CREW_COST) * (1.0 - w["progress"])
-		r.add_child(_btn("Hire a crew to finish (%s)" % UITheme.money(cost), {"type": "crew", "work": w["id"]}, state["treasury"] >= cost))
+		var b := UITheme.ibtn("hammer", UITheme.money(cost), true, state["treasury"] >= cost, 14)
+		b.pressed.connect(func(): _send({"type": "crew", "work": w["id"]}))
+		r.add_child(b)
+
+
+func _ibtn(icon: String, text: String, a: Dictionary, enabled := true, soft := true) -> Button:
+	var b := UITheme.ibtn(icon, text, soft, enabled, 15)
+	b.pressed.connect(func(): _send(a))
+	return b
 
 
 func _road_panel(k: String) -> void:
 	var pr: Dictionary = Layout.PLANNED_ROADS[k]
 	var c := _card(_side)
-	c.add_child(UITheme.label(pr["name"], 24))
+	c.add_child(UITheme.chip("road", pr["name"], 24))
 	var built: bool = state["roads"][k]["built"]
 	if built:
-		c.add_child(UITheme.label("Built. The plots along it can be used.", 16, UITheme.GOOD))
+		c.add_child(UITheme.sym("check", 28, UITheme.GOOD))
 		return
 	var lots := []
 	for l in Layout.LOTS:
 		if l["road"] == k:
 			lots.append(l["id"])
-	c.add_child(_wrap("Planned road. Building it opens plots %s." % ", ".join(lots), 15))
+	c.add_child(UITheme.chip("house", " ".join(lots), 15, UITheme.MUTED))
 	var w := _work_for("road", k)
 	if not w.is_empty():
 		_work_controls(c, w)
 		return
 	var r := _row(c)
-	r.add_child(_btn("Hire a road crew (%s, %d work hours)" % [UITheme.money(Infra.ROAD_CREW_COST), int(Infra.ROAD_HOURS)], {"type": "road", "road": k, "mode": "crew"}, state["treasury"] >= Infra.ROAD_CREW_COST, false))
-	r.add_child(_btn("Build it by hand (free, slow)", {"type": "road", "road": k, "mode": "hand"}))
-	c.add_child(_wrap("By hand: a work site appears on the road. Walk there and hold E to lay paving. Any mayor can help, and you can still hire a crew later.", 14))
+	r.add_child(_ibtn("hammer", "%s  %dh" % [UITheme.money(Infra.ROAD_CREW_COST), int(Infra.ROAD_HOURS)], {"type": "road", "road": k, "mode": "crew"}, state["treasury"] >= Infra.ROAD_CREW_COST, false))
+	r.add_child(_ibtn("hand", "Free", {"type": "road", "road": k, "mode": "hand"}))
 
 
 func _parcel_panel(pid: String) -> void:
 	var pc: Dictionary = state["parcels"][pid]
 	var c := _card(_side)
-	c.add_child(UITheme.label(pc["name"], 24))
+	var hh := _row(c)
+	hh.add_child(UITheme.dot(Infra.ZONE_COLOR.get(pc["zone"], UITheme.INK), 22))
+	hh.add_child(UITheme.label(pc["name"], 24))
 	var zone: String = pc["zone"]
-	c.add_child(UITheme.label("Zone: " + (zone.capitalize() if zone != "" else "not zoned") + ("" if zone == "" else ("  ·  mixed use" if pc["mixed"] else "  ·  strict")), 17, Infra.ZONE_COLOR.get(zone, UITheme.INK).darkened(0.35)))
 	var zr := HFlowContainer.new()
 	zr.add_theme_constant_override("h_separation", 6)
 	zr.add_theme_constant_override("v_separation", 6)
 	c.add_child(zr)
 	for z in Infra.ZONES + [""]:
-		zr.add_child(_btn(z.capitalize() if z != "" else "Unzoned", {"type": "zone", "parcel": pid, "zone": z}, z != zone))
+		zr.add_child(_btn(z.capitalize() if z != "" else "-", {"type": "zone", "parcel": pid, "zone": z}, z != zone))
 	var mr := _row(c)
 	mr.add_child(_btn("Strict", {"type": "zone_mixed", "parcel": pid, "on": false}, pc["mixed"]))
-	mr.add_child(_btn("Mixed use", {"type": "zone_mixed", "parcel": pid, "on": true}, not pc["mixed"]))
-	c.add_child(_wrap("Strict: only the zoned use. Mixed: the zoned use dominates, but fitting extras are allowed and NPC developers may open them when there is demand.", 13))
+	mr.add_child(_btn("Mixed", {"type": "zone_mixed", "parcel": pid, "on": true}, not pc["mixed"]))
+	var gap := Control.new()
+	gap.custom_minimum_size.x = 16
+	mr.add_child(gap)
+	mr.add_child(_ibtn("hammer", "Developers" if not pc["released"] else "Developers: on", {"type": "release", "parcel": pid, "on": not pc["released"]}, true))
 	var kinds := Infra.allowed_kinds(zone, pc["mixed"])
-	c.add_child(_wrap("Allowed here: " + (", ".join(kinds.map(func(k): return Infra.kind_name(k))) if not kinds.is_empty() else "nothing until it is zoned"), 14, UITheme.INK))
-	var dr := _row(c)
-	dr.add_child(UITheme.label("Empty plots: " + ("released to NPC developers" if pc["released"] else "kept for the mayors"), 15))
-	dr.add_child(_btn("Keep them" if pc["released"] else "Release to developers", {"type": "release", "parcel": pid, "on": not pc["released"]}))
-	c.add_child(_wrap("Developers build at their own cost on released plots, once the area has water and electricity hookups.", 13))
-	var plots := []
+	var kr := _row(c, 6)
+	for k in kinds:
+		var iv := UITheme.sym(MayorPanel.KIND_ICON.get(k, "house"), 26)
+		iv.tooltip_text = Infra.kind_name(k)
+		iv.mouse_filter = Control.MOUSE_FILTER_PASS
+		kr.add_child(iv)
+	var pf := HFlowContainer.new()
+	pf.add_theme_constant_override("h_separation", 10)
+	c.add_child(pf)
 	for l in state["lots"]:
 		var def := Layout.lot_by_id(l["id"])
 		if Layout.parcel_at(def["pos"]) == pid:
-			var st: String = "empty" if l["kind"] == "" else ("building %s" % Infra.kind_name(l["build_kind"]).to_lower() if l["kind"] == "construction" else Infra.kind_name(l["kind"]).to_lower())
+			var icon: String = "zone" if l["kind"] == "" else MayorPanel.KIND_ICON.get(l["build_kind"] if l["kind"] == "construction" else l["kind"], "house")
 			if def["road"] != "" and not state["roads"][def["road"]]["built"]:
-				st += ", needs " + Layout.PLANNED_ROADS[def["road"]]["name"]
-			plots.append("%s%s: %s" % [l["id"], " (large)" if def["size"] == "large" else "", st])
-	if not plots.is_empty():
-		c.add_child(_wrap("Plots: " + ";  ".join(plots), 14, UITheme.INK))
+				icon = "lock"
+			pf.add_child(UITheme.chip(icon, l["id"], 15, UITheme.INK if l["kind"] == "" else UITheme.MUTED))
 
 	var uc := _card(_side)
-	uc.add_child(UITheme.label("Utility hookups", 20))
-	uc.add_child(_wrap("A hooked-up area gets its share of what local plants and imports supply. Poles, hydrants and boxes appear in the street.", 13))
 	var utils: Dictionary = state["utils"]
 	for u in Infra.UTILS:
 		var row := VBoxContainer.new()
 		uc.add_child(row)
 		var top := _row(row)
-		var dot := ColorRect.new()
-		dot.color = Infra.UTIL_COLOR[u]
-		dot.custom_minimum_size = Vector2(14, 14)
-		top.add_child(dot)
-		var nm := UITheme.label(Infra.UTIL_NAME[u], 17)
-		nm.custom_minimum_size.x = 100
+		var nm := UITheme.chip("util:" + u, Infra.UTIL_NAME[u], 17)
+		nm.custom_minimum_size.x = 140
 		top.add_child(nm)
 		var dem: float = pc["demand"][u]
 		if pc["hook"][u]:
-			var s: float = pc["served"][u]
-			top.add_child(UITheme.label("Connected · %d%% supplied · uses %.1f/h" % [int(s * 100), dem], 15, UITheme.GOOD if s > 0.95 else UITheme.BAD))
+			var sv: float = pc["served"][u]
+			top.add_child(UITheme.bar(sv, UITheme.GOOD if sv > 0.95 else UITheme.BAD, 120, 12))
+			top.add_child(UITheme.label("%d%%  ·  %.1f/h" % [int(sv * 100), dem], 15, UITheme.GOOD if sv > 0.95 else UITheme.BAD))
 		else:
 			var w := _work_for("hookup", pid + "|" + u)
 			if not w.is_empty():
 				_work_controls(row, w)
 			else:
-				top.add_child(UITheme.label("No hookup", 15, UITheme.BAD if dem > 0.0 and u in Infra.ESSENTIAL else UITheme.MUTED))
-				top.add_child(_btn("Crew " + UITheme.money(Infra.HOOKUP_CREW_COST), {"type": "hookup", "parcel": pid, "util": u, "mode": "crew"}, state["treasury"] >= Infra.HOOKUP_CREW_COST))
-				top.add_child(_btn("By hand", {"type": "hookup", "parcel": pid, "util": u, "mode": "hand"}))
+				top.add_child(UITheme.sym("cross", 18, UITheme.BAD if dem > 0.0 and u in Infra.ESSENTIAL else UITheme.MUTED))
+				top.add_child(_ibtn("hammer", UITheme.money(Infra.HOOKUP_CREW_COST), {"type": "hookup", "parcel": pid, "util": u, "mode": "crew"}, state["treasury"] >= Infra.HOOKUP_CREW_COST))
+				top.add_child(_ibtn("hand", "", {"type": "hookup", "parcel": pid, "util": u, "mode": "hand"}))
 		if not utils[u]["import_on"] and pc["hook"][u]:
 			var has_plant := false
 			for b in state["biz"].values():
 				if b.has("plant") and b["plant"]["util"] == u:
 					has_plant = true
 			if not has_plant:
-				row.add_child(UITheme.label("    No supply: build a plant or switch on imports (dashboard, Utilities tab).", 13, UITheme.WARN))
+				top.add_child(UITheme.sym("warn", 20))
 
 
 func _jobs_panel() -> void:
-	_jobs.add_child(UITheme.label("Work in progress", 18))
-	if state["works"].is_empty():
-		_jobs.add_child(UITheme.label("Nothing being built. Roads and hookups can be built by a paid crew or by hand.", 14, UITheme.MUTED))
-		return
+	var h := _row(_jobs, 18)
+	h.add_child(UITheme.sym("hammer", 24))
 	for w in state["works"]:
-		var lb: String = w["label"]
-		_jobs.add_child(UITheme.label("%s: %d%%  %s" % [lb.left(1).to_upper() + lb.substr(1), int(w["progress"] * 100), "by hand (hold E at the work site)" if w["mode"] == "hand" else "crew"], 15))
+		var ch := UITheme.chip("hand" if w["mode"] == "hand" else "hammer", "%d%%" % int(w["progress"] * 100), 15)
+		ch.tooltip_text = w["label"]
+		ch.mouse_filter = Control.MOUSE_FILTER_PASS
+		h.add_child(ch)
