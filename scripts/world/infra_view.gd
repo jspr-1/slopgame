@@ -4,7 +4,7 @@ extends Node3D
 ## in hooked-up areas, planned roads and their survey stakes, work sites, and the small
 ## 3D map on the planning table in the Town Hall. Decorative only; the host decides everything.
 
-const TABLE_POS := Vector3(4.6, 0, -16.0)     # inside the Town Hall
+const TABLE_POS := Vector3(5.6, 0, -19.0)     # inside the Town Hall
 const TABLE_SIZE := Vector2(2.8, 1.7)
 const MAP_MIN := Vector2(-150, -80)
 const MAP_MAX := Vector2(118, 80)
@@ -65,7 +65,7 @@ func _make_sign(p: Dictionary) -> void:
 		t.outline_size = 0
 		dots[u] = d
 	_signs[p["id"]] = {"node": n, "label": lbl, "board": board, "dots": dots, "key": ""}
-	var it := world._add_interact(Layout.to3(pos, 1.0), "zone_sign", "zs:" + p["id"], "Read the zone sign", 2.4)
+	var it := world._add_interact(Layout.to3(pos, 1.0), "zone_sign", "zs:" + p["id"], "Zone sign", 2.4)
 	it["parcel"] = p["id"]
 
 
@@ -329,7 +329,7 @@ func _make_table() -> void:
 		Build.put(self, Build.box_mesh(Vector3(0.03, 0.03, 0.03)), _to_table(h["pos"]) + Vector3(0, 0.025, 0), Build.mat(Color("e2645a")), Vector3.ZERO, false)
 	var lb := Build.label(self, "PLANNING TABLE", TABLE_POS + Vector3(0, 1.35, TABLE_SIZE.y * 0.5 + 0.1), 22, Color("2c4a8a"), Color.WHITE)
 	lb.outline_size = 6
-	world._add_interact(TABLE_POS + Vector3(0, 1.0, 0), "planning", "planning", "Use the planning table (zones, roads, hookups)", 2.3)
+	world._add_interact(TABLE_POS + Vector3(0, 1.0, 0), "planning", "planning", "Planning table", 2.3)
 
 
 func _table_road(a: Vector2, b: Vector2, col: Color) -> MeshInstance3D:
@@ -366,7 +366,7 @@ func apply(s: Dictionary) -> void:
 		_update_site(_sites[id], w)
 		world._remove_interact("ws:" + id)
 		if w["mode"] == "hand":
-			var it := world._add_interact(w["pos"] + Vector3(0, 1.0, 0), "worksite", "ws:" + id, "Hold E to help build %s (%d%%)" % [w["label"], int(w["progress"] * 100)], 3.0)
+			var it := world._add_interact(w["pos"] + Vector3(0, 1.0, 0), "worksite", "ws:" + id, "Hold E: build  %d%%" % int(w["progress"] * 100), 3.0)
 			it["work"] = id
 	for id in _sites.keys():
 		if not seen.has(id):

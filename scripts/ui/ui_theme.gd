@@ -90,3 +90,84 @@ static func label(text: String, size := 17, color := INK) -> Label:
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", color)
 	return l
+
+
+## A drawn symbol (see Sym) as a Control.
+static func sym(id: String, sz := 22.0, col := Color(0, 0, 0, 0)) -> IconView:
+	var v := IconView.make("sym", id, sz, col if col.a > 0.0 else Color.WHITE)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return v
+
+
+## Icon and a short text side by side.
+static func chip(icon: String, text: String, size := 17, color := INK, icon_size := 0.0) -> HBoxContainer:
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 5)
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if icon != "":
+		var iv := sym(icon, icon_size if icon_size > 0.0 else size * 1.3)
+		iv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		h.add_child(iv)
+	if text != "":
+		var l := label(text, size, color)
+		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		h.add_child(l)
+	return h
+
+
+## A button with a symbol and an optional short word.
+static func ibtn(icon: String, text := "", soft := true, enabled := true, size := 16, icon_col := Color(0, 0, 0, 0)) -> Button:
+	var b := Button.new()
+	if soft:
+		b.theme_type_variation = "SoftButton"
+	b.disabled = not enabled
+	var h := HBoxContainer.new()
+	h.alignment = BoxContainer.ALIGNMENT_CENTER
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.add_theme_constant_override("separation", 6)
+	b.add_child(h)
+	h.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var isz := size * 1.35
+	if icon != "":
+		var iv := sym(icon, isz, icon_col)
+		iv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		h.add_child(iv)
+	var tw := 0.0
+	if text != "":
+		var col := INK if soft else Color.WHITE
+		if soft and not enabled:
+			col = Color.WHITE
+		var l := label(text, size, col)
+		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		h.add_child(l)
+		tw = ThemeDB.fallback_font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x + 6.0
+	if not enabled:
+		h.modulate = Color(1, 1, 1, 0.75)
+	b.custom_minimum_size = Vector2((isz if icon != "" else 0.0) + tw + 22.0, isz + 14.0)
+	return b
+
+
+## A thin horizontal bar, frac 0..1.
+static func bar(frac: float, col: Color, w := 110.0, h := 10.0) -> Control:
+	var c := Control.new()
+	c.custom_minimum_size = Vector2(w, h)
+	c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.draw.connect(func():
+		c.draw_rect(Rect2(Vector2.ZERO, c.size), Color("e3ebf8"))
+		c.draw_rect(Rect2(Vector2.ZERO, Vector2(c.size.x * clampf(frac, 0.0, 1.0), c.size.y)), col))
+	return c
+
+
+## Green / amber / red for a 0..1 score where higher is better.
+static func light(score: float) -> Color:
+	return GOOD if score >= 0.66 else (WARN if score >= 0.4 else BAD)
+
+
+static func dot(col: Color, sz := 14.0) -> Control:
+	var c := Control.new()
+	c.custom_minimum_size = Vector2(sz, sz)
+	c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.draw.connect(func(): c.draw_circle(c.size * 0.5, sz * 0.45, col))
+	return c

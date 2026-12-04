@@ -12,6 +12,9 @@ var hud: HUD
 var panel: MayorPanel
 var planning: PlanningTable
 var map: RegionMap
+var advisor: AdvisorPanel
+var paper: Newspaper
+var minigame: MiniGame
 var menu: Menu
 var ui: CanvasLayer
 var state := {}
@@ -38,6 +41,7 @@ var _shot_planning := false
 var _test_script := ""
 var _shot_map := ""
 var _shot_hover := ""
+var _shot_open := ""
 
 
 func _ready() -> void:
@@ -93,6 +97,8 @@ func _parse_args() -> void:
 			_shot_planning = true
 		elif a.begins_with("--map="):
 			_shot_map = a.substr(6)
+		elif a.begins_with("--open="):
+			_shot_open = a.substr(7)
 		elif a.begins_with("--script="):
 			_test_script = a.substr(9)
 	if host:
@@ -164,6 +170,23 @@ func _on_net_ready(is_host: bool) -> void:
 	map.player = player
 	map.action.connect(send_action)
 	map.closed.connect(_on_panel_closed)
+	advisor = AdvisorPanel.new()
+	_ui_root().add_child(advisor)
+	advisor.action.connect(send_action)
+	advisor.closed.connect(_on_panel_closed)
+	paper = Newspaper.new()
+	_ui_root().add_child(paper)
+	paper.closed.connect(_on_panel_closed)
+	minigame = MiniGame.new()
+	_ui_root().add_child(minigame)
+	minigame.action.connect(send_action)
+	minigame.closed.connect(_on_panel_closed)
+	panel.stamp.connect(_stamp)
+	panel.ui.connect(_ui_request)
+	advisor.stamp.connect(_stamp)
+	advisor.ui.connect(_ui_request)
+	paper.stamp.connect(_stamp)
+	map.stamp.connect(_stamp)
 	if is_host:
 		hud.set_host_info(Net.lan_addresses(), port)
 		print("Hosting on ", Net.lan_addresses(), " port ", port)
@@ -180,7 +203,7 @@ func _on_net_ready(is_host: bool) -> void:
 
 
 func _back_to_menu(msg: String) -> void:
-	for n in [world, sim, player, hud, panel, planning, map]:
+	for n in [world, sim, player, hud, panel, planning, map, advisor, paper, minigame]:
 		if is_instance_valid(n):
 			n.queue_free()
 	world = null
@@ -190,6 +213,9 @@ func _back_to_menu(msg: String) -> void:
 	panel = null
 	planning = null
 	map = null
+	advisor = null
+	paper = null
+	minigame = null
 	_held_kind = ""
 	state = {}
 	_show_menu()
@@ -233,6 +259,9 @@ func _process(delta: float) -> void:
 		if _shot_planning and _shot_at < 1.0 and not state.is_empty():
 			_shot_planning = false
 			_open_planning()
+		if _shot_open != "" and _shot_at < 1.2 and not state.is_empty():
+			_open_for_shot(_shot_open)
+			_shot_open = ""
 		if _shot_panel != "" and _shot_at < 1.0 and not state.is_empty():
 			var parts := _shot_panel.split(":")
 			_open_panel(parts[0], parts[1] if parts.size() > 1 else "", parts[2] if parts.size() > 2 else "")
@@ -276,7 +305,7 @@ func _process(delta: float) -> void:
 
 
 func _ui_open() -> bool:
-	return panel.visible or planning.visible or map.visible
+	return panel.visible or planning.visible or map.visible or advisor.visible or paper.visible or minigame.visible
 
 
 func _update_interaction() -> void:
@@ -306,7 +335,12 @@ func _update_interaction() -> void:
 	_interact_target = best
 	var prompt := ""
 	if best != null:
-		prompt = ("[E] / [Q]  " if best.get("act", "") == "throttle" else "[E]  ") + best["text"]
+		var key := "[E]  "
+		if best.get("act", "") == "throttle":
+			key = "[E] / [Q]  "
+		elif best["kind"] in ["help", "worksite"]:
+			key = "[hold E]  "
+		prompt = key + best["text"]
 	hud.set_prompt(prompt)
 
 
@@ -321,6 +355,9 @@ func _update_hold(delta: float) -> void:
 	if it["kind"] == "worksite" and e:
 		_hold_timer = 0.25
 		send_action({"type": "work", "work": it["work"]})
+	elif it["kind"] == "help" and e:
+		_hold_timer = 0.25
+		send_action({"type": "help", "biz": it["biz"]})
 	elif it.get("act", "") == "throttle" and (e or q):
 		_hold_timer = 0.12
 		send_action({"type": "plant_throttle", "lot": it["lot"], "delta": 0.02 if e else -0.02})
@@ -339,13 +376,16 @@ func _update_carry() -> void:
 	_held_kind = k
 	if is_instance_valid(_held_node):
 		_held_node.queue_free()
-	hud.set_carry("" if k == "" else "Carrying %s.  [G] put it back" % c.get("what", k))
+	hud.set_carry({"feed": "crate", "spare": "wrench", "crate": c.get("good", "crate")}.get(k, "crate"), "" if k == "" else c.get("what", k) + "   [G]")
 	if k == "":
 		return
 	_held_node = Node3D.new()
 	_held_node.position = Vector3(0.32, -0.32, -0.62)
 	player.cam.add_child(_held_node)
-	if k == "feed":
+	if k == "crate":
+		Build.box(_held_node, Vector3(0.42, 0.3, 0.32), Vector3(0, -0.05, 0), Color("c08f5a"), false, Vector3(0.1, 0.3, 0), false)
+		Build.box(_held_node, Vector3(0.36, 0.08, 0.26), Vector3(0, 0.12, 0), World.GOOD_COLORS.get(c.get("good", ""), Color("6cc24a")), false, Vector3(0.1, 0.3, 0), false)
+	elif k == "feed":
 		Build.put(_held_node, Build.capsule_mesh(0.14, 0.45), Vector3.ZERO, Build.mat(Color("c9a479")), Vector3(PI / 2, 0.3, 0), false)
 	else:
 		Build.box(_held_node, Vector3(0.22, 0.16, 0.2), Vector3.ZERO, Color("4f7fc4"), false, Vector3(0.2, 0.4, 0), false)
@@ -361,8 +401,20 @@ func _unhandled_input(event: InputEvent) -> void:
 		else:
 			_open_map()
 		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("paper") and not event.is_echo() and not minigame.visible:
+		if paper.visible:
+			paper.close_panel()
+		else:
+			_open_paper()
+		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("ui_cancel"):
-		if map.visible:
+		if minigame.visible:
+			minigame.close_game()
+		elif paper.visible:
+			paper.close_panel()
+		elif advisor.visible:
+			advisor.close_panel()
+		elif map.visible:
 			map.close_panel()
 		elif planning.visible:
 			planning.close_panel()
@@ -384,21 +436,48 @@ func _unhandled_input(event: InputEvent) -> void:
 		var sc: float = [1.0, 0.77, 0.59][_scale_i]
 		get_viewport().scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR if sc == 1.0 else Viewport.SCALING_3D_MODE_FSR
 		get_viewport().scaling_3d_scale = sc
-		hud.toast("Render scale %d%%" % int(sc * 100), 2.0)
+		hud.toast("%d%%" % int(sc * 100), 2.0, "gear")
 
 
 func _interact(it: Dictionary) -> void:
 	match it["kind"]:
-		"dashboard":
-			_open_panel("Overview")
+		"laptop":
+			_open_panel("Status")
+		"advisor":
+			_open_advisor(it["id"].substr(4))
+		"paper":
+			_open_paper()
 		"business":
-			_open_panel("Businesses", it["id"])
+			_open_panel("Business", it["id"])
+		"manager":
+			_open_panel("Business", it["biz"])
 		"lot":
 			_open_panel("Build", "", it["id"])
 		"planning":
 			_open_planning()
 		"plant_office":
-			_open_panel("Businesses", it["lot"])
+			_open_panel("Business", it["lot"])
+		"strategy":
+			var b: Dictionary = state.get("biz", {}).get(it["biz"], {})
+			if not b.is_empty() and b["mode"] != "npc":
+				var cur: String = b.get("strategy", "balanced")
+				send_action({"type": "strategy", "biz": it["biz"], "s": Council.STRATEGIES[(Council.STRATEGIES.find(cur) + 1) % 3]})
+		"crate":
+			if my_carry().is_empty():
+				send_action({"type": "crate_take"})
+			else:
+				hud.toast("[G]", 2.0, "hand")
+		"shelf":
+			if my_carry().get("item", "") == "crate":
+				send_action({"type": "crate_put"})
+			else:
+				hud.toast("Depot  >  Grocery", 3.0, "crate")
+		"ribbon":
+			_open_ui_common()
+			minigame.ribbon(it["lot"], MayorPanel.KIND_ICON.get(it["what"], "house"))
+		"help":
+			_hold_timer = 0.25
+			send_action({"type": "help", "biz": it["biz"]})
 		"zone_sign":
 			_read_zone_sign(it["parcel"])
 		"worksite":
@@ -419,7 +498,7 @@ func _plant_control(it: Dictionary) -> void:
 			if held == "spare":
 				send_action({"type": "plant_use", "lot": it["lot"], "target": "part", "idx": it["idx"]})
 			else:
-				hud.toast(it["text"] + ". Spare parts are on the shelf by the right wall.", 4.0)
+				hud.toast(it["text"], 3.0, "wrench")
 		"hopper":
 			if held == "feed":
 				send_action({"type": "plant_use", "lot": it["lot"], "target": "hopper"})
@@ -429,12 +508,12 @@ func _plant_control(it: Dictionary) -> void:
 			if held == "" or held == "feed":
 				send_action({"type": "plant_take", "lot": it["lot"], "item": "feed"})
 			else:
-				hud.toast("Your hands are full. Press G to put the spare part back.", 3.0)
+				hud.toast("[G]", 2.0, "hand")
 		"shelf":
 			if held == "" or held == "spare":
 				send_action({"type": "plant_take", "lot": it["lot"], "item": "spare"})
 			else:
-				hud.toast("Your hands are full. Press G to put the sack back.", 3.0)
+				hud.toast("[G]", 2.0, "hand")
 		"throttle":
 			_hold_timer = 0.12
 			send_action({"type": "plant_throttle", "lot": it["lot"], "delta": 0.02})
@@ -447,24 +526,19 @@ func _read_zone_sign(pid: String) -> void:
 	var parts := []
 	for u in Infra.UTILS:
 		if pc["hook"][u]:
-			parts.append("%s %d%%" % [Infra.UTIL_NAME[u].to_lower(), int(pc["served"][u] * 100)])
+			parts.append("%s %d%%" % [Infra.UTIL_SHORT[u], int(pc["served"][u] * 100)])
 	var zone: String = pc["zone"]
-	var txt := "%s: %s. " % [pc["name"], "not zoned" if zone == "" else "%s zone (%s)" % [zone, "mixed use" if pc["mixed"] else "strict"]]
-	txt += ("Utilities: " + ", ".join(parts) + ".") if not parts.is_empty() else "No utility hookups yet."
-	if pc["released"]:
-		txt += " Empty plots are open to NPC developers."
-	hud.toast(txt + " Change it at the planning table in the Town Hall.", 8.0)
+	hud.toast("%s  ·  %s%s   %s" % [pc["name"], zone.capitalize() if zone != "" else "-", " (mixed)" if pc["mixed"] and zone != "" else "", "  ".join(parts)], 5.0, "zone")
 
 
 ## The map opens from anywhere (M). It closes the dashboard or planning table if one is open.
 func _open_map() -> void:
 	if state.is_empty():
-		hud.toast("Waiting for the village data from the host...", 3.0)
+		hud.toast("...", 2.0)
 		return
-	if panel.visible:
-		panel.visible = false
-	if planning.visible:
-		planning.visible = false
+	for p in [panel, planning, advisor, paper]:
+		if p.visible:
+			p.visible = false
 	map.update_state(state)
 	map.open()
 	player.controls_enabled = false
@@ -473,7 +547,7 @@ func _open_map() -> void:
 
 func _open_planning() -> void:
 	if state.is_empty():
-		hud.toast("Waiting for the village data from the host...", 3.0)
+		hud.toast("...", 2.0)
 		return
 	planning.update_state(state)
 	planning.open()
@@ -483,12 +557,82 @@ func _open_planning() -> void:
 
 func _open_panel(tab: String, biz := "", lot := "") -> void:
 	if state.is_empty():
-		hud.toast("Waiting for the village data from the host...", 3.0)
+		hud.toast("...", 2.0)
 		return
 	panel.update_state(state)
 	panel.open(tab, biz, lot)
 	player.controls_enabled = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+func _open_ui_common() -> void:
+	player.controls_enabled = false
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+func _open_advisor(id: String) -> void:
+	if state.is_empty():
+		return
+	advisor.update_state(state)
+	advisor.open(id)
+	_open_ui_common()
+
+
+func _open_paper() -> void:
+	if state.is_empty():
+		return
+	paper.update_state(state)
+	paper.open()
+	_open_ui_common()
+	hud.set_paper(false)
+
+
+func _stamp(form: Dictionary, a: Dictionary) -> void:
+	minigame.stamp(form, a)
+	_open_ui_common()
+
+
+## Panels ask for other screens: "paper", "map", "Build", "Business:<id>", "talk:<biz>:<cand>", "crate".
+func _ui_request(what: String) -> void:
+	if what == "paper":
+		_open_paper()
+	elif what == "map":
+		advisor.visible = false
+		_open_map()
+	elif what == "crate":
+		hud.toast("Depot  >  Grocery", 4.0, "crate")
+		_on_panel_closed()
+	elif what.begins_with("talk:"):
+		var bits := what.split(":")
+		for c in state.get("council", {}).get("candidates", []):
+			if c["id"] == int(bits[2]):
+				minigame.talk(c, bits[1], state["biz"][bits[1]]["name"])
+				_open_ui_common()
+	elif what == "Build" or what.begins_with("Business"):
+		_open_panel("Status")
+		panel.show_tab("Build" if what == "Build" else "Business", what.substr(9) if what.begins_with("Business:") else "")
+
+
+func _open_for_shot(what: String) -> void:
+	var bits := what.split(":")
+	match bits[0]:
+		"paper":
+			if sim:
+				sim.council._publish_paper()
+				state = sim.public_state()
+				_apply_state(state)
+			_open_paper()
+		"advisor":
+			_open_advisor(bits[1] if bits.size() > 1 else "econ")
+		"stamp":
+			_stamp({"icon": "bread", "title": "Bakery", "lines": [["hammer", "L3"], ["coin", "$3,000"]], "cost": 3000.0}, {})
+		"ribbon":
+			_open_ui_common()
+			minigame.ribbon("L3", "bread")
+		"talk":
+			var cs: Array = state["council"]["candidates"]
+			minigame.talk(cs[0], "store", "Corner Grocery")
+			_open_ui_common()
 
 
 func _on_panel_closed() -> void:
@@ -507,6 +651,9 @@ func _apply_state(s: Dictionary) -> void:
 	panel.update_state(s)
 	planning.update_state(s)
 	map.update_state(s)
+	advisor.update_state(s)
+	paper.update_state(s)
+	hud.set_paper(paper.has_unread())
 
 
 func send_action(a: Dictionary) -> void:
@@ -523,7 +670,7 @@ func _on_peer_connected(id: int) -> void:
 	if sim:
 		_rx_state.rpc_id(id, sim.public_state())
 	if hud:
-		hud.toast("A mayor joined the village.", 4.0)
+		hud.toast("+1", 4.0, "person")
 
 
 func _on_peer_disconnected(id: int) -> void:
@@ -532,7 +679,7 @@ func _on_peer_disconnected(id: int) -> void:
 	if world:
 		world.remove_remote(id)
 	if hud:
-		hud.toast("%s left the village." % names.get(id, "A mayor"), 4.0)
+		hud.toast("%s  -1" % names.get(id, ""), 4.0, "person")
 	names.erase(id)
 
 
@@ -592,6 +739,17 @@ func _print_autotest() -> void:
 		print("AUTOTEST region hub=", reg["hub"], " standing=", reg["standing"].size(), " ships=", reg["ships"].size())
 		for sh in reg["ships"]:
 			print("AUTOTEST ship #%d %s %s %s %s mode=%s status=%s dist=%.1f/%.1f eta=%.2fh value=%.1f fee=%.1f" % [sh["id"], sh["dir"], sh["node"], sh["cargo"], sh["owner_name"], sh["mode"], sh["status"], sh["dist"], sh["total"], sh["eta"], sh["value"], sh["fee"]])
+		var co: Dictionary = state["council"]
+		print("AUTOTEST council stage=", co["stage"], " goals=", co["goals"].map(func(g): return "%s:%s" % [g["id"], g["done"]]), " decision=", co["decision"].get("text", ""), " cands=", co["candidates"].size())
+		for k in co["advisors"]:
+			print("AUTOTEST advisor ", k, " ", co["advisors"][k]["issues"].map(func(i): return i["text"]))
+		if not co["paper"].is_empty():
+			print("AUTOTEST paper lead=", co["paper"]["lead"]["text"], " stories=", co["paper"]["stories"].map(func(x): return x["text"]), " numbers=", co["paper"]["numbers"].map(func(x): return x["v"]))
+		print("AUTOTEST chatter=", co["chatter"].values())
+		for b in state["biz"].values():
+			if b.has("strategy") or b.has("manager"):
+				print("AUTOTEST biz %s strategy=%s manager=%s jobs=%d wage=%d targets=%s" % [b["id"], b.get("strategy", ""), b.get("manager", {}), b["jobs"], int(b["wage"]), b["targets"]])
+		print("AUTOTEST taxes=", state["taxes"], " lots=", state["lots"].filter(func(l): return l["kind"] != "").map(func(l): return "%s:%s ribbon=%s" % [l["id"], l["kind"], l.get("ribbon", false)]))
 		for e in state["events"].slice(-14):
 			print("AUTOTEST event ", e["t"], " ", e["text"])
 
@@ -642,6 +800,40 @@ func _run_test_script() -> void:
 				3:
 					var pl: Dictionary = state["biz"]["U1"]["plant"]
 					print("CLIENT sees U1 hopper=", pl["hopper"], " parts=", pl["parts"], " farmland=", pl["districts"]["farmland"], " south zone=", state["parcels"]["south"]["zone"], " carry=", my_carry())
+					_test_script = ""
+					return
+			_script_step += 1
+		"council":
+			match _script_step:
+				0:
+					sim.treasury = 30000.0
+					var c0: Dictionary = sim.council.candidates[0]
+					send_action({"type": "strategy", "biz": "store", "s": "cheap"})
+					send_action({"type": "mode", "biz": "farm", "mode": "mayor"})
+					send_action({"type": "hire", "biz": "farm", "cand": c0["id"], "offer": c0["ask"] * 0.5})
+					send_action({"type": "hire", "biz": "farm", "cand": c0["id"], "offer": c0["ask"]})
+					send_action({"type": "tax_set", "key": "income", "value": 0.125})
+					send_action({"type": "build", "lot": "L3", "kind": "bakery"})
+					send_action({"type": "build", "lot": "L1", "kind": "house"})
+					send_action({"type": "crate_take"})
+					send_action({"type": "help", "biz": "farm"})
+					_script_wait = 1.0
+				1:
+					print("SCRIPT carry=", my_carry())
+					send_action({"type": "crate_put"})
+					sim.council._ask("harvest_bad", "Bad harvest", [{"label": "Import", "icon": "truck", "cost": 0}, {"label": "Subsidize", "icon": "coin", "cost": 400}])
+					sim.dirty = true
+					_script_wait = 1.0
+				2:
+					send_action({"type": "decide", "id": state["council"]["decision"]["id"], "opt": 1})
+					_script_wait = 20.0
+				3:
+					var rl: Array = sim.lots.filter(func(l): return l.get("ribbon", false))
+					print("SCRIPT ribbons=", rl.map(func(l): return l["id"]))
+					for l in rl:
+						send_action({"type": "ribbon", "lot": l["id"]})
+					sim.council._publish_paper()
+					sim.dirty = true
 					_test_script = ""
 					return
 			_script_step += 1

@@ -191,12 +191,13 @@ func _distribute(u: String, cons: Array) -> void:
 		var hrs: int = ut["short_hours"]
 		var pct := int(hooked_short / hooked_need * 100.0)
 		if hrs == 1:
-			sim.add_event("%s shortage: %d%% of what hooked-up homes and businesses need isn't supplied." % [Infra.UTIL_NAME[u], pct])
+			sim.add_event("%s -%d%%" % [Infra.UTIL_NAME[u], pct], "util:" + u)
+			sim.council.note("%s shortage" % Infra.UTIL_NAME[u], "util:" + u, 5, "short:" + u)
 		elif hrs == 8 and u in Infra.ESSENTIAL:
-			sim.add_event("%s has been short for 8 hours. People are getting angry and will start moving out." % Infra.UTIL_NAME[u])
+			sim.add_event("%s out 8h!" % Infra.UTIL_NAME[u], "warn")
 	else:
 		if ut["short_hours"] >= 2:
-			sim.add_event("%s supply is back to normal." % Infra.UTIL_NAME[u])
+			sim.add_event("%s OK" % Infra.UTIL_NAME[u], "util:" + u)
 		ut["short_hours"] = 0
 	ut["exported"] = exported
 
@@ -268,10 +269,11 @@ func _market_tick() -> void:
 		if ut["import_out"] > 0:
 			ut["import_out"] -= 1
 			if ut["import_out"] == 0 and ut["import_on"]:
-				sim.add_event("Imported %s is flowing again." % Infra.UTIL_NAME[u].to_lower())
+				sim.add_event("%s import back" % Infra.UTIL_NAME[u], "util:" + u)
 		elif ut["import_on"] and sim.rng.randf() < 0.006:
 			ut["import_out"] = sim.rng.randi_range(3, 7)
-			sim.add_event("Outage in the region: imported %s is cut for about %d hours! Local plants keep running." % [Infra.UTIL_NAME[u].to_lower(), ut["import_out"]])
+			sim.add_event("%s import cut ~%dh" % [Infra.UTIL_NAME[u], ut["import_out"]], "warn")
+			sim.council.note("Regional %s outage" % Infra.UTIL_NAME[u].to_lower(), "util:" + u, 5, "out:" + u)
 
 
 func _operator_prices() -> void:
@@ -346,7 +348,7 @@ func _plants_after_hour() -> void:
 			pl["broken_hours"] += 1
 			if b["present"] > 0 and pl["spares"] > 0 and pl["broken_hours"] >= 4:
 				_replace_worst(b)
-				sim.add_event("Staff at the %s fitted a spare part. It is running again." % b["name"])
+				sim.add_event("%s running" % b["name"], "wrench")
 		elif pl["given"] + pl["exported"] > 0.0:
 			var thr: float = pl["throttle"]
 			var f: float = (0.4 + 1.2 * thr * thr) * MAINT_FACTOR[pl["maint"]]
@@ -355,15 +357,16 @@ func _plants_after_hour() -> void:
 				part["cond"] = maxf(0.0, part["cond"] - PART_WEAR[i % PART_WEAR.size()] * f * sim.rng.randf_range(0.8, 1.2))
 				if part["cond"] < 0.25 and not pl["warned"][i]:
 					pl["warned"][i] = true
-					sim.add_event("The %s's %s is badly worn (%d%%). Replace it before it breaks." % [b["name"], part["name"].to_lower(), int(part["cond"] * 100)])
+					sim.add_event("%s: %s %d%%" % [b["name"], part["name"], int(part["cond"] * 100)], "wrench")
 				if part["cond"] <= 0.0 and not pl["broken"]:
 					pl["broken"] = true
 					pl["broken_hours"] = 0
-					sim.add_event("The %s broke down: its %s failed! Bring a spare part from the shelf inside." % [b["name"], part["name"].to_lower()])
+					sim.add_event("%s broken!" % b["name"], "warn")
+					sim.council.note("%s breaks down" % b["name"], "wrench", 6, "broke:" + b["id"])
 		if info["feed_rate"] > 0.0:
 			var low: bool = pl["hopper"] + pl["pile"] < 10.0
 			if low and not pl.get("feed_warned", false):
-				sim.add_event("The %s is almost out of %s. Order more in its manager's office." % [b["name"], info["feed"]])
+				sim.add_event("%s: low %s" % [b["name"], info["feed"]], "warn")
 			pl["feed_warned"] = low
 		# staff top up the hopper when it runs low
 		if info["feed_rate"] > 0.0 and b["present"] > 0 and pl["hopper"] < Infra.HOPPER_SIZE * 0.25 and pl["pile"] > 0.0:
@@ -429,9 +432,9 @@ func _order_feed(b: Dictionary, who: String) -> void:
 	var what := sim.region.auto_import(b["id"], {g: Infra.FEED_ORDER}, "feed")
 	if who != "":
 		if what == "":
-			sim.add_event("The %s can't afford %d %s. Invest in it first." % [b["name"], int(Infra.FEED_ORDER), info["feed"]])
+			sim.add_event("%s: no cash" % b["name"], "coin")
 		else:
-			sim.add_event("%s ordered %s for the %s. Follow the truck on the map (M)." % [who, what, b["name"]])
+			sim.add_event("%s: %s" % [b["name"], what], "truck")
 
 
 func feed_arrived(lot: String, q: float) -> void:
@@ -487,7 +490,7 @@ func _outage_moves() -> void:
 		for u in ESSENTIAL_LEAVE_HOURS:
 			if v["out"][u] >= ESSENTIAL_LEAVE_HOURS[u]:
 				left += 1
-				sim.send_away(v, "%s moved out: no %s at home for %d hours." % [v["name"], Infra.UTIL_NAME[u].to_lower(), v["out"][u]])
+				sim.send_away(v, "%s left: no %s" % [v["name"], Infra.UTIL_NAME[u].to_lower()])
 				break
 
 
@@ -547,16 +550,16 @@ func _start_work(kind: String, key: String, mode: String, who: String, label: St
 	var cost: float = Infra.HOOKUP_CREW_COST if kind == "hookup" else Infra.ROAD_CREW_COST
 	if mode == "crew":
 		if sim.treasury < cost:
-			sim.add_event("Not enough money to hire a crew ($%d needed)." % int(cost))
+			sim.add_event("Need %s" % UITheme.money(cost), "coin")
 			return
 		sim.treasury -= cost
 		sim.budget_today["building"] += cost
 	_work_seq += 1
 	works.append({"id": "w%d" % _work_seq, "kind": kind, "key": key, "mode": mode, "progress": 0.0, "label": label, "pos": pos})
 	if mode == "crew":
-		sim.add_event("%s hired a crew for %s ($%d)." % [who, label, int(cost)])
+		sim.add_event("Crew: " + label, "hammer")
 	else:
-		sim.add_event("%s marked out %s to build by hand. Walk to the work site and hold E." % [who, label])
+		sim.add_event("By hand: " + label, "hand")
 
 
 func _works_tick(h: int) -> void:
@@ -576,11 +579,13 @@ func _finish_works() -> void:
 		if w["kind"] == "road":
 			roads[w["key"]]["built"] = true
 			sim.graph = Layout.build_graph(built_roads())
-			sim.add_event("%s is finished! New plots along it can be built on." % Layout.PLANNED_ROADS[w["key"]]["name"])
+			sim.add_event("%s done" % Layout.PLANNED_ROADS[w["key"]]["name"], "check")
+			sim.council.note("%s opens" % Layout.PLANNED_ROADS[w["key"]]["name"], "road", 5)
 		else:
 			var bits: PackedStringArray = w["key"].split("|")
 			parcels[bits[0]]["hook"][bits[1]] = true
-			sim.add_event("%s is now hooked up to the %s network." % [parcels[bits[0]]["name"], Infra.UTIL_NAME[bits[1]].to_lower()])
+			sim.add_event("%s: %s" % [parcels[bits[0]]["name"], Infra.UTIL_NAME[bits[1]]], "util:" + bits[1])
+			sim.council.note("%s gets %s" % [parcels[bits[0]]["name"], Infra.UTIL_NAME[bits[1]].to_lower()], "util:" + bits[1], 4)
 
 
 func _developers() -> void:
@@ -626,7 +631,8 @@ func _developers() -> void:
 		l["start"] = sim.minutes
 		l["progress"] = 0.0
 		l["dev"] = true
-		sim.add_event("An NPC developer started building a %s on lot %s (%s)." % [Infra.kind_name(pick).to_lower(), l["id"], pc["name"]])
+		sim.add_event("Developer: %s  %s" % [Infra.kind_name(pick), l["id"]], "hammer")
+		sim.council.note("Developer builds a %s" % Infra.kind_name(pick).to_lower(), "hammer", 3)
 		return   # one new project a day
 
 
@@ -644,15 +650,15 @@ func apply_action(a: Dictionary, who: String, pid: int) -> bool:
 			var z: String = a.get("zone", "")
 			if not pc.is_empty() and (z == "" or z in Infra.ZONES):
 				pc["zone"] = z
-				sim.add_event("%s zoned %s as %s." % [who, pc["name"], z if z != "" else "unzoned"])
+				sim.add_event("%s: %s" % [pc["name"], z.capitalize() if z != "" else "-"], "zone")
 		"zone_mixed":
 			if not pc.is_empty():
 				pc["mixed"] = bool(a.get("on", true))
-				sim.add_event("%s made %s %s." % [who, pc["name"], "mixed-use (NPCs may open fitting businesses)" if pc["mixed"] else "strict (only the zoned use)"])
+				sim.add_event("%s: %s" % [pc["name"], "mixed" if pc["mixed"] else "strict"], "zone")
 		"release":
 			if not pc.is_empty():
 				pc["released"] = bool(a.get("on", true))
-				sim.add_event("%s %s %s." % [who, "released the empty plots in" if pc["released"] else "took back the plots in", pc["name"] + (" to NPC developers" if pc["released"] else "")])
+				sim.add_event("%s: %s" % [pc["name"], "developers" if pc["released"] else "kept"], "zone")
 		"hookup":
 			var u: String = a.get("util", "")
 			if not pc.is_empty() and u in Infra.UTILS and not pc["hook"][u]:
@@ -673,7 +679,7 @@ func apply_action(a: Dictionary, who: String, pid: int) -> bool:
 						sim.treasury -= cost
 						sim.budget_today["building"] += cost
 						w["mode"] = "crew"
-						sim.add_event("%s hired a crew to finish %s ($%d)." % [who, w["label"], int(cost)])
+						sim.add_event("Crew: " + w["label"], "hammer")
 		"work":
 			for w in works:
 				if w["id"] == a.get("work", ""):
@@ -688,11 +694,11 @@ func apply_action(a: Dictionary, who: String, pid: int) -> bool:
 		"util_price_auto":
 			if utils.has(a.get("util", "")):
 				utils[a["util"]]["mayor_price"] = false
-				sim.add_event("%s let the operators set the %s price again." % [who, Infra.UTIL_NAME[a["util"]].to_lower()])
+				sim.add_event("%s price: auto" % Infra.UTIL_NAME[a["util"]], "util:" + a["util"])
 		"util_import":
 			if utils.has(a.get("util", "")):
 				utils[a["util"]]["import_on"] = bool(a.get("on", true))
-				sim.add_event("%s %s importing %s." % [who, "started" if utils[a["util"]]["import_on"] else "stopped", Infra.UTIL_NAME[a["util"]].to_lower()])
+				sim.add_event("%s import %s" % [Infra.UTIL_NAME[a["util"]], "on" if utils[a["util"]]["import_on"] else "off"], "util:" + a["util"])
 		"plant_throttle":
 			if not pl.is_empty():
 				pl["throttle"] = clampf(snappedf(pl["throttle"] + float(a.get("delta", 0.0)), 0.01), 0.0, 1.0)
@@ -701,7 +707,7 @@ func apply_action(a: Dictionary, who: String, pid: int) -> bool:
 			if not pl.is_empty() and pl["districts"].has(d):
 				pl["districts"][d] = not pl["districts"][d]
 				if pl["districts"][d] and not parcels[d]["hook"][pl["util"]]:
-					sim.add_event("%s connected %s at the %s, but that area has no %s hookup yet." % [who, parcels[d]["name"], b["name"], Infra.UTIL_NAME[pl["util"]].to_lower()])
+					sim.add_event("%s: no %s hookup" % [parcels[d]["name"], Infra.UTIL_NAME[pl["util"]].to_lower()], "warn")
 		"plant_take":
 			if not pl.is_empty() and not carry.has(me):
 				var item: String = a.get("item", "")
@@ -728,7 +734,8 @@ func apply_action(a: Dictionary, who: String, pid: int) -> bool:
 						_fit_part(b, i)
 						carry.erase(me)
 						if was_broken and not pl["broken"]:
-							sim.add_event("%s repaired the %s by hand. It is running again!" % [who, b["name"]])
+							sim.add_event("%s fixed!" % b["name"], "wrench")
+							sim.council.note("%s repairs the %s by hand" % [who, b["name"]], "wrench", 5)
 		"drop":
 			if carry.has(me):
 				_put_back(me)
@@ -742,7 +749,7 @@ func apply_action(a: Dictionary, who: String, pid: int) -> bool:
 					b["costs_today"] += Infra.SPARE_PRICE
 					pl["spares"] += 1
 				else:
-					sim.add_event("The %s can't afford a spare part ($%d)." % [b["name"], int(Infra.SPARE_PRICE)])
+					sim.add_event("%s: no cash" % b["name"], "coin")
 		"plant_maint":
 			if not pl.is_empty() and b["mode"] != "npc":
 				pl["maint"] = clampi(int(a.get("level", 1)), 0, 2)
@@ -752,9 +759,9 @@ func apply_action(a: Dictionary, who: String, pid: int) -> bool:
 					b["cash"] -= Infra.UPGRADE_PRICE
 					b["costs_today"] += Infra.UPGRADE_PRICE
 					pl["upgrades"] += 1
-					sim.add_event("%s upgraded the %s: +25%% capacity." % [who, b["name"]])
+					sim.add_event("%s +25%%" % b["name"], "bolt")
 				else:
-					sim.add_event("The %s needs $%d in cash for an upgrade." % [b["name"], int(Infra.UPGRADE_PRICE)])
+					sim.add_event("%s: need %s" % [b["name"], UITheme.money(Infra.UPGRADE_PRICE)], "coin")
 		"plant_export":
 			if not pl.is_empty() and b["mode"] != "npc":
 				pl["export"] = bool(a.get("on", true))
@@ -767,6 +774,9 @@ func apply_action(a: Dictionary, who: String, pid: int) -> bool:
 func _put_back(me: String) -> void:
 	var c: Dictionary = carry[me]
 	carry.erase(me)
+	if c["item"] == "crate":
+		sim.biz["warehouse"]["stock"][c["good"]] = sim.biz["warehouse"]["stock"].get(c["good"], 0.0) + c["q"]
+		return
 	if sim.biz.has(c["lot"]) and sim.biz[c["lot"]].has("plant"):
 		var pl: Dictionary = sim.biz[c["lot"]]["plant"]
 		if c["item"] == "spare":

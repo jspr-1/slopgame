@@ -122,7 +122,7 @@ func _drift() -> void:
 		var ev: Dictionary = n["event"]
 		if not ev.is_empty() and sim.minutes >= ev["until"]:
 			n[ev["side"] + "_target"][ev["good"]] = 1.0
-			sim.add_event("Regional news: %s is back to normal at %s." % [Region.good_name(ev["good"]).to_lower(), Region.NODES[id]["name"]])
+			sim.add_event("%s: %s normal" % [Region.NODES[id]["name"], Region.good_name(ev["good"]).to_lower()], "map")
 			n["event"] = {}
 
 
@@ -148,11 +148,12 @@ func _maybe_event() -> void:
 	var gn := Region.good_name(g).to_lower()
 	var text := ""
 	if side == "sell":
-		text = ("Shortage at %s: %s is scarce and expensive for a few days." if up else "Boom at %s: a glut of %s, cheap for a few days.") % [nm, gn]
+		text = ("%s: %s scarce, pricey" if up else "%s: %s glut, cheap") % [nm, gn]
 	else:
-		text = ("%s is short of %s and pays much more for a few days." if up else "%s has too much %s and pays much less for a few days.") % [nm, gn]
+		text = ("%s pays more for %s" if up else "%s pays less for %s") % [nm, gn]
 	n["event"]["text"] = text
-	sim.add_event("Regional news: " + text)
+	sim.add_event(text, "map")
+	sim.council.note(text, "map", 3, "region:" + id)
 
 
 # ---------------------------------------------------------------- per frame and per hour
@@ -187,12 +188,12 @@ func hour_tick(h: int) -> void:
 		if s["mode"] == "hub" and sim.rng.randf() < HUB_BREAKDOWN_CHANCE:
 			s["status"] = "broken"
 			s["stall_until"] = sim.minutes + sim.rng.randf_range(90.0, 180.0)
-			s["delay_text"] = "Broke down on the road. The driver is fixing it."
-			sim.add_event("One of your trucks broke down on the way to %s. It will be late." % Region.NODES[s["node"]]["name"])
+			s["delay_text"] = "Broken down"
+			sim.add_event("Truck broke down", "truck")
 		elif s["mode"] == "firm" and sim.rng.randf() < FIRM_DELAY_CHANCE:
 			s["status"] = "late"
 			s["stall_until"] = sim.minutes + sim.rng.randf_range(45.0, 120.0)
-			s["delay_text"] = ["Held up by roadworks.", "Stuck in traffic.", "Waiting out a storm."][sim.rng.randi() % 3]
+			s["delay_text"] = ["Roadworks", "Traffic", "Storm"][sim.rng.randi() % 3]
 	if h == 8:
 		_run_standing_orders()
 	update_reference_prices()
@@ -275,21 +276,21 @@ func quote(node: String, g: String, q: float, dir: String, pref: String) -> Dict
 ## handler: "deliver" adds them to the business's stock, "feed" to a plant's sack pile.
 func order_import(owner_id: String, cargo: Dictionary, node: String, who: String, handler := "deliver") -> String:
 	if not nodes.has(node) or not sim.biz.has(owner_id):
-		return "Unknown place."
+		return "?"
 	var b: Dictionary = sim.biz[owner_id]
 	var q := 0.0
 	var goods_cost := 0.0
 	for g in cargo:
 		if not Region.NODES[node]["sells"].has(g):
-			return "%s doesn't sell %s." % [Region.NODES[node]["name"], Region.good_name(g).to_lower()]
+			return "No %s" % Region.good_name(g).to_lower()
 		if nodes[node]["avail"][g] < cargo[g]:
-			return "%s has only %d %s left today." % [Region.NODES[node]["name"], int(nodes[node]["avail"][g]), Region.good_name(g).to_lower()]
+			return "Only %d left" % int(nodes[node]["avail"][g])
 		q += cargo[g]
 		goods_cost += sell_price(node, g) * cargo[g]
 	var plan := _plan(node, q, transport.get(cargo.keys()[0], "auto"))
 	var total: float = goods_cost + plan["fee"]
 	if b["cash"] < total:
-		return "%s can't afford it (%s needed, has %s)." % [b["name"], UITheme.money(total), UITheme.money(b["cash"])]
+		return "%s: need %s" % [b["name"], UITheme.money(total)]
 	b["cash"] -= total
 	b["costs_today"] += total
 	for g in cargo:
@@ -312,18 +313,18 @@ func order_import(owner_id: String, cargo: Dictionary, node: String, who: String
 ## Sells goods from a business's stock at a regional node. Paid on delivery.
 func order_export(owner_id: String, cargo: Dictionary, node: String, who: String) -> String:
 	if not nodes.has(node) or not sim.biz.has(owner_id):
-		return "Unknown place."
+		return "?"
 	var b: Dictionary = sim.biz[owner_id]
 	var q := 0.0
 	for g in cargo:
 		if not Region.NODES[node]["buys"].has(g):
-			return "%s doesn't buy %s." % [Region.NODES[node]["name"], Region.good_name(g).to_lower()]
+			return "No buyer"
 		if b["stock"].get(g, 0.0) < cargo[g]:
-			return "%s has only %d %s." % [b["name"], int(b["stock"].get(g, 0.0)), Region.good_name(g).to_lower()]
+			return "Only %d in stock" % int(b["stock"].get(g, 0.0))
 		q += cargo[g]
 	var plan := _plan(node, q, transport.get(cargo.keys()[0], "auto"))
 	if b["cash"] < plan["fee"]:
-		return "%s can't pay the transport (%s)." % [b["name"], UITheme.money(plan["fee"])]
+		return "%s: need %s" % [b["name"], UITheme.money(plan["fee"])]
 	b["cash"] -= plan["fee"]
 	b["costs_today"] += plan["fee"]
 	var value := 0.0
@@ -425,7 +426,7 @@ func _run_standing_orders() -> void:
 				continue
 			err = order_export("warehouse", {o["good"]: minf(o["qty"], have)}, o["node"], o["by"])
 		if err != "":
-			sim.add_event("Standing order skipped: " + err)
+			sim.add_event("Daily order skipped", "warn")
 
 
 # ---------------------------------------------------------------- automatic trade by NPC managers
@@ -473,19 +474,21 @@ func apply_action(a: Dictionary, who: String) -> bool:
 			if not g in Region.DEPOT_GOODS or not nodes.has(node):
 				return true
 			if wh["mode"] == "npc":
-				sim.add_event("The depot is privately owned: make it town-run or a co-op to trade from the map.")
+				sim.add_event("Depot is private", "warn")
 				return true
 			var err := ""
 			if dir == "in":
 				err = order_import("warehouse", {g: q}, node, who)
 				if err == "":
-					sim.add_event("%s ordered %d %s from %s for the depot." % [who, int(q), Region.good_name(g).to_lower(), Region.NODES[node]["name"]])
+					sim.add_event("+%d %s  %s" % [int(q), Region.good_name(g).to_lower(), Region.NODES[node]["name"]], "truck")
+					sim.council.note("%s buys %d %s from %s" % [who, int(q), Region.good_name(g).to_lower(), Region.NODES[node]["name"]], "truck", 3, "buy:" + g)
 			else:
 				err = order_export("warehouse", {g: q}, node, who)
 				if err == "":
-					sim.add_event("%s sent %d %s from the depot to %s." % [who, int(q), Region.good_name(g).to_lower(), Region.NODES[node]["name"]])
+					sim.add_event("-%d %s  %s" % [int(q), Region.good_name(g).to_lower(), Region.NODES[node]["name"]], "truck")
+					sim.council.note("%s sells %d %s to %s" % [who, int(q), Region.good_name(g).to_lower(), Region.NODES[node]["name"]], "truck", 3, "sell:" + g)
 			if err != "":
-				sim.add_event("Order not placed: " + err)
+				sim.add_event(err, "warn")
 		"standing":
 			var node2: String = a.get("node", "")
 			var g2: String = a.get("good", "")
@@ -495,16 +498,17 @@ func apply_action(a: Dictionary, who: String) -> bool:
 			if not existing.is_empty():
 				for o in existing:
 					standing.erase(o)
-				sim.add_event("%s cancelled the daily %s order with %s." % [who, Region.good_name(g2).to_lower(), Region.NODES[node2]["name"]])
+				sim.add_event("Daily %s stopped" % Region.good_name(g2).to_lower(), "truck")
 			else:
 				_seq += 1
 				standing.append({"id": _seq, "node": node2, "good": g2, "qty": clampf(float(a.get("qty", 20)), 1.0, 200.0), "dir": a.get("dir", "in"), "by": who})
-				sim.add_event("%s set up a daily order: %s %d %s %s %s every morning at 8:00." % [who, "buy" if a.get("dir", "in") == "in" else "sell", int(a.get("qty", 20)), Region.good_name(g2).to_lower(), "from" if a.get("dir", "in") == "in" else "to", Region.NODES[node2]["name"]])
+				sim.add_event("Daily %s%d %s  %s" % ["+" if a.get("dir", "in") == "in" else "-", int(a.get("qty", 20)), Region.good_name(g2).to_lower(), Region.NODES[node2]["name"]], "truck")
+				sim.council.note("Supply deal: daily %s with %s" % [Region.good_name(g2).to_lower(), Region.NODES[node2]["name"]], "stamp", 4)
 		"standing_cancel":
 			for o in standing.duplicate():
 				if o["id"] == int(a.get("id", -1)):
 					standing.erase(o)
-					sim.add_event("%s cancelled a daily order." % who)
+					sim.add_event("Daily order stopped", "truck")
 		"transport":
 			var g3: String = a.get("good", "")
 			if transport.has(g3) and a.get("mode", "") in ["auto", "firm"]:
@@ -514,12 +518,12 @@ func apply_action(a: Dictionary, who: String) -> bool:
 			if hub.is_empty() or hub["mode"] == "npc":
 				return true
 			if hub["cash"] < Region.HUB_TRUCK_PRICE:
-				sim.add_event("The Transport Hub can't afford a truck (%s). Invest in it first." % UITheme.money(Region.HUB_TRUCK_PRICE))
+				sim.add_event("Hub: need %s" % UITheme.money(Region.HUB_TRUCK_PRICE), "coin")
 				return true
 			hub["cash"] -= Region.HUB_TRUCK_PRICE
 			hub["costs_today"] += Region.HUB_TRUCK_PRICE
 			hub["trucks"] += 1
-			sim.add_event("%s bought a truck for the Transport Hub (%d trucks now). Hire a driver for it too." % [who, hub["trucks"]])
+			sim.add_event("Hub: %d trucks" % hub["trucks"], "truck")
 		"hub_rate":
 			var hub2 := hub_biz()
 			if not hub2.is_empty() and hub2["mode"] == "mayor":
