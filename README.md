@@ -209,6 +209,7 @@ godot --path . -- --join=192.168.1.23 --name=Friend
 godot --path . -- --host --script=showcase      # start with four plants already built, for a quick look
 godot --path . -- --host --speed=10              # start at 10x speed
 godot --path . -- --host --gfx=medium            # graphics: high (desktop GPU), medium (laptops, Macs), low
+godot --path . -- --host --audit-props=5         # debug: after 5 s, list any props standing inside each other
 ```
 Automated checks (no window needed): `godot --headless --path . -- --host --speed=10 --autotest=100 --script=plants` builds plants, hookups and a road, repairs a broken plant by hand and prints the state. `--script=outage` switches off water imports to test people moving out. `--script=council` hires a manager, sets a tax, carries a crate, builds and opens a bakery. `--script=trade` builds a transport hub and places a few regional orders. `--script=build` orders a house and helps the builders. `--script=crowd` fills the town with ~350 people. `--script=politics` campaigns, takes a deal, sets off a strike and a protest, and runs an election. `--script=season` starts the campaign season right away. `--script=entrances` sends trucks to the grocery, farm and depot and walks a few people out of their houses to the shop (pair it with `--hour=10 --pose=...` to watch). Add `--map=1` to open the map zoomed out (or `--map=town`, `--map=1:hollin` with Hollin selected).
 
@@ -258,6 +259,7 @@ scripts/world/build.gd   helpers for simple shapes (now with rounded edges)
 scripts/world/kit.gd     procedural model kit: bevelled boxes, lathed shapes, tubes, windows, merged per material
 scripts/world/models.gd  every building, prop, vehicle, tree and villager, generated with the kit
 scripts/world/gfx.gd     graphics quality presets (auto, or --gfx=low|medium|high)
+scripts/world/props.gd   footprints of everything on the ground; props step aside instead of clipping
 shaders/grass.gdshader   texture-free grass with gentle colour variation
 scripts/world/infra_view.gd  zone signs, utility poles and boxes, planned roads, work sites, planning table model
 scripts/world/plant_view.gd  utility plant buildings, their machines and the hands-on controls

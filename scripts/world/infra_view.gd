@@ -53,6 +53,7 @@ func _make_sign(p: Dictionary) -> void:
 	Build.box(n, Vector3(0.12, 2.6, 0.12), Vector3(-0.9, 1.3, -0.1), Color("6b6f7a"), false)
 	Build.box(n, Vector3(0.12, 2.6, 0.12), Vector3(0.9, 1.3, -0.1), Color("6b6f7a"), false)
 	var board := Build.box(n, Vector3(2.4, 1.3, 0.08), Vector3(0, 2.0, 0), Color.WHITE)
+	Props.add("zone sign", n.position + Basis(Vector3.UP, n.rotation.y) * Vector3(0, 0, -0.04), Vector3(2.4, 2.7, 0.35), n.rotation.y)
 	board.material_override = Build.mat(Color.WHITE).duplicate()
 	var lbl := Build.label(n, "", Vector3(0, 2.13, 0.045), 26, Color("26324d"), Color(0, 0, 0, 0), Vector3.ZERO, Vector2(2.0, 0.85))
 	Build.label(n, p["name"].to_upper(), Vector3(0, 2.0, -0.045), 30, Color("26324d"), Color(0, 0, 0, 0), Vector3(0, PI, 0), Vector2(1.5, 1.1))
@@ -99,19 +100,23 @@ func _set_decor(pid: String, u: String, on: bool) -> void:
 	for i in pts.size():
 		var p: Vector2 = pts[i]
 		var side := _side_dir(p)
+		var along := Vector3(side.z, 0, -side.x)   # slide this way to step around other props
 		var at := Layout.to3(p)
 		match u:
 			"power":
 				var nb: Vector2 = pts[i + 1] if i + 1 < pts.size() and pts[i + 1].distance_to(p) < 20.0 else (pts[i - 1] if i > 0 else p + Vector2(0, 1))
 				var yaw := atan2(nb.x - p.x, nb.y - p.y)
 				_pole(n, at, yaw)
+				Props.add("utility pole", at, Vector3(0.4, 5.7, 0.4), 0.0, n)
 				if i > 0:
 					var prev: Vector2 = pts[i - 1]
 					if prev.distance_to(p) < 20.0:
 						_wire(n, Layout.to3(prev, 5.3), Layout.to3(p, 5.3))
 			"water":
 				if i % 2 == 0:
-					_hydrant(n, at + side * 1.3)
+					var hp := Props.find_free(at + side * 1.3, Vector3(0.6, 1.0, 0.6), along)
+					_hydrant(n, hp)
+					Props.add("hydrant", hp, Vector3(0.6, 1.0, 0.6), 0.0, n)
 				else:
 					var k4 := Kit.new()
 					var mp := at + side * 1.2
@@ -122,7 +127,8 @@ func _set_decor(pid: String, u: String, on: bool) -> void:
 			"gas":
 				if i % 2 == 1:
 					var g := Node3D.new()
-					g.position = at - side * 1.2
+					g.position = Props.find_free(at - side * 1.2, Vector3(0.55, 1.0, 0.35), along)
+					Props.add("gas meter", g.position, Vector3(0.55, 1.0, 0.35), 0.0, n)
 					n.add_child(g)
 					var k := Kit.new()
 					k.box(Vector3(0.12, 0.3, 0.12), Vector3(0, 0.15, 0), Color("8a8f9c"), Kit.METAL, 0.02)
@@ -135,7 +141,8 @@ func _set_decor(pid: String, u: String, on: bool) -> void:
 			"internet":
 				if i % 3 == 1:
 					var c := Node3D.new()
-					c.position = at + side * 1.4
+					c.position = Props.find_free(at + side * 1.4, Vector3(0.8, 1.25, 0.55), along)
+					Props.add("street cabinet", c.position, Vector3(0.8, 1.25, 0.55), 0.0, n)
 					n.add_child(c)
 					var k2 := Kit.new()
 					k2.box(Vector3(0.78, 0.12, 0.52), Vector3(0, 0.06, 0), Color("bdbcb8"), Kit.MATTE, 0.03)
@@ -149,11 +156,15 @@ func _set_decor(pid: String, u: String, on: bool) -> void:
 					Build.put(c, Build.sphere_mesh(0.035), Vector3(0.2, 1.0, 0.235), Build.mat(Color("8cf0a0"), 0.3, 3.0), Vector3.ZERO, false)
 			"phone":
 				if i == 0:
-					_phone_booth(n, at - side * 1.6)
+					var bp := Props.find_free(at - side * 1.6, Vector3(1.15, 2.7, 1.15), along)
+					_phone_booth(n, bp)
+					Props.add("phone booth", bp, Vector3(1.15, 2.7, 1.15), 0.0, n)
 				elif i % 3 == 2:
 					var k3 := Kit.new()
-					k3.box(Vector3(0.5, 0.9, 0.35), at - side * 1.4 + Vector3(0, 0.45, 0), Color("8a8f9c"), Kit.SATIN, 0.04)
-					k3.box(Vector3(0.56, 0.05, 0.4), at - side * 1.4 + Vector3(0, 0.92, 0), Color("7a7f8a"), Kit.SATIN, 0.02)
+					var xp := Props.find_free(at - side * 1.4, Vector3(0.56, 0.95, 0.4), along)
+					Props.add("phone box", xp, Vector3(0.56, 0.95, 0.4), 0.0, n)
+					k3.box(Vector3(0.5, 0.9, 0.35), xp + Vector3(0, 0.45, 0), Color("8a8f9c"), Kit.SATIN, 0.04)
+					k3.box(Vector3(0.56, 0.05, 0.4), xp + Vector3(0, 0.92, 0), Color("7a7f8a"), Kit.SATIN, 0.02)
 					k3.commit(n, "PhoneBox")
 
 

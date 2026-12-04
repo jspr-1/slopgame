@@ -30,6 +30,7 @@ func _make_yard(tier: int, teams: Array) -> void:
 	var k := Kit.new()
 	Models.builder_yard(k, _yard, d["size"], tier, teams)
 	k.commit(_yard, "Yard")
+	Props.add_at("builders yard", Layout.to3(d["pos"]), d["rot"], Vector3.ZERO, d["size"], _yard)
 	Models.text(_yard, "BUILDERS", Vector3(-d["size"].x / 2 + 2.6, 3.25, d["size"].z / 2 - 0.45), 0.42, Color("2e3450"), false, 0.05)
 	_yard_key = "%d|%s" % [tier, ",".join(teams)]
 
