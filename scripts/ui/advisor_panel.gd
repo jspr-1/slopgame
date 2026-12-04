@@ -70,12 +70,13 @@ func _rebuild() -> void:
 	var nv := VBoxContainer.new()
 	head.add_child(nv)
 	nv.add_child(UITheme.label(adv["name"], 28))
-	nv.add_child(UITheme.chip(adv["icon"], adv["role"], 17, UITheme.MUTED))
+	nv.add_child(Tip.on(UITheme.chip(adv["icon"], adv["role"], 17, UITheme.MUTED), "%s advisor: their top worries" % adv["role"]))
 	var sp := Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(sp)
 	var close := UITheme.ibtn("cross", "", true)
 	close.pressed.connect(close_panel)
+	Tip.on(close, "Close (Q)")
 	head.add_child(close)
 	var issues: Array = state.get("council", {}).get("advisors", {}).get(advisor, {}).get("issues", [])
 	for it in issues:
@@ -85,7 +86,7 @@ func _rebuild() -> void:
 		var h := HBoxContainer.new()
 		h.add_theme_constant_override("separation", 12)
 		card.add_child(h)
-		h.add_child(UITheme.dot([UITheme.GOOD, UITheme.WARN, UITheme.BAD][it["sev"]], 18))
+		h.add_child(Tip.on(UITheme.dot([UITheme.GOOD, UITheme.WARN, UITheme.BAD][it["sev"]], 18), ["Fine", "Worth a look", "Urgent"][it["sev"]]))
 		h.add_child(UITheme.chip(it["icon"], it["text"], 22, UITheme.INK, 34))
 		var s2 := Control.new()
 		s2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -93,6 +94,7 @@ func _rebuild() -> void:
 		for ac in it["acts"]:
 			var b := UITheme.ibtn(ac["icon"], ac["label"], false, true, 16)
 			var a: Dictionary = ac["a"]
+			Tip.on(b, "Opens the right screen" if a.has("ui") else ("Sign it: needs your stamp" if ac.get("stamp", false) else "Do it now"))
 			if a.has("ui"):
 				b.pressed.connect(func(): close_panel(); ui.emit(a["ui"]))
 			elif ac.get("stamp", false):
