@@ -65,7 +65,7 @@ const PLANNED_ROADS := {
 ## zone sign stands, "decor" is the line along which utility poles and boxes appear.
 const PARCELS := [
 	{"id": "centre", "name": "Town Centre", "rect": [-10, -26, 10, 26], "zone": "commercial", "mixed": false,
-		"sign": Vector2(-3.5, 7.4), "decor": [Vector2(-9, -7.5), Vector2(9, -7.5), Vector2(9, 7.5), Vector2(-9, 7.5)]},
+		"sign": Vector2(3.5, 7.4), "decor": [Vector2(-9, -7.5), Vector2(9, -7.5), Vector2(9, 7.5), Vector2(-9, 7.5)]},
 	{"id": "west", "name": "West End", "rect": [-50, -38, -10, 38], "zone": "residential", "mixed": true,
 		"sign": Vector2(-12, -6.8), "decor": [Vector2(-47, -7), Vector2(-35, -7), Vector2(-24, -7), Vector2(-24, -19), Vector2(-24, -33), Vector2(-35, 7), Vector2(-47, 7), Vector2(-24, 7), Vector2(-24, 18), Vector2(-24, 28)]},
 	{"id": "east", "name": "East End", "rect": [10, -38, 58, 38], "zone": "residential", "mixed": true,
@@ -77,7 +77,7 @@ const PARCELS := [
 	{"id": "works", "name": "Works Yard", "rect": [64, -64, 114, 32], "zone": "utility", "mixed": false,
 		"sign": Vector2(66, -6.8), "decor": []},
 	{"id": "farmland", "name": "Farmland", "rect": [-150, -80, -66, 80], "zone": "agricultural", "mixed": false,
-		"sign": Vector2(-72, -6.8), "decor": [Vector2(-78, -6), Vector2(-90, -6), Vector2(-102, -6), Vector2(-114, -6)]},
+		"sign": Vector2(-72, -6.8), "decor": [Vector2(-78, -6), Vector2(-86, -6), Vector2(-102, -6), Vector2(-114, -6)]},
 ]
 
 const PARK := Vector2(-62, 16)

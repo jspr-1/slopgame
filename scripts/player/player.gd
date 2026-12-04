@@ -16,6 +16,7 @@ var yaw := 0.0
 var pitch := 0.0
 var sensitivity := 0.0022
 var controls_enabled := true
+var hover := false                 # screenshot poses above the ground stay put
 var _bob := 0.0
 
 
@@ -49,6 +50,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if hover:
+		return
 	var input := Vector2.ZERO
 	if controls_enabled:
 		input = Input.get_vector("move_left", "move_right", "move_forward", "move_back")

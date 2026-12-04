@@ -212,6 +212,7 @@ func _on_net_ready(is_host: bool) -> void:
 		player.global_position = Vector3(_pose[0], _pose[1], _pose[2])
 		player.yaw = deg_to_rad(_pose[3])
 		player.pitch = deg_to_rad(_pose[4])
+		player.hover = _pose[1] > 3.0
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	get_window().title = "Village Mayors - " + ("hosting" if is_host else "joined") + " as " + Net.player_name
 
@@ -828,6 +829,9 @@ func _print_autotest() -> void:
 	print("AUTOTEST is_host=", multiplayer.is_server(), " has_state=", not state.is_empty())
 	if world:
 		print("AUTOTEST npcs_visible_to_me=", world.npc_views.size(), " trucks=", world.truck_views.size(), " remote_mayors=", world.remote_views.size(), " interactables=", world.interactables.size())
+	if sim:
+		for t in sim.trucks:
+			print("AUTOTEST truck ", t["id"], " kind=", t["kind"], " ", t["stage"], " to=", t.get("dest", ""), " at=", t["at"].get("place", ""), " pos=", (t["pos"] as Vector3).snapped(Vector3.ONE * 0.1))
 	if not state.is_empty():
 		print("AUTOTEST ", state["clock"], " pop=", state["pop"], "/", state["cap"], " treasury=", int(state["treasury"]), " happy=", snappedf(state["happiness"], 0.01), " employed=", state["employed"], "/", state["jobs_total"])
 		var pp: Dictionary = state["people"]
@@ -887,6 +891,23 @@ func _run_test_script() -> void:
 	if sim == null and not _test_script.begins_with("client"):
 		return
 	match _test_script:
+		"entrances":
+			# trucks to the shop, the depot and the farm; people out of their houses
+			if _script_step == 0:
+				sim._spawn_truck("warehouse", "store", 1, {}, "noop", {})
+				sim._spawn_truck("farm", "warehouse", 1, {}, "noop", {})
+				sim._spawn_truck(Layout.EDGE_EAST, "store", 0, {}, "noop", {})
+				var n := 0
+				for v in sim.villagers:
+					if v["body"] and v["loc"] == v["home"] and v["home"] in ["h1", "h2", "h3"] and n < 6:
+						sim._go(v, "store", "shop")
+						n += 1
+				_script_step = 1
+				_script_wait = 1.0
+			else:
+				for t in sim.trucks:
+					print("ENTR truck ", t["id"], " ", t["stage"], " ", t.get("dest", ""), " ", (t["pos"] as Vector3).snapped(Vector3.ONE * 0.1))
+				_script_wait = 4.0
 		"season":
 			sim.politics.next_election = sim.day() + 1
 			sim.politics.hour_tick(10)

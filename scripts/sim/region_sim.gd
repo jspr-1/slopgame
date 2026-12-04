@@ -393,9 +393,9 @@ func _deliver(s: Dictionary) -> void:
 		var amt := 0.0
 		for g in s["cargo"]:
 			amt += s["cargo"][g]
-		sim._spawn_truck(edge, sim.doors[s["owner"]], kind, {"feed": amt}, "feed", {"to": s["owner"]})
+		sim._spawn_truck(edge, s["owner"], kind, {"feed": amt}, "feed", {"to": s["owner"]})
 	else:
-		sim._spawn_truck(edge, sim.doors[s["owner"]], kind, s["cargo"], "deliver", {"to": s["owner"]})
+		sim._spawn_truck(edge, s["owner"], kind, s["cargo"], "deliver", {"to": s["owner"]})
 
 
 func _finish(s: Dictionary) -> void:
@@ -405,14 +405,14 @@ func _finish(s: Dictionary) -> void:
 		var hub := hub_biz()
 		if not hub.is_empty() and sim.doors.has(hub["id"]):
 			var edge := Layout.EDGE_EAST if Region.village_side(s["node"]) == "east" else Layout.EDGE_WEST
-			sim._spawn_truck(edge, sim.doors[hub["id"]], 3, {}, "noop", {})
+			sim._spawn_truck(edge, hub["id"], 3, {}, "noop", {})
 
 
 func _village_truck_out(from_id: String, node: String, kind: int, cargo := {}) -> void:
 	if not sim.doors.has(from_id):
 		return
 	var edge := Layout.EDGE_EAST if Region.village_side(node) == "east" else Layout.EDGE_WEST
-	sim._spawn_truck(sim.doors[from_id], edge, kind, cargo, "noop", {})
+	sim._spawn_truck(from_id, edge, kind, cargo, "noop", {})
 
 
 func _run_standing_orders() -> void:

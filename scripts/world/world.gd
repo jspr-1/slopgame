@@ -41,6 +41,7 @@ var life: LifeView
 var politics_view: PoliticsView
 var build_view: BuildView
 var _builder_tier := 0
+var entrances: EntranceView
 
 
 func _ready() -> void:
@@ -58,6 +59,8 @@ func _ready() -> void:
 	lamp_mat.emission_enabled = true
 	lamp_mat.emission = Color(1.0, 0.86, 0.6)
 	lamp_mat.emission_energy_multiplier = 0.0
+	entrances = EntranceView.new(self)
+	add_child(entrances)
 	_make_environment()
 	_make_ground()
 	_make_roads()
@@ -67,6 +70,10 @@ func _ready() -> void:
 	_make_farm()
 	for i in Layout.HOUSES.size():
 		_make_house(Layout.HOUSES[i], i)
+	for id in ["store", "warehouse", "farm", Builder.ID]:
+		entrances.set_place(id, id)
+	for h in Layout.HOUSES:
+		entrances.set_place(h["id"], "house")
 	_make_park()
 	_make_lamps()
 	_make_trees()
@@ -749,12 +756,6 @@ func _make_hub(def: Dictionary) -> StaticBody3D:
 	k.commit(b, "Hub")
 	var front := s.z / 2 - 0.5
 	Models.text(b, "TRANSPORT HUB", Vector3(0, s.y - 0.6, front + 0.13), 0.5 if large else 0.4, Color("7d5fc4"), false, 0.05, 0.0, s.x * 0.6 - 0.5)
-	# a parked truck by the door
-	var t := _make_truck(3)
-	t.reparent(b, false)
-	t.position = Vector3(s.x / 2 - 1.8, 0, front + 3.2) if large else Vector3(2.2, 0, front + 3.4)
-	t.rotation.y = PI / 2
-	t.scale = Vector3.ONE * (1.0 if large else 0.7)
 	return b
 
 
@@ -814,6 +815,7 @@ func _set_lot_visual(def: Dictionary, kind: String, progress: float, extra := {}
 		add_child(pv)
 		plant_views[id] = pv
 		lot_nodes[id] = {"node": pv, "kind": kind, "progress": progress}
+		entrances.set_place(id, kind, true)
 		return
 	match kind:
 		"":
@@ -843,6 +845,7 @@ func _set_lot_visual(def: Dictionary, kind: String, progress: float, extra := {}
 		_:
 			node = _make_empty_lot(def)
 	lot_nodes[id] = {"node": node, "kind": kind, "progress": progress, "ekey": ekey}
+	entrances.set_place(id, kind, kind in ["construction", "bakery", "greenhouse"])
 
 
 # ---------------------------------------------------------------- park, lamps, trees, scenery
