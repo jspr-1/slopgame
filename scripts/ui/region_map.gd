@@ -61,9 +61,11 @@ func _ready() -> void:
 	header.add_child(UITheme.label("Map", 28))
 	var town_btn := UITheme.ibtn("house", "Village")
 	town_btn.pressed.connect(func(): fly_to(0.0, TOWN_CENTER))
+	Tip.on(town_btn, "Zoom to the village")
 	header.add_child(town_btn)
 	var region_btn := UITheme.ibtn("map", "Country")
 	region_btn.pressed.connect(func(): fly_to(1.0, Region.BOUNDS.get_center()))
+	Tip.on(region_btn, "Zoom out to the country")
 	header.add_child(region_btn)
 	var sp := Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -72,6 +74,8 @@ func _ready() -> void:
 	header.add_child(_clock)
 	var close := UITheme.ibtn("cross", "", false)
 	close.pressed.connect(close_panel)
+	Tip.on(close, "Close (M)")
+	Tip.on(_clock, "Time and town money")
 	header.add_child(close)
 	var body := HBoxContainer.new()
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -681,7 +685,8 @@ func _btn(text: String, a: Dictionary, enabled := true, tip := "") -> Button:
 	b.text = text
 	b.disabled = not enabled
 	b.theme_type_variation = "SoftButton"
-	b.tooltip_text = tip
+	if tip != "":
+		Tip.on(b, tip)
 	if not enabled:
 		# soft buttons show "selected" when disabled elsewhere; here disabled means "can't right now"
 		var grey := StyleBoxFlat.new()
@@ -729,15 +734,16 @@ func _overview() -> void:
 	var reg: Dictionary = state["region"]
 	var ships := _ships()
 	var c := _card("%d" % ships.size(), "truck")
+	Tip.on(c.get_child(0), "Trucks on the road: click one to follow")
 	for s in ships:
 		_ship_row(c, s)
 	var wh: Dictionary = state["biz"]["warehouse"]
 	var d := _card("Depot", "crate")
 	var top := _row(d)
-	top.add_child(UITheme.chip("coin", UITheme.money(wh["cash"]), 16, UITheme.GOOD if wh["cash"] > 200 else UITheme.BAD))
-	top.add_child(_btn("+$500", {"type": "fund", "biz": "warehouse", "amount": 500}, state["treasury"] >= 500.0))
+	top.add_child(Tip.on(UITheme.chip("coin", UITheme.money(wh["cash"]), 16, UITheme.GOOD if wh["cash"] > 200 else UITheme.BAD), "Depot cash: it pays for trades"))
+	top.add_child(_btn("+$500", {"type": "fund", "biz": "warehouse", "amount": 500}, state["treasury"] >= 500.0, "Give the depot $500 from the town"))
 	if wh["mode"] == "npc":
-		d.add_child(UITheme.chip("lock", "Private", 14, UITheme.WARN))
+		d.add_child(Tip.on(UITheme.chip("lock", "Private", 14, UITheme.WARN), "Private owner trades, not you"))
 	var grid := GridContainer.new()
 	grid.columns = 4
 	grid.add_theme_constant_override("h_separation", 8)
@@ -748,20 +754,21 @@ func _overview() -> void:
 		grid.add_child(IconView.make("good", g, 24))
 		grid.add_child(UITheme.label(Region.good_name(g), 15))
 		_bar(grid, have / maxf(1.0, target * 1.5), _stock_color(have, target), 110)
-		grid.add_child(UITheme.label("%d" % int(have), 14, UITheme.MUTED))
+		Tip.on(grid.get_child(grid.get_child_count() - 1), "Stock vs target: %d / %d" % [int(have), int(target)])
+		grid.add_child(Tip.on(UITheme.label("%d" % int(have), 14, UITheme.MUTED), "In stock"))
 
 	var hub: Dictionary = reg["hub"]
 	var tr := _card("Hub" if not hub.is_empty() else "Firm", "truck")
 	if hub.is_empty():
-		tr.add_child(UITheme.chip("clock", "~%s/h" % UITheme.money(Region.firm_fee(1.0, Region.REF_QTY)), 14, UITheme.MUTED))
+		tr.add_child(Tip.on(UITheme.chip("clock", "~%s/h" % UITheme.money(Region.firm_fee(1.0, Region.REF_QTY)), 14, UITheme.MUTED), "Hired haulage: cost per hour on the road"))
 	else:
 		var hr := _row(tr, 4)
 		for i in hub["trucks"]:
 			var busy: bool = i < hub["out"]
 			var idle_no_driver: bool = i >= hub["drivers"]
-			hr.add_child(IconView.make("truck", "", 30, Color("c9d1e0") if idle_no_driver else (DIR_COLOR["hub"] if not busy else Color("b8a8e0"))))
-		hr.add_child(UITheme.chip("person", "%d" % hub["drivers"], 14))
-		tr.add_child(UITheme.chip("clock", "$%.2f/h  vs  ~%s" % [hub["rate"], UITheme.money(Region.firm_fee(1.0, Region.REF_QTY))], 14, UITheme.MUTED))
+			hr.add_child(Tip.on(IconView.make("truck", "", 30, Color("c9d1e0") if idle_no_driver else (DIR_COLOR["hub"] if not busy else Color("b8a8e0"))), "No driver" if idle_no_driver else ("Out on a trip" if busy else "Ready")))
+		hr.add_child(Tip.on(UITheme.chip("person", "%d" % hub["drivers"], 14), "Drivers"))
+		tr.add_child(Tip.on(UITheme.chip("clock", "$%.2f/h  vs  ~%s" % [hub["rate"], UITheme.money(Region.firm_fee(1.0, Region.REF_QTY))], 14, UITheme.MUTED), "Own trucks vs hired, per hour"))
 		var flow := HFlowContainer.new()
 		flow.add_theme_constant_override("h_separation", 6)
 		flow.add_theme_constant_override("v_separation", 6)
@@ -770,17 +777,18 @@ func _overview() -> void:
 			var mode: String = reg["transport"].get(g, "auto")
 			var box := HBoxContainer.new()
 			box.add_child(IconView.make("good", g, 22))
-			var b := _btn("own" if mode == "auto" else "firm", {"type": "transport", "good": g, "mode": "firm" if mode == "auto" else "auto"}, true, Region.good_name(g))
+			var b := _btn("own" if mode == "auto" else "firm", {"type": "transport", "good": g, "mode": "firm" if mode == "auto" else "auto"}, true, Region.good_name(g) + (": own trucks" if mode == "auto" else ": hired firm"))
 			box.add_child(b)
 			flow.add_child(box)
 	var so: Array = reg["standing"]
 	if not so.is_empty():
 		var o := _card("08:00", "clock")
+		Tip.on(o.get_child(0), "Daily orders, every day at 08:00")
 		for e in so:
 			var r := _row(o)
 			r.add_child(IconView.make("good", e["good"], 22))
-			r.add_child(UITheme.label("%s%d  %s" % ["+" if e["dir"] == "in" else "-", int(e["qty"]), Region.NODES[e["node"]]["name"]], 15))
-			r.add_child(_btn("Stop", {"type": "standing_cancel", "id": e["id"]}))
+			r.add_child(Tip.on(UITheme.label("%s%d  %s" % ["+" if e["dir"] == "in" else "-", int(e["qty"]), Region.NODES[e["node"]]["name"]], 15), "Buy daily from" if e["dir"] == "in" else "Sell daily to"))
+			r.add_child(_btn("Stop", {"type": "standing_cancel", "id": e["id"]}, true, "Cancel this daily order"))
 
 
 func _ship_row(parent: Control, s: Dictionary) -> void:
@@ -794,6 +802,7 @@ func _ship_row(parent: Control, s: Dictionary) -> void:
 			selected_node = ""
 			_rebuild())
 	parent.add_child(p)
+	Tip.on(p, ("Import from " if s["dir"] == "in" else "Export to ") + Region.NODES[s["node"]]["name"] + ": " + STATUS_TEXT[s["status"]].to_lower() + ", arrives in " + Region.time_text(_ship_eta(s)), _cargo_rows(s["cargo"]))
 	var v := VBoxContainer.new()
 	p.add_child(v)
 	var r := HBoxContainer.new()
@@ -813,6 +822,13 @@ func _ship_row(parent: Control, s: Dictionary) -> void:
 	_bar(v, frac, STATUS_COLOR[s["status"]], 380)
 
 
+func _cargo_rows(cargo: Dictionary) -> Array:
+	var rows := []
+	for g in cargo:
+		rows.append([g, Region.good_name(g), "%d" % int(cargo[g])])
+	return rows
+
+
 func _node_panel(id: String) -> void:
 	var def: Dictionary = Region.NODES[id]
 	var nd: Dictionary = state["region"]["nodes"][id]
@@ -826,27 +842,30 @@ func _node_panel(id: String) -> void:
 	h.add_child(hv)
 	hv.add_child(UITheme.label(def["name"], 24))
 	var hours := Region.hours("village", id)
-	hv.add_child(UITheme.chip("clock", "%s  ·  %d km" % [Region.time_text(hours), int(Region.poly_length(Region.route("village", id)))], 14, UITheme.MUTED))
+	hv.add_child(Tip.on(UITheme.chip("clock", "%s  ·  %d km" % [Region.time_text(hours), int(Region.poly_length(Region.route("village", id)))], 14, UITheme.MUTED), "Drive time · distance from the village"))
 	var sp0 := Control.new()
 	sp0.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(sp0)
 	var back := UITheme.ibtn("cross", "", true, true, 13)
 	back.pressed.connect(_back)
+	Tip.on(back, "Back")
 	h.add_child(back)
 	if nd["event"] != "":
-		c.add_child(UITheme.chip("warn", nd["event"], 14, UITheme.WARN))
+		c.add_child(Tip.on(UITheme.chip("warn", nd["event"], 14, UITheme.WARN), "Local event: moves prices here"))
 	if not can_trade:
-		c.add_child(UITheme.chip("lock", "Depot private", 14, UITheme.WARN))
+		c.add_child(Tip.on(UITheme.chip("lock", "Depot private", 14, UITheme.WARN), "The depot's private owner trades, not you"))
 
 	var sells: Dictionary = nd["sells"]
 	if not sells.is_empty():
 		var bc := _card("Buy", "down")
+		Tip.on(bc.get_child(0), "Goods you can buy here")
 		for g in sells:
 			var e: Dictionary = sells[g]
 			_trade_tile(bc, id, g, "in", e["p"], e["trend"], e["landed"], "> $%.2f" % e["landed"], e["avail"], can_trade and g in Region.DEPOT_GOODS)
 	var buys: Dictionary = nd["buys"]
 	if not buys.is_empty():
 		var sc := _card("Sell", "up")
+		Tip.on(sc.get_child(0), "Goods they buy from you")
 		for g in buys:
 			var e2: Dictionary = buys[g]
 			var have: float = wh["stock"].get(g, 0.0)
@@ -854,9 +873,9 @@ func _node_panel(id: String) -> void:
 	var tc := _card()
 	var hub: Dictionary = reg["hub"]
 	var tr2 := _row(tc, 12)
-	tr2.add_child(UITheme.chip("truck", "30:  ~%s" % UITheme.money(Region.firm_fee(hours, 30.0)), 14, UITheme.MUTED))
+	tr2.add_child(Tip.on(UITheme.chip("truck", "30:  ~%s" % UITheme.money(Region.firm_fee(hours, 30.0)), 14, UITheme.MUTED), "Hired firm: cost to haul 30"))
 	if not hub.is_empty():
-		tr2.add_child(UITheme.chip("house", "%d/%d  ~%s  %s" % [hub["free"], hub["trucks"], UITheme.money(hub["rate"] * hours * 2.0), Region.time_text(hours * 2.0)], 14, UITheme.MUTED))
+		tr2.add_child(Tip.on(UITheme.chip("house", "%d/%d  ~%s  %s" % [hub["free"], hub["trucks"], UITheme.money(hub["rate"] * hours * 2.0), Region.time_text(hours * 2.0)], 14, UITheme.MUTED), "Own trucks free · round-trip cost · round-trip time"))
 
 
 func _trade_tile(parent: Control, id: String, g: String, dir: String, price: float, trend: float, _ref: float, sub: String, room: int, enabled: bool, have := 1e9) -> void:
@@ -869,25 +888,27 @@ func _trade_tile(parent: Control, id: String, g: String, dir: String, price: flo
 	var r := HBoxContainer.new()
 	r.add_theme_constant_override("separation", 8)
 	v.add_child(r)
-	r.add_child(IconView.make("dot", "", 16, _deal_color(g, id, dir)))
+	var dc := _deal_color(g, id, dir)
+	r.add_child(Tip.on(IconView.make("dot", "", 16, dc), "Best deal around" if dc == UITheme.GOOD else ("Poor deal" if dc == UITheme.BAD else "Okay deal")))
 	r.add_child(IconView.make("good", g, 28))
 	var nm := UITheme.label(Region.good_name(g), 17)
 	nm.custom_minimum_size.x = 120
 	r.add_child(nm)
-	r.add_child(UITheme.label("$%.2f" % price, 18))
+	r.add_child(Tip.on(UITheme.label("$%.2f" % price, 18), "Their price" if dir == "in" else "They pay"))
 	var arrow := Control.new()
 	arrow.custom_minimum_size = Vector2(16, 16)
 	arrow.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	arrow.draw.connect(func(): Icons.arrow_trend(arrow, Vector2(8, 8), 6.0, trend, dir == "out"))
-	arrow.tooltip_text = "Since yesterday"
+	Tip.on(arrow, "Price since yesterday")
 	r.add_child(arrow)
 	var sp := Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	r.add_child(sp)
 	_bar(r, room / 200.0, UITheme.ACCENT.lightened(0.3), 50)
-	v.add_child(UITheme.chip("truck", sub, 13, UITheme.MUTED))
+	Tip.on(r.get_child(r.get_child_count() - 1), ("For sale: %d" if dir == "in" else "They want: %d") % room)
+	v.add_child(Tip.on(UITheme.chip("truck", sub, 13, UITheme.MUTED), "Price at your door, with transport" if dir == "in" else "What you keep after transport · in stock"))
 	if not g in Region.DEPOT_GOODS:
-		v.add_child(UITheme.chip("bolt", "auto", 13, UITheme.MUTED))
+		v.add_child(Tip.on(UITheme.chip("bolt", "auto", 13, UITheme.MUTED), "Plants order this themselves"))
 		return
 	var br := HBoxContainer.new()
 	br.add_theme_constant_override("separation", 6)
@@ -902,9 +923,9 @@ func _trade_tile(parent: Control, id: String, g: String, dir: String, price: flo
 			standing = true
 	var sa := {"type": "standing", "node": id, "good": g, "qty": 20, "dir": dir}
 	if standing:
-		br.add_child(_btn("Stop daily", sa, enabled))
+		br.add_child(_btn("Stop daily", sa, enabled, "Cancel the daily order"))
 	else:
-		var db := _btn("Daily %s20" % verb, {}, enabled, "08:00")
+		var db := _btn("Daily %s20" % verb, {}, enabled, "Every day at 08:00")
 		db.pressed.connect(func(): stamp.emit({"icon": g, "title": Region.NODES[id]["name"], "lines": [["clock", "08:00"], [g, "%s20  ~%s" % [verb, UITheme.money(price * 20)]]]}, sa))
 		br.add_child(db)
 
@@ -923,24 +944,25 @@ func _ship_panel(sid: int) -> void:
 	var c := _card()
 	var h := _row(c)
 	h.add_child(IconView.make("truck", "", 40, DIR_COLOR["hub"] if s["mode"] == "hub" else DIR_COLOR[s["dir"]]))
-	h.add_child(UITheme.sym("down" if s["dir"] == "in" else "up", 22))
+	h.add_child(Tip.on(UITheme.sym("down" if s["dir"] == "in" else "up", 22), "Import" if s["dir"] == "in" else "Export"))
 	h.add_child(UITheme.label(Region.NODES[s["node"]]["name"], 22))
 	var sp1 := Control.new()
 	sp1.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(sp1)
 	var back := UITheme.ibtn("cross", "", true, true, 13)
 	back.pressed.connect(_back)
+	Tip.on(back, "Back")
 	h.add_child(back)
 	var cr := _row(c, 14)
 	for g in s["cargo"]:
-		cr.add_child(UITheme.chip(g, "%d" % int(s["cargo"][g]), 17))
+		cr.add_child(Tip.on(UITheme.chip(g, "%d" % int(s["cargo"][g]), 17), Region.good_name(g)))
 	var st: String = s["status"]
 	var sr := _row(c)
 	sr.add_child(IconView.make("dot", "", 18, STATUS_COLOR[st]))
-	sr.add_child(UITheme.chip("clock", "%s  %s" % [STATUS_TEXT[st], Region.time_text(_ship_eta(s))], 17, STATUS_COLOR[st].darkened(0.15)))
+	sr.add_child(Tip.on(UITheme.chip("clock", "%s  %s" % [STATUS_TEXT[st], Region.time_text(_ship_eta(s))], 17, STATUS_COLOR[st].darkened(0.15)), "Status · time to arrival"))
 	if s["delay_text"] != "":
-		c.add_child(UITheme.chip("warn", s["delay_text"], 14, UITheme.WARN))
+		c.add_child(Tip.on(UITheme.chip("warn", s["delay_text"], 14, UITheme.WARN), "Why it's late"))
 	var mr := _row(c, 14)
-	mr.add_child(UITheme.chip("coin", UITheme.money(s["value"]), 16))
-	mr.add_child(UITheme.chip("truck", UITheme.money(s["fee"]), 16))
-	mr.add_child(UITheme.chip(Sym.BIZ_ICON.get(s["owner_name"], "person"), s["owner_name"], 15, UITheme.MUTED))
+	mr.add_child(Tip.on(UITheme.chip("coin", UITheme.money(s["value"]), 16), "Value of the cargo"))
+	mr.add_child(Tip.on(UITheme.chip("truck", UITheme.money(s["fee"]), 16), "Transport fee"))
+	mr.add_child(Tip.on(UITheme.chip(Sym.BIZ_ICON.get(s["owner_name"], "person"), s["owner_name"], 15, UITheme.MUTED), "Whose order"))

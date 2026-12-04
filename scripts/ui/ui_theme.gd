@@ -95,7 +95,8 @@ static func label(text: String, size := 17, color := INK) -> Label:
 ## A drawn symbol (see Sym) as a Control.
 static func sym(id: String, sz := 22.0, col := Color(0, 0, 0, 0)) -> IconView:
 	var v := IconView.make("sym", id, sz, col if col.a > 0.0 else Color.WHITE)
-	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.mouse_filter = Control.MOUSE_FILTER_PASS
+	v.set_meta("tip_auto", Tip.sym_name(id))
 	return v
 
 
@@ -103,9 +104,11 @@ static func sym(id: String, sz := 22.0, col := Color(0, 0, 0, 0)) -> IconView:
 static func chip(icon: String, text: String, size := 17, color := INK, icon_size := 0.0) -> HBoxContainer:
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 5)
-	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.mouse_filter = Control.MOUSE_FILTER_PASS
+	h.set_meta("tip_auto", Tip.sym_name(icon))
 	if icon != "":
 		var iv := sym(icon, icon_size if icon_size > 0.0 else size * 1.3)
+		iv.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		iv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		h.add_child(iv)
 	if text != "":
@@ -128,8 +131,11 @@ static func ibtn(icon: String, text := "", soft := true, enabled := true, size :
 	b.add_child(h)
 	h.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var isz := size * 1.35
+	if text == "":
+		b.set_meta("tip_auto", Tip.sym_name(icon))
 	if icon != "":
 		var iv := sym(icon, isz, icon_col)
+		iv.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		iv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		h.add_child(iv)
 	var tw := 0.0

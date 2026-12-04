@@ -48,6 +48,7 @@ var _shot_hover := ""
 var _shot_open := ""
 var _cams: Array = []          # --cam=x,y,z,yaw,pitch[,fov] (repeatable): free cameras for screenshots
 var _cam_node: Camera3D
+var _shot_tip := Vector2(-1, -1)
 
 
 func _ready() -> void:
@@ -60,6 +61,9 @@ func _ready() -> void:
 	root_ui.theme = UITheme.make()
 	root_ui.name = "UI"
 	ui.add_child(root_ui)
+	var tip := Tip.new()
+	tip.root = root_ui
+	add_child(tip)
 	Net.net_ready.connect(_on_net_ready)
 	Net.net_failed.connect(func(m): if menu: menu.set_status(m))
 	Net.server_lost.connect(func(): _back_to_menu("The host closed the game."))
@@ -105,6 +109,9 @@ func _parse_args() -> void:
 			_shot_planning = true
 		elif a.begins_with("--map="):
 			_shot_map = a.substr(6)
+		elif a.begins_with("--tip="):
+			var xy := a.substr(6).split_floats(",")
+			_shot_tip = Vector2(xy[0], xy[1])
 		elif a.begins_with("--open="):
 			_shot_open = a.substr(7)
 		elif a.begins_with("--script="):
@@ -320,6 +327,10 @@ func _process(delta: float) -> void:
 			var parts := _shot_panel.split(":")
 			_open_panel(parts[0], parts[1] if parts.size() > 1 else "", parts[2] if parts.size() > 2 else "")
 			_shot_panel = ""
+		if _shot_tip.x >= 0.0 and _shot_at < 2.0:
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+			Input.warp_mouse(_shot_tip * Vector2(get_window().size) / get_viewport().get_visible_rect().size)
+			_shot_tip = Vector2(-1, -1)
 		if not _cams.is_empty():
 			_cam_shots()
 		elif _shot_at <= 0.0:
