@@ -41,6 +41,9 @@ var life: LifeView
 var politics_view: PoliticsView
 var build_view: BuildView
 var _builder_tier := 0
+var house_tiers := {}      # home id -> income class shown (0 low, 1 middle, 2 high)
+var house_nodes := {}      # home id -> {node, tier, seed}
+var house_doors := {}      # home id -> front door point in world space
 
 
 func _ready() -> void:
@@ -68,6 +71,8 @@ func _ready() -> void:
 	_make_farm()
 	for i in Layout.HOUSES.size():
 		_make_house(Layout.HOUSES[i], i)
+	if "--house-gallery" in OS.get_cmdline_user_args():
+		_make_house_gallery()
 	_make_park()
 	_make_lamps()
 	_make_trees()
@@ -742,22 +747,56 @@ func _cow(root: Node3D, pos: Vector3, yaw: float) -> void:
 			Build.box(c, Vector3(0.18, 0.6, 0.18), Vector3(lx, 0.3, lz), Color("e8e8e8"), false)
 
 
-func _make_house(def: Dictionary, idx: int) -> StaticBody3D:
-	var b := Build.body_at(self, def["pos"], def["rot"], String(def["id"]))
-	var s := Layout.HOUSE_SIZE
-	var style := absi(idx) % 6
+func _make_house(def: Dictionary, seed: int, tier := -1) -> StaticBody3D:
+	var id := String(def["id"])
+	if tier < 0:
+		tier = int(house_tiers.get(id, _default_tier(id, seed)))
+	var b := Build.body_at(self, def["pos"], def["rot"], id)
 	var k := Kit.new()
-	Models.house(k, style, s)
+	var info := Houses.build(k, b, tier, seed)
 	k.commit(b, "House")
-	Build.add_box_shape(b, Vector3(s.x, 6.0, s.z), Vector3(0, 3.0, 0))
 	var o3 := Layout.to3(def["pos"])
-	var fz := s.z / 2
-	Props.add_at("house", o3, def["rot"], Vector3.ZERO, Vector3(s.x, 6.0, s.z), b)
-	Props.add_at("house steps", o3, def["rot"], Vector3(0, 0, fz + 0.5), Vector3(1.9, 0.6, 1.0), b)
-	Props.add_at("mailbox", o3, def["rot"], Vector3(1.5, 0, fz + 2.9), Vector3(0.35, 1.3, 0.5), b)
-	for x in [-3.2, 3.2]:
-		Props.add_at("hedge", o3, def["rot"], Vector3(x, 0, fz + 2.6), Vector3(1.6, 0.7, 0.6), b)
+	for sh in info["shapes"]:
+		var sz: Vector3 = sh[0]
+		var c: Vector3 = sh[1]
+		Props.add_at("house", o3, def["rot"], Vector3(c.x, 0, c.z), sz, b)
+	house_doors[id] = _g(def, info["door"])
+	house_nodes[id] = {"node": b, "tier": tier, "seed": seed}
 	return b
+
+
+## Until the simulation says who lives where, houses show a mix of all three classes.
+func _default_tier(id: String, seed: int) -> int:
+	var i := Layout.HOUSES.map(func(h): return h["id"]).find(id)
+	return [0, 1, 2, 1, 0, 2][i] if i >= 0 else posmod(seed, 3)
+
+
+## Rebuild houses whose residents moved up or down an income class.
+func _apply_house_tiers(tiers: Dictionary) -> void:
+	for id in tiers:
+		var t := int(tiers[id])
+		house_tiers[id] = t
+		if not house_nodes.has(id) or int(house_nodes[id]["tier"]) == t:
+			continue
+		var cur: Dictionary = house_nodes[id]
+		var def: Dictionary = {}
+		for h in Layout.HOUSES:
+			if h["id"] == id:
+				def = h
+		if def.is_empty():
+			continue   # houses on lots rebuild through _set_lot_visual
+		(cur["node"] as Node).queue_free()
+		_make_house(def, int(cur["seed"]), t)
+
+
+## Debug: every house variant in a row out past the hills (--house-gallery).
+func _make_house_gallery() -> void:
+	var i := 0
+	for tier in 3:
+		for v in 3:
+			var def := {"id": "gal%d" % i, "pos": Vector2(-60 + i * 15, 105), "rot": 0.0}
+			_make_house(def, v + 3 * (i + 1), tier)
+			i += 1
 
 
 func _make_simple(def: Dictionary, nm: String, fn: Callable) -> StaticBody3D:
@@ -841,10 +880,11 @@ func _make_empty_lot(def: Dictionary) -> StaticBody3D:
 
 func _set_lot_visual(def: Dictionary, kind: String, progress: float, extra := {}) -> void:
 	var id: String = def["id"]
-	var ekey := "%s|%s|%d|%s" % [extra.get("active", false), extra.get("waiting", false), _builder_tier, Builder.stage_of(progress)]
+	var ekey := "%s|%s|%d|%s|%d" % [extra.get("active", false), extra.get("waiting", false), _builder_tier, Builder.stage_of(progress), int(house_tiers.get(def["id"], -1)) if kind == "house" else -1]
 	if lot_nodes.has(id):
 		var cur: Dictionary = lot_nodes[id]
-		if cur["kind"] == kind and (kind != "construction" or (absf(cur["progress"] - progress) < 0.1 and cur.get("ekey", "") == ekey)):
+		var same: bool = kind != "construction" or absf(cur["progress"] - progress) < 0.1
+		if cur["kind"] == kind and same and (kind not in ["construction", "house"] or cur.get("ekey", "") == ekey):
 			return
 		(cur["node"] as Node).queue_free()
 	var node: StaticBody3D
@@ -1446,6 +1486,7 @@ func apply_state(s: Dictionary) -> void:
 			(crate_nodes[i] as Node3D).visible = i < n2
 	var bd: Dictionary = s.get("builder", {})
 	_builder_tier = int(bd.get("tier", 0))
+	_apply_house_tiers(s.get("people", {}).get("home_cls", {}))
 	var on_lot := {}
 	for p in bd.get("projects", []):
 		if p["kind"] == "lot":

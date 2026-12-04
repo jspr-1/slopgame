@@ -4,6 +4,16 @@ A co-op first-person village economy game for 1–4 players on a local network. 
 
 This is **prototype 1**. It has a small walkable village, simulated villagers, a working food supply chain with supply and demand pricing, the mayor's dashboard in the Town Hall, **zoning, roads and utilities** (water, electricity, gas, internet, phone) with utility plants you walk into and run by hand, and now a **map of the country around the village (press M)** where every import and export travels as cargo you can follow.
 
+## Houses by income
+
+Every house shows who lives in it. The average income class of its adults picks one of three styles, each with three variants and random modular parts (porches, dormers, sheds, carports, chimneys, woodpiles, lights, plants):
+
+- **Low:** red, ochre or dark-timber cottages on rubble-stone plinths
+- **Middle:** board-and-batten or lap-sided houses with dormers, glazed entries, porches or a carport
+- **High:** dark stone and birch-fin modern houses with corner glass, skylights and bollard lights
+
+When a household moves up or down a class, its house is renovated overnight. Run with `--house-gallery` to see all nine variants in a row south of the village (around x 0, z 120).
+
 ## What's in the prototype
 
 **The village.** Main Street with the Town Hall, the Corner Grocery, six houses, a park with a fountain, a depot (warehouse) on East Street, and Greenfield Farm on the country road to the west. There are five empty build lots. Street lamps switch on at dusk, and house windows light up at night.
