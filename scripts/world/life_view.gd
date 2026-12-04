@@ -233,7 +233,7 @@ func _house_decor(def: Dictionary, depth: float) -> Dictionary:
 func _make_goals_board() -> void:
 	var o: Dictionary = Layout.OFFICE
 	var basis := Basis(Vector3.UP, o["rot"])
-	var p := Layout.to3(o["pos"]) + basis * Vector3(o["size"].x * 0.5 - 0.45, 0, 5.5)
+	var p := Layout.to3(o["pos"]) + basis * Vector3(Layout.HALL_ROOM.x * 0.5 - 1.4, 0, 5.5)
 	var n := _node_at(p, o["rot"] - PI / 2)
 	Build.box(n, Vector3(3.6, 2.2, 0.08), Vector3(0, 2.3, 0), Color("2f4a3a"), false)
 	Build.box(n, Vector3(3.8, 0.12, 0.14), Vector3(0, 1.17, 0.03), Color("a8774f"), false)

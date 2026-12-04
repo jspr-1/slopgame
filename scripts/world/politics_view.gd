@@ -26,8 +26,8 @@ func _ready() -> void:
 	var d: Dictionary = Layout.OFFICE
 	var hall := Build.body_at(self, d["pos"], d["rot"], "PollBoard")
 	# the poll board on the campaign office's back wall
-	Build.box(hall, Vector3(0.06, 1.0, 1.6), Vector3(-9.3, 1.75, 8.4), Color("2e3450"), false, Vector3.ZERO, false)
-	_board = Build.sign(hall, "50%", Vector3(-9.26, 1.75, 8.4), Vector2(1.4, 0.8), Color("2e3450"), Color.WHITE, Vector3(0, PI / 2, 0))
+	Build.box(hall, Vector3(1.6, 1.0, 0.06), Vector3(-7.3, 1.75, 4.12), Color("2e3450"), false, Vector3.ZERO, false)
+	_board = Build.sign(hall, "50%", Vector3(-7.3, 1.75, 4.16), Vector2(1.4, 0.8), Color("2e3450"), Color.WHITE, Vector3.ZERO)
 
 
 func apply(s: Dictionary) -> void:

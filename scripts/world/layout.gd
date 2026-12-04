@@ -15,7 +15,10 @@ const EDGE_WEST := Vector3(-120, 0, 0)     # The farm road out west, for trade w
 const WORLD_MIN := Vector2(-150, -80)
 const WORLD_MAX := Vector2(118, 80)
 
-const OFFICE := {"id": "office", "pos": Vector2(0, -21), "rot": 0.0, "size": Vector3(20, 7, 20)}
+## The Town Hall is round (HallModel): "size" is the drum's bounding box. HALL_ROOM is the old
+## square room whose desks and offices still stand inside it until the interior is redesigned.
+const OFFICE := {"id": "office", "pos": Vector2(0, -21.8), "rot": 0.0, "size": Vector3(24.9, 8.6, 24.9), "round": true}
+const HALL_ROOM := Vector3(20, 7, 20)
 const STORE := {"id": "store", "pos": Vector2(0, 17), "rot": PI, "size": Vector3(18, 5, 12)}
 const WAREHOUSE := {"id": "warehouse", "pos": Vector2(47, 18), "rot": -PI / 2, "size": Vector3(20, 8, 14)}
 const FARM := {"id": "farm", "pos": Vector2(-96, -18), "rot": 0.0, "size": Vector3(12, 7, 10)}

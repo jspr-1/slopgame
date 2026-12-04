@@ -36,6 +36,10 @@ static func draw(ci: CanvasItem, state: Dictionary, to_map: Callable, sc: float,
 		if absf(sin(b["rot"])) > 0.5:
 			half = Vector2(half.y, half.x)
 		var c : Vector2 = to_map.call(b["pos"])
+		if b.get("round", false):
+			ci.draw_circle(c, half.x * sc, Color("f5f2ea"))
+			ci.draw_arc(c, half.x * sc, 0.0, TAU, 48, Color("6a7590"), 1.0)
+			continue
 		ci.draw_rect(Rect2(c - half * sc, half * 2.0 * sc), Color("f5f2ea"))
 		ci.draw_rect(Rect2(c - half * sc, half * 2.0 * sc), Color("6a7590"), false, 1.0)
 	for h in Layout.HOUSES:
