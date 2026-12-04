@@ -11,7 +11,7 @@ const DEPOT_MARKUP := {"cheap": 0.15, "balanced": 0.35, "premium": 0.6}
 const HUB_RATE := {"cheap": 1.5, "balanced": 2.0, "premium": 3.0}
 const PRODUCE_MULT := {"cheap": 1.15, "balanced": 1.0, "premium": 0.85}
 const PRODUCE_PRICE := {"cheap": 0.92, "balanced": 1.0, "premium": 1.15}
-const HAS_STRATEGY := ["store", "warehouse", "farm", "greenhouse", "bakery", "hub"]
+const HAS_STRATEGY := ["store", "warehouse", "farm", "greenhouse", "bakery", "hub", "construction"]
 const BASE_TARGETS := {
 	"store": {"vegetables": 40.0, "milk": 30.0, "bread": 30.0, "household": 15.0},
 	"warehouse": {"vegetables": 60.0, "milk": 40.0, "wheat": 40.0, "bread": 40.0, "household": 20.0},
@@ -35,24 +35,24 @@ const ADVISOR_ORDER := ["econ", "infra", "people"]
 ## Growth stages and the village's wishes. Meeting every wish of a stage unlocks the next one.
 const STAGES := ["Hamlet", "Village", "Market Town", "Town"]
 const STAGE_GOALS := [
-	["bakery", "pop20", "happy60"],
+	["bakery", "pop40", "happy60"],
 	["internet", "house", "greens"],
-	["plant", "trade", "pop32"],
-	["treasury20k", "happy70", "pop40"],
+	["plant", "trade", "pop80"],
+	["treasury20k", "happy70", "pop150"],
 ]
 const GOALS := {
 	"bakery": {"icon": "bread", "text": "We want a bakery!"},
-	"pop20": {"icon": "people", "text": "20 villagers"},
+	"pop40": {"icon": "people", "text": "40 villagers"},
 	"happy60": {"icon": "smile", "text": "Mood 60%"},
 	"internet": {"icon": "wifi", "text": "Internet at home, please"},
 	"house": {"icon": "house", "text": "A new house"},
 	"greens": {"icon": "vegetables", "text": "Fresh local greens"},
 	"plant": {"icon": "bolt", "text": "Our own power or water"},
 	"trade": {"icon": "truck", "text": "A daily supply deal"},
-	"pop32": {"icon": "people", "text": "32 villagers"},
+	"pop80": {"icon": "people", "text": "80 villagers"},
 	"treasury20k": {"icon": "coin", "text": "$20,000 saved"},
 	"happy70": {"icon": "smile", "text": "Mood 70%"},
-	"pop40": {"icon": "people", "text": "40 villagers"},
+	"pop150": {"icon": "people", "text": "150 villagers"},
 }
 const STAGE_GRANT := 2000.0
 

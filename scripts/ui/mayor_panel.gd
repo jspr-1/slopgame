@@ -13,12 +13,12 @@ const TABS := ["Status", "Money", "Business", "Utilities", "Build"]
 const MODE_ICON := {"mayor": "house", "coop": "people", "npc": "person"}
 const MODE_NAME := {"mayor": "Town", "coop": "Co-op", "npc": "Private"}
 const STRAT_ICON := {"cheap": "down", "balanced": "check", "premium": "star"}
-const KIND_ICON := {"house": "house", "bakery": "bread", "greenhouse": "vegetables", "transport_hub": "truck",
+const KIND_ICON := {"house": "house", "apartments": "apartments", "school": "cap", "bakery": "bread", "greenhouse": "vegetables", "transport_hub": "truck",
 	"waterworks": "util:water", "power_plant": "util:power", "gasworks": "util:gas", "datacenter": "util:internet", "exchange": "util:phone"}
 const IN_ROWS := [["income_tax", "person", "Income tax"], ["sales_tax", "cart", "Sales tax"], ["business_tax", "crate", "Business tax"],
 	["dividends", "up", "Town firms"], ["utility_bills", "bolt", "Bills"], ["grants", "star", "Grants"]]
 const OUT_ROWS := [["wages", "person", "Clerks"], ["upkeep", "road", "Upkeep"], ["building", "hammer", "Building"],
-	["funding", "coin", "Invested"], ["utility_imports", "truck", "Imports"], ["subsidies", "heart", "Subsidies"]]
+	["funding", "coin", "Invested"], ["utility_imports", "truck", "Imports"], ["subsidies", "heart", "Subsidies"], ["pensions", "person", "Pensions"]]
 
 var state := {}
 var full_access := true
@@ -512,6 +512,8 @@ func _biz_card(box: VBoxContainer, b: Dictionary) -> void:
 			_depot_controls(c, b)
 		"hub":
 			_hub_controls(c, b)
+		"construction":
+			_builder_controls(c, b)
 		_:
 			var r := _row(c, 16)
 			for k in b["produced_today"]:
@@ -604,6 +606,53 @@ func _hub_controls(c: VBoxContainer, b: Dictionary) -> void:
 	r.add_child(UITheme.chip("truck", "%d" % b.get("trips_today", 0), 17))
 
 
+## The construction company: equipment tier, specialist teams, queue order and the projects.
+func _builder_controls(c: VBoxContainer, b: Dictionary) -> void:
+	var bd: Dictionary = state.get("builder", {})
+	var npc: bool = b["mode"] == "npc"
+	var tier: int = bd.get("tier", 0)
+	var r := _row(c, 8)
+	for i in Builder.TIERS.size():
+		var t: Dictionary = Builder.TIERS[i]
+		var iv := UITheme.sym(t["icon"], 30, UITheme.ACCENT if i <= tier else Color(0.78, 0.8, 0.85))
+		iv.tooltip_text = t["name"]
+		r.add_child(iv)
+	if tier < Builder.TIERS.size() - 1:
+		var nt: Dictionary = Builder.TIERS[tier + 1]
+		var cost: float = nt["cost"]
+		var form := {"icon": nt["icon"], "title": nt["name"], "lines": [["crane", "x%d" % int(nt["slots"])], ["coin", UITheme.money(cost)]], "cost": cost}
+		r.add_child(_act(UITheme.ibtn("up", UITheme.money(cost), false, not npc and b["cash"] + state["treasury"] >= cost, 15), {"type": "builder_tier"}, form))
+	_gap(r, 18)
+	for tm in Builder.TEAMS:
+		var have: bool = tm in bd.get("teams", [])
+		var tc: float = Builder.TEAMS[tm]["cost"]
+		if have:
+			r.add_child(UITheme.chip(Builder.TEAMS[tm]["icon"], "", 22, UITheme.GOOD, 30))
+		else:
+			r.add_child(_act(UITheme.ibtn(Builder.TEAMS[tm]["icon"], "+" + UITheme.money(tc), true, not npc and b["cash"] + state["treasury"] >= tc, 14), {"type": "builder_team", "team": tm}))
+	_spacer(r)
+	for pr in Builder.PRIO:
+		r.add_child(_act(UITheme.ibtn(Builder.PRIO_ICON[pr], "", true, not npc and bd.get("prio", "fifo") != pr, 14), {"type": "builder_prio", "prio": pr}))
+	r.add_child(UITheme.chip("materials", "%d" % int(b["stock"].get("materials", 0.0)), 17, UITheme.MUTED))
+	for p in bd.get("projects", []):
+		var pr2 := _row(c, 10)
+		pr2.add_child(UITheme.sym(p["icon"], 24))
+		pr2.add_child(UITheme.sym("house" if p["client"] == "town" else "person", 18, UITheme.MUTED))
+		pr2.add_child(UITheme.label(p["label"], 15))
+		_spacer(pr2)
+		var st := Builder.stage_of(p["progress"])
+		for i in Builder.STAGES.size():
+			pr2.add_child(UITheme.dot(UITheme.GOOD if float(i + 1) / Builder.STAGES.size() <= p["progress"] + 0.0001 else (UITheme.ACCENT if i == st and p["state"] == "active" else Color(0.82, 0.84, 0.88)), 14))
+		pr2.add_child(UITheme.bar(p["progress"], UITheme.ACCENT, 120, 10))
+		if p["waiting"]:
+			pr2.add_child(UITheme.sym("materials", 20))
+			pr2.add_child(UITheme.sym("warn", 18))
+		elif p["state"] == "queued":
+			pr2.add_child(UITheme.sym("clock", 20, UITheme.MUTED))
+		elif p["state"] == "travel":
+			pr2.add_child(UITheme.sym("truck", 20))
+
+
 ## Cheapest delivered price for a plant's fuel or chemicals, from the regional markets.
 func _feed_estimate(feed: String) -> float:
 	var g: String = Region.FEED_GOOD.get(feed, "")
@@ -638,6 +687,12 @@ func _plant_controls(c: VBoxContainer, b: Dictionary) -> void:
 		ph.tooltip_text = p["name"]
 		pr.add_child(ph)
 	pr.add_child(UITheme.chip("crate", "%d" % pl["spares"], 17))
+	var worst := 1.0
+	for p in pl["parts"]:
+		worst = minf(worst, p["cond"])
+	if pl["broken"] or worst < 0.35:
+		var rq: float = state.get("builder", {}).get("quotes", {}).get("repair", Builder.REPAIR_PRICE)
+		pr.add_child(_act(UITheme.ibtn("crane", UITheme.money(rq), false, true, 15), {"type": "repair", "lot": id}))
 	pr.add_child(_act(UITheme.ibtn("plus", UITheme.money(Infra.SPARE_PRICE), true, b["cash"] >= Infra.SPARE_PRICE, 14), {"type": "plant_buy_spare", "lot": id}))
 	if info["feed_rate"] > 0.0:
 		var fr := _row(c, 12)
@@ -770,14 +825,15 @@ func _build_lots(box: VBoxContainer) -> void:
 				h.add_child(UITheme.sym("check", 20, UITheme.GOOD))
 		if kind != "":
 			continue
-		var kinds := ["house", "bakery", "greenhouse", "transport_hub"]
+		var kinds := ["house", "apartments", "school", "bakery", "greenhouse", "transport_hub"]
 		if def["size"] == "large":
 			kinds += Infra.PLANTS.keys()
 		var bf := _flow(c, 6)
 		for k in kinds:
 			var why := _build_problem(l, k)
-			var cost: float = costs[k]
-			var form := {"icon": KIND_ICON.get(k, "hammer"), "title": Infra.kind_name(k), "lines": [["hammer", l["id"]], ["coin", UITheme.money(cost)]], "cost": cost}
+			var cost: float = state.get("builder", {}).get("quotes", {}).get(k, costs[k])
+			var eta: int = state.get("builder", {}).get("etas", {}).get(k if not Infra.is_plant(k) else "power_plant", 0)
+			var form := {"icon": KIND_ICON.get(k, "hammer"), "title": Infra.kind_name(k), "lines": [["hammer", l["id"]], ["coin", UITheme.money(cost)], ["clock", "~%dh" % eta]], "cost": cost}
 			var b := _act(UITheme.ibtn(KIND_ICON.get(k, "hammer"), UITheme.money(cost), true, treasury >= cost and why == "", 14), {"type": "build", "lot": l["id"], "kind": k}, form)
 			b.tooltip_text = Infra.kind_name(k) + ("" if why == "" else "  (" + why + ")")
 			bf.add_child(b)

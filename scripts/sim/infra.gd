@@ -18,6 +18,7 @@ const EXPORT_FACTOR := 0.8
 ## Units used per in-game hour. Houses scale with how many people live in them.
 const DEMAND := {
 	"house": {"water": 1.2, "power": 1.0, "gas": 0.6, "internet": 0.4, "phone": 0.2},
+	"school": {"water": 0.8, "power": 1.0, "gas": 0.5, "internet": 0.6, "phone": 0.2},
 	"office": {"water": 0.5, "power": 1.5, "gas": 0.2, "internet": 0.6, "phone": 0.6},
 	"store": {"water": 0.5, "power": 2.0, "gas": 0.0, "internet": 0.5, "phone": 0.3},
 	"warehouse": {"water": 0.2, "power": 1.5, "gas": 0.0, "internet": 0.2, "phone": 0.2},
@@ -49,15 +50,15 @@ const ZONES := ["residential", "commercial", "industrial", "agricultural", "util
 const ZONE_COLOR := {"": Color("b8bcc8"), "residential": Color("6cc24a"), "commercial": Color("4f86d6"), "industrial": Color("e0a040"), "agricultural": Color("c9a050"), "utility": Color("9a7fe0")}
 ## What may be built in a zone. Strict zones allow only the main use; mixed zones also allow the extras.
 const ZONE_MAIN := {
-	"residential": ["house"],
-	"commercial": ["bakery"],
+	"residential": ["house", "apartments"],
+	"commercial": ["bakery", "school"],
 	"industrial": ["bakery", "greenhouse", "power_plant", "gasworks", "transport_hub"],
 	"agricultural": ["greenhouse"],
 	"utility": ["waterworks", "power_plant", "gasworks", "datacenter", "exchange", "transport_hub"],
 }
 const ZONE_EXTRA := {
-	"residential": ["bakery", "greenhouse"],
-	"commercial": ["house", "transport_hub"],
+	"residential": ["bakery", "greenhouse", "school"],
+	"commercial": ["house", "apartments", "transport_hub"],
 	"industrial": ["waterworks", "datacenter", "exchange"],
 	"agricultural": ["house", "waterworks", "transport_hub"],
 	"utility": ["greenhouse"],

@@ -114,7 +114,7 @@ func _consumers() -> Array:
 	for h in sim.house_ids():
 		var n: int = occ.get(h, 0)
 		if n > 0:
-			out.append({"id": h, "type": "house", "scale": float(n) / Simulation.HOUSE_CAPACITY, "parcel": parcel_of(h)})
+			out.append({"id": h, "type": "house", "scale": float(n) / 4.0, "parcel": parcel_of(h)})
 	for b in sim.biz.values():
 		if Infra.DEMAND.has(b["type"]):
 			out.append({"id": b["id"], "type": b["type"], "scale": 1.0, "parcel": parcel_of(b["id"])})
@@ -547,28 +547,15 @@ func _work_at(kind: String, key: String) -> Dictionary:
 func _start_work(kind: String, key: String, mode: String, who: String, label: String, pos: Vector3) -> void:
 	if not _work_at(kind, key).is_empty():
 		return
-	var cost: float = Infra.HOOKUP_CREW_COST if kind == "hookup" else Infra.ROAD_CREW_COST
 	if mode == "crew":
-		if sim.treasury < cost:
-			sim.add_event("Need %s" % UITheme.money(cost), "coin")
-			return
-		sim.treasury -= cost
-		sim.budget_today["building"] += cost
+		sim.builder.order_infra(kind, key, label, pos, who)
+		return
 	_work_seq += 1
 	works.append({"id": "w%d" % _work_seq, "kind": kind, "key": key, "mode": mode, "progress": 0.0, "label": label, "pos": pos})
-	if mode == "crew":
-		sim.add_event("Crew: " + label, "hammer")
-	else:
-		sim.add_event("By hand: " + label, "hand")
+	sim.add_event("By hand: " + label, "hand")
 
 
-func _works_tick(h: int) -> void:
-	if h < 7 or h >= 19:
-		return
-	for w in works:
-		if w["mode"] == "crew":
-			var hours: float = Infra.HOOKUP_HOURS if w["kind"] == "hookup" else Infra.ROAD_HOURS
-			w["progress"] += 1.0 / hours
+func _works_tick(_h: int) -> void:
 	_finish_works()
 
 
@@ -576,16 +563,25 @@ func _finish_works() -> void:
 	var done := works.filter(func(w): return w["progress"] >= 1.0)
 	for w in done:
 		works.erase(w)
-		if w["kind"] == "road":
-			roads[w["key"]]["built"] = true
-			sim.graph = Layout.build_graph(built_roads())
-			sim.add_event("%s done" % Layout.PLANNED_ROADS[w["key"]]["name"], "check")
-			sim.council.note("%s opens" % Layout.PLANNED_ROADS[w["key"]]["name"], "road", 5)
-		else:
-			var bits: PackedStringArray = w["key"].split("|")
-			parcels[bits[0]]["hook"][bits[1]] = true
-			sim.add_event("%s: %s" % [parcels[bits[0]]["name"], Infra.UTIL_NAME[bits[1]]], "util:" + bits[1])
-			sim.council.note("%s gets %s" % [parcels[bits[0]]["name"], Infra.UTIL_NAME[bits[1]].to_lower()], "util:" + bits[1], 4)
+		complete_work(w["kind"], w["key"])
+
+
+## A road or a hookup is finished, by hand or by the construction company.
+func complete_work(kind: String, key: String) -> void:
+	if kind == "road":
+		if roads[key]["built"]:
+			return
+		roads[key]["built"] = true
+		sim.graph = Layout.build_graph(built_roads())
+		sim.add_event("%s done" % Layout.PLANNED_ROADS[key]["name"], "check")
+		sim.council.note("%s opens" % Layout.PLANNED_ROADS[key]["name"], "road", 5)
+	else:
+		var bits: PackedStringArray = key.split("|")
+		if parcels[bits[0]]["hook"][bits[1]]:
+			return
+		parcels[bits[0]]["hook"][bits[1]] = true
+		sim.add_event("%s: %s" % [parcels[bits[0]]["name"], Infra.UTIL_NAME[bits[1]]], "util:" + bits[1])
+		sim.council.note("%s gets %s" % [parcels[bits[0]]["name"], Infra.UTIL_NAME[bits[1]].to_lower()], "util:" + bits[1], 4)
 
 
 func _developers() -> void:
@@ -604,7 +600,9 @@ func _developers() -> void:
 			continue
 		var kinds := Infra.allowed_kinds(pc["zone"], pc["mixed"]).filter(func(k): return build_problem(l["id"], k) == "")
 		var pick := ""
-		if "house" in kinds and houses_short:
+		if "apartments" in kinds and houses_short and sim.villagers.size() > 60:
+			pick = "apartments"
+		elif "house" in kinds and houses_short:
 			pick = "house"
 		elif "bakery" in kinds and count.get("bakery", 0) == 0:
 			pick = "bakery"
@@ -626,11 +624,8 @@ func _developers() -> void:
 					break
 		if pick == "":
 			continue
-		l["kind"] = "construction"
-		l["build_kind"] = pick
-		l["start"] = sim.minutes
-		l["progress"] = 0.0
-		l["dev"] = true
+		if not sim.builder.order_lot(l, pick, "dev"):
+			return
 		sim.add_event("Developer: %s  %s" % [Infra.kind_name(pick), l["id"]], "hammer")
 		sim.council.note("Developer builds a %s" % Infra.kind_name(pick).to_lower(), "hammer", 3)
 		return   # one new project a day
@@ -674,12 +669,9 @@ func apply_action(a: Dictionary, who: String, pid: int) -> bool:
 		"crew":
 			for w in works:
 				if w["id"] == a.get("work", "") and w["mode"] == "hand":
-					var cost: float = (Infra.HOOKUP_CREW_COST if w["kind"] == "hookup" else Infra.ROAD_CREW_COST) * (1.0 - w["progress"])
-					if sim.treasury >= cost:
-						sim.treasury -= cost
-						sim.budget_today["building"] += cost
-						w["mode"] = "crew"
-						sim.add_event("Crew: " + w["label"], "hammer")
+					if sim.builder.order_infra(w["kind"], w["key"], w["label"], w["pos"], who, maxf(0.2, 1.0 - w["progress"])):
+						works.erase(w)
+					break
 		"work":
 			for w in works:
 				if w["id"] == a.get("work", ""):

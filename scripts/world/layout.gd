@@ -116,7 +116,7 @@ static func parcel_at(p: Vector2) -> String:
 
 ## Map position of a building or lot by its id.
 static func place_pos(id: String) -> Vector2:
-	for b in [OFFICE, STORE, WAREHOUSE, FARM]:
+	for b in [OFFICE, STORE, WAREHOUSE, FARM, Builder.YARD]:
 		if b["id"] == id:
 			return b["pos"]
 	for h in HOUSES + LOTS:
@@ -143,6 +143,7 @@ static func doors() -> Dictionary:
 	d["store"] = door_point(STORE, STORE["size"].z)
 	d["warehouse"] = door_point(WAREHOUSE, WAREHOUSE["size"].z)
 	d["farm"] = door_point(FARM, FARM["size"].z)
+	d["builder"] = door_point(Builder.YARD, Builder.YARD["size"].z)
 	for h in HOUSES:
 		d[h["id"]] = door_point(h, HOUSE_SIZE.z)
 	for l in LOTS:
@@ -153,7 +154,7 @@ static func doors() -> Dictionary:
 ## Footprints (center, half size) used to keep trees out of buildings.
 static func footprints() -> Array:
 	var out := []
-	for b in [OFFICE, STORE, WAREHOUSE, FARM]:
+	for b in [OFFICE, STORE, WAREHOUSE, FARM, Builder.YARD]:
 		var s: Vector3 = b["size"]
 		var half := Vector2(s.x, s.z) * 0.5
 		if absf(sin(b["rot"])) > 0.5:

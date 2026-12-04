@@ -15,6 +15,10 @@ var map: RegionMap
 var advisor: AdvisorPanel
 var paper: Newspaper
 var minigame: MiniGame
+var profile: ProfileCard
+var campaign: CampaignPanel
+var _profile_timer := 0.0
+var _viewer_timer := 0.0
 var menu: Menu
 var ui: CanvasLayer
 var state := {}
@@ -146,6 +150,7 @@ func _on_net_ready(is_host: bool) -> void:
 		sim = Simulation.new()
 		sim.name = "Sim"
 		add_child(sim)
+		sim.politics.join(1, Net.player_name)
 		sim.speed = _start_speed
 		if _start_hour >= 0.0:
 			sim.minutes = _start_hour * 60.0
@@ -181,6 +186,15 @@ func _on_net_ready(is_host: bool) -> void:
 	_ui_root().add_child(minigame)
 	minigame.action.connect(send_action)
 	minigame.closed.connect(_on_panel_closed)
+	profile = ProfileCard.new()
+	_ui_root().add_child(profile)
+	profile.action.connect(func(a): send_action(a); _profile_timer = 0.3)
+	profile.closed.connect(_on_panel_closed)
+	campaign = CampaignPanel.new()
+	_ui_root().add_child(campaign)
+	campaign.action.connect(send_action)
+	campaign.closed.connect(_on_panel_closed)
+	campaign.open_ui.connect(func(tab): campaign.visible = false; _open_panel(tab))
 	panel.stamp.connect(_stamp)
 	panel.ui.connect(_ui_request)
 	advisor.stamp.connect(_stamp)
@@ -203,7 +217,7 @@ func _on_net_ready(is_host: bool) -> void:
 
 
 func _back_to_menu(msg: String) -> void:
-	for n in [world, sim, player, hud, panel, planning, map, advisor, paper, minigame]:
+	for n in [world, sim, player, hud, panel, planning, map, advisor, paper, minigame, profile, campaign]:
 		if is_instance_valid(n):
 			n.queue_free()
 	world = null
@@ -216,6 +230,8 @@ func _back_to_menu(msg: String) -> void:
 	advisor = null
 	paper = null
 	minigame = null
+	profile = null
+	campaign = null
 	_held_kind = ""
 	state = {}
 	_show_menu()
@@ -292,6 +308,19 @@ func _process(delta: float) -> void:
 	else:
 		_client_hour = fmod(_client_hour + delta * Simulation.GAME_MIN_PER_SEC * _client_speed / 60.0, 24.0)
 		world.set_time(_client_hour)
+	if sim and player:
+		_viewer_timer -= delta
+		if _viewer_timer <= 0.0:
+			_viewer_timer = 0.5
+			var vw := [player.global_position]
+			for rv in world.remote_views.values():
+				vw.append(rv["target"])
+			sim.people.viewers = vw
+	if profile and profile.visible:
+		_profile_timer -= delta
+		if _profile_timer <= 0.0:
+			_profile_timer = 1.0
+			_request_profile(profile.person_id)
 	if player:
 		_send_timer -= delta
 		if peers and _send_timer <= 0.0:
@@ -305,7 +334,7 @@ func _process(delta: float) -> void:
 
 
 func _ui_open() -> bool:
-	return panel.visible or planning.visible or map.visible or advisor.visible or paper.visible or minigame.visible
+	return panel.visible or planning.visible or map.visible or advisor.visible or paper.visible or minigame.visible or profile.visible or campaign.visible
 
 
 func _update_interaction() -> void:
@@ -316,6 +345,12 @@ func _update_interaction() -> void:
 	var p := player.global_position
 	var eye := player.eye_pos()
 	var look := player.look_dir()
+	var pid := world.npc_in_view(eye, look)
+	if pid >= 0:
+		_interact_target = {"kind": "person", "id": pid}
+		var nm: String = String(state.get("people", {}).get("names", {}).get(pid, ""))
+		hud.set_prompt("[E]  " + (nm if nm != "" else "?"))
+		return
 	var best = null
 	var best_score := 1e9
 	for it in world.interactables:
@@ -338,7 +373,7 @@ func _update_interaction() -> void:
 		var key := "[E]  "
 		if best.get("act", "") == "throttle":
 			key = "[E] / [Q]  "
-		elif best["kind"] in ["help", "worksite"]:
+		elif best["kind"] in ["help", "worksite"] or best.get("dig", false):
 			key = "[hold E]  "
 		prompt = key + best["text"]
 	hud.set_prompt(prompt)
@@ -358,6 +393,9 @@ func _update_hold(delta: float) -> void:
 	elif it["kind"] == "help" and e:
 		_hold_timer = 0.25
 		send_action({"type": "help", "biz": it["biz"]})
+	elif it["kind"] == "assist" and it.get("dig", false) and e:
+		_hold_timer = 0.25
+		send_action({"type": "assist", "project": it["project"], "spot": it["spot"]})
 	elif it.get("act", "") == "throttle" and (e or q):
 		_hold_timer = 0.12
 		send_action({"type": "plant_throttle", "lot": it["lot"], "delta": 0.02 if e else -0.02})
@@ -410,6 +448,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("ui_cancel"):
 		if minigame.visible:
 			minigame.close_game()
+		elif profile.visible:
+			profile.close_panel()
+		elif campaign.visible:
+			campaign.close_panel()
 		elif paper.visible:
 			paper.close_panel()
 		elif advisor.visible:
@@ -441,8 +483,24 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _interact(it: Dictionary) -> void:
 	match it["kind"]:
+		"assist":
+			_hold_timer = 0.25
+			send_action({"type": "assist", "project": it["project"], "spot": it["spot"]})
+		"person":
+			profile.open(it["id"])
+			_open_ui_common()
+			_request_profile(it["id"])
+			_profile_timer = 1.0
 		"laptop":
 			_open_panel("Status")
+		"campaign":
+			if not state.is_empty():
+				campaign.update_state(state)
+				campaign.open()
+				_open_ui_common()
+		"knock":
+			_hold_timer = 0.25
+			send_action({"type": "knock", "home": it["home"]})
 		"advisor":
 			_open_advisor(it["id"].substr(4))
 		"paper":
@@ -565,6 +623,13 @@ func _open_panel(tab: String, biz := "", lot := "") -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
+## Am I still in office? Out-of-office mayors keep playing hands-on.
+func _my_office(s: Dictionary) -> bool:
+	var m: Dictionary = s.get("politics", {}).get("mayors", {})
+	var me := str(multiplayer.get_unique_id())
+	return m.get(me, {}).get("office", true)
+
+
 func _open_ui_common() -> void:
 	player.controls_enabled = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -629,6 +694,24 @@ func _open_for_shot(what: String) -> void:
 		"ribbon":
 			_open_ui_common()
 			minigame.ribbon("L3", "bread")
+		"campaign":
+			campaign.update_state(state)
+			campaign._sel = 1
+			campaign.open()
+			_open_ui_common()
+		"profile":
+			var best := -1
+			var bd := 1e9
+			for id in world.npc_views:
+				var n: Node3D = world.npc_views[id]["node"]
+				var dd := n.position.distance_to(player.global_position)
+				if n.visible and dd < bd:
+					bd = dd
+					best = id
+			if best >= 0:
+				profile.open(best)
+				_open_ui_common()
+				_request_profile(best)
 		"talk":
 			var cs: Array = state["council"]["candidates"]
 			minigame.talk(cs[0], "store", "Corner Grocery")
@@ -652,6 +735,8 @@ func _apply_state(s: Dictionary) -> void:
 	planning.update_state(s)
 	map.update_state(s)
 	advisor.update_state(s)
+	campaign.update_state(s)
+	hud.set_politics(s.get("politics", {}), _my_office(s))
 	paper.update_state(s)
 	hud.set_paper(paper.has_unread())
 
@@ -676,6 +761,7 @@ func _on_peer_connected(id: int) -> void:
 func _on_peer_disconnected(id: int) -> void:
 	if sim:
 		sim.infra.forget_peer(id)
+		sim.politics.leave(id)
 	if world:
 		world.remove_remote(id)
 	if hud:
@@ -693,6 +779,29 @@ func _rx_dynamic(h: float, ids: PackedInt32Array, pos: PackedVector3Array, yaw: 
 	world.apply_trucks(tids, tpos, tyaw, tkind)
 
 
+## Profiles are sent only to the player who asked, so hundreds of villagers cost nothing.
+func _request_profile(id: int) -> void:
+	if id < 0:
+		return
+	if multiplayer.is_server():
+		if sim:
+			profile.show_profile(sim.people.profile(id))
+	else:
+		_rx_profile_req.rpc_id(1, id)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _rx_profile_req(id: int) -> void:
+	if multiplayer.is_server() and sim:
+		_rx_profile.rpc_id(multiplayer.get_remote_sender_id(), sim.people.profile(id))
+
+
+@rpc("authority", "call_remote", "reliable")
+func _rx_profile(p: Dictionary) -> void:
+	if profile:
+		profile.show_profile(p)
+
+
 @rpc("authority", "call_remote", "reliable")
 func _rx_state(s: Dictionary) -> void:
 	if world:
@@ -702,6 +811,8 @@ func _rx_state(s: Dictionary) -> void:
 @rpc("any_peer", "call_remote", "unreliable_ordered")
 func _rx_player(pos: Vector3, yaw: float, pname: String) -> void:
 	var id := multiplayer.get_remote_sender_id()
+	if sim and not names.has(id):
+		sim.politics.join(id, pname)
 	names[id] = pname
 	if world:
 		world.update_remote(id, pos, yaw, pname)
@@ -719,6 +830,16 @@ func _print_autotest() -> void:
 		print("AUTOTEST npcs_visible_to_me=", world.npc_views.size(), " trucks=", world.truck_views.size(), " remote_mayors=", world.remote_views.size(), " interactables=", world.interactables.size())
 	if not state.is_empty():
 		print("AUTOTEST ", state["clock"], " pop=", state["pop"], "/", state["cap"], " treasury=", int(state["treasury"]), " happy=", snappedf(state["happiness"], 0.01), " employed=", state["employed"], "/", state["jobs_total"])
+		var pp: Dictionary = state["people"]
+		print("AUTOTEST people adults=", pp["adults"], " kids=", pp["kids"], " retired=", pp["retired"], " households=", pp["households"], " bodies=", pp["bodies"], " grid(cls x edu)=", pp["grid"], " school=", pp["school"])
+		if state.has("politics"):
+			var pol: Dictionary = state["politics"]
+			print("AUTOTEST politics poll=", pol["poll"], " days_left=", pol["days_left"], " budget=", pol["budget"], " lobbies=", pol["lobbies"].values().map(func(l): return l["mood"]), " groups=", pol["groups"].map(func(g): return "%d:%s" % [g["size"], g["appr"]]))
+		print("AUTOTEST owners=", pp["keys"].map(func(k): return "%s:%s rel=%s" % [k["name"], k["owns"], k["rel"]]))
+		if sim:
+			for v in sim.villagers.slice(0, 6):
+				var pr: Dictionary = sim.people.profile(v["id"])
+				print("AUTOTEST profile %s age=%d cls=%d edu=%d job=%s/%s rank=%d study=%s home=%s fam=%s traits=%s hire=%s" % [pr["name"], pr["age"], pr["cls"], pr["edu"], pr["job"], pr["owns"], pr["rank"], pr["study"], pr["home"], pr["fam"].map(func(m): return "%s %d" % [m["name"], m["age"]]), pr["traits"], pr["hire"].map(func(h): return h["id"])])
 		var st: Dictionary = state["biz"]["store"]
 		print("AUTOTEST store cash=", int(st["cash"]), " prices=", st["prices"], " stock=", st["stock"], " sold_today=", st["sold_today"])
 		print("AUTOTEST depot stock=", state["biz"]["warehouse"]["stock"], " cash=", int(state["biz"]["warehouse"]["cash"]))
@@ -757,6 +878,7 @@ func _print_autotest() -> void:
 ## --script=NAME runs a scripted scenario on the host, for automated tests (see README).
 var _script_step := 0
 var _script_wait := 0.0
+var _script_budget := 0.0
 
 func _run_test_script() -> void:
 	_script_wait -= get_process_delta_time()
@@ -765,6 +887,78 @@ func _run_test_script() -> void:
 	if sim == null and not _test_script.begins_with("client"):
 		return
 	match _test_script:
+		"season":
+			sim.politics.next_election = sim.day() + 1
+			sim.politics.hour_tick(10)
+			sim.politics._mark_doors()
+			sim.politics._offer_deal()
+			sim.dirty = true
+			_test_script = ""
+			return
+		"politics":
+			var ps: PoliticsSim = sim.politics
+			match _script_step:
+				0:
+					var pol: Dictionary = state["politics"]
+					print("POL poll=", pol["poll"], " days_left=", pol["days_left"], " groups=", pol["groups"].map(func(g): return "%d:%s" % [g["size"], g["appr"]]))
+					print("POL lobbies=", pol["lobbies"], " suggest=", pol["suggest"].map(func(x): return x["label"]))
+					send_action({"type": "campaign", "kind": "rally"})
+					send_action({"type": "campaign", "kind": "flyers", "g": 3})
+					send_action({"type": "promise", "kind": "food", "g": 3})
+					ps._offer_deal()
+					send_action({"type": "deal", "yes": true})
+					ps.lobbies["retail"]["mood"] = 0.1
+					ps.lobbies["retail"]["mods"] = [{"amt": -0.6, "until": sim.minutes + 600.0}]
+					for g in 9:
+						ps.groups[g]["appr"] = 0.2
+					ps._restless(10)
+					ps._start_protest(1)
+					_script_wait = 2.0
+				1:
+					var pol: Dictionary = state["politics"]
+					var pick := sim.villagers.filter(func(v): return v["loc"] in ["protest", "picket", "park"] and v.get("flag", 0) > 0).size()
+					print("POL budget=", pol["budget"], " promises=", pol["promises"].size(), " strikes=", pol["strikes"], " protest=", pol["protest"], " flagged=", pick, " shady=", ps.shady.size())
+					ps.next_election = sim.day()
+					ps.hour_tick(Politics.ELECTION_HOUR)
+					print("POL result=", ps.result.get("share"), " mayors=", ps.result.get("mayors"), " game_over=", ps.game_over, " next=", ps.next_election)
+					ps.mayors["1"]["office"] = false
+					sim.apply_action({"type": "tax", "key": "income", "delta": 0.05}, "x", 1)
+					print("POL blocked tax now=", sim.taxes["income"])
+					_test_script = ""
+					return
+			_script_step += 1
+		"client_politics":
+			match _script_step:
+				0:
+					if not state.has("politics"):
+						_script_wait = 0.5
+						return
+					_script_budget = float(state["politics"]["budget"])
+					print("CLIENT politics poll=", state["politics"]["poll"], " mayors=", state["politics"]["mayors"].values().map(func(m): return m["name"]))
+					send_action({"type": "campaign", "kind": "ads"})
+					_script_wait = 2.5
+				1:
+					print("CLIENT politics budget ", _script_budget, " -> ", state["politics"]["budget"])
+					_test_script = ""
+					return
+			_script_step += 1
+		"client_people":
+			match _script_step:
+				0:
+					var nm: Dictionary = state.get("people", {}).get("names", {})
+					if nm.is_empty():
+						_script_wait = 0.5
+						return
+					var id := int(nm.keys()[0])
+					profile.open(id)
+					_request_profile(id)
+					_script_wait = 1.5
+				1:
+					print("CLIENT profile=", profile.data.get("name", "?"), " age=", profile.data.get("age", -1), " fam=", profile.data.get("fam", []).size(), " views=", world.npc_views.size())
+					profile.close_panel()
+					_test_script = ""
+					return
+			_script_step += 1
 		"client_trade":
 			match _script_step:
 				0:
@@ -834,6 +1028,80 @@ func _run_test_script() -> void:
 						send_action({"type": "ribbon", "lot": l["id"]})
 					sim.council._publish_paper()
 					sim.dirty = true
+					_test_script = ""
+					return
+			_script_step += 1
+		"build":
+			match _script_step:
+				0:
+					sim.treasury = 40000.0
+					send_action({"type": "build", "lot": "L1", "kind": "house"})
+					send_action({"type": "build", "lot": "L2", "kind": "school"})
+					send_action({"type": "road", "road": "north", "mode": "crew"})
+					send_action({"type": "hookup", "parcel": "north", "util": "water", "mode": "crew"})
+					send_action({"type": "builder_prio", "prio": "town"})
+					_script_wait = 3.0
+				1:
+					send_action({"type": "builder_tier"})
+					for p in state["builder"]["projects"]:
+						print("BUILD project ", p["label"], " state=", p["state"], " prog=", p["progress"], " waiting=", p["waiting"])
+					_script_wait = 4.0
+				2:
+					for p in sim.builder.projects:
+						if p["state"] == "active":
+							for i in 10:
+								send_action({"type": "assist", "project": p["id"], "spot": p["spot"]})
+							print("BUILD assisted ", p["label"], " -> ", snappedf(p["progress"], 0.001))
+							break
+					_script_wait = 1.0
+				3:
+					var c: Dictionary = state["biz"]["builder"]
+					print("BUILD company tier=", c.get("tier"), " cash=", int(c["cash"]), " stock=", c["stock"], " pending=", c["pending"], " workers=", c["workers"], " quotes=", state["builder"]["quotes"]["house"], " eta_house=", state["builder"]["etas"]["house"])
+					_test_script = ""
+					return
+			_script_step += 1
+		"site":
+			match _script_step:
+				0:
+					sim.treasury = 40000.0
+					sim.biz["builder"]["tier"] = 3
+					sim.biz["builder"]["teams"] = ["road"]
+					sim.biz["builder"]["stock"]["materials"] = 200.0
+					send_action({"type": "build", "lot": "L3", "kind": "bakery"})
+					send_action({"type": "build", "lot": "L4", "kind": "house"})
+					_script_wait = 0.5
+				1:
+					for p in sim.builder.projects:
+						p["state"] = "active"
+						sim.builder._advance(p, 0.5 if p["key"] == "L3" else 0.1)
+					sim.dirty = true
+					_test_script = ""
+					return
+			_script_step += 1
+		"crowd":
+			match _script_step:
+				0:
+					_crowd()
+					_script_wait = 6.0
+				1:
+					var bodies: int = sim.people.body_count()
+					var t0 := Time.get_ticks_usec()
+					for i in 20:
+						sim._process(0.05)
+					var per := (Time.get_ticks_usec() - t0) / 20.0
+					print("CROWD pop=", sim.villagers.size(), " households=", sim.people.households.size(), " bodies=", bodies, " views=", world.npc_views.size(), " sim_step_ms=", snappedf(per / 1000.0, 0.01), " fps=", Engine.get_frames_per_second())
+					var jl := sim.villagers.filter(func(v): return v["job"] == "" and v["age"] >= 18 and v["age"] < 67 and v["owns"] == "")
+					var hb: Dictionary = sim.biz["store"]
+					hb["mode"] = "mayor"
+					if not jl.is_empty():
+						send_action({"type": "hire_person", "id": jl[0]["id"], "biz": "store"})
+						print("CROWD hire ", jl[0]["name"], " -> ", sim.people.by_id[jl[0]["id"]]["job"])
+						send_action({"type": "fire_person", "id": jl[0]["id"]})
+						print("CROWD fire -> job=", sim.people.by_id[jl[0]["id"]]["job"], " fired_from=", sim.people.by_id[jl[0]["id"]]["fired_from"])
+					var own: Dictionary = sim.people.owner_of("farm")
+					if not own.is_empty():
+						send_action({"type": "ask", "id": own["id"], "what": "chat"})
+						print("CROWD owner ", own["name"], " rel=", own["rel"])
 					_test_script = ""
 					return
 			_script_step += 1
@@ -919,6 +1187,18 @@ func _run_test_script() -> void:
 
 
 ## Builds a few finished plants and hookups right away, for screenshots and quick looks.
+## Fills the empty lots with apartment blocks and families: a town of a few hundred.
+func _crowd() -> void:
+	for l in sim.lots:
+		if l["kind"] == "":
+			l["kind"] = "apartments"
+	for i in 120:
+		if sim.add_newcomer().is_empty():
+			break
+	sim._assign_jobs()
+	sim.dirty = true
+
+
 func _showcase() -> void:
 	sim.treasury = 30000.0
 	var kinds := {"U1": "power_plant", "U3": "waterworks", "U2": "datacenter", "U4": "gasworks"}

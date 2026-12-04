@@ -157,8 +157,7 @@ func _daily_event() -> void:
 		"family":
 			var free := sim.capacity() - sim.villagers.size()
 			if free >= 2:
-				for i in 2:
-					sim.add_newcomer()
+				sim.add_newcomer()
 			else:
 				note("A family wanted to move in: no homes", "house", 5)
 				return
@@ -266,12 +265,12 @@ func _goal_met(id: String) -> bool:
 				if l["kind"] == "house" and not l.get("ribbon", false):
 					return true
 			return false
-		"pop20":
-			return sim.villagers.size() >= 20
-		"pop32":
-			return sim.villagers.size() >= 32
 		"pop40":
 			return sim.villagers.size() >= 40
+		"pop80":
+			return sim.villagers.size() >= 80
+		"pop150":
+			return sim.villagers.size() >= 150
 		"happy60":
 			return sim.avg_happiness() >= 0.6
 		"happy70":
@@ -522,7 +521,7 @@ func _ribbons_auto_open() -> void:
 
 func _refresh_chatter() -> void:
 	chatter = {}
-	var pool := sim.villagers.filter(func(v): return not v["leaving"] and (v["loc"] == "" or v["loc"] == "park" or v["loc"] == "store"))
+	var pool := sim.villagers.filter(func(v): return not v["leaving"] and v.get("body", false) and (v["loc"] == "" or v["loc"] == "park" or v["loc"] == "store"))
 	pool.shuffle()
 	for v in pool.slice(0, 6):
 		chatter[v["id"]] = _line_for(v)
@@ -536,8 +535,15 @@ func _line_for(v: Dictionary) -> String:
 			lines.append("No water again!")
 		if v["out"].get("power", 0) > 0:
 			lines.append("Power's out. Again.")
-	if v["job"] == "":
+	var working_age: bool = v["age"] >= People.ADULT and v["age"] < People.RETIRE and v.get("owns", "") == ""
+	if v["job"] == "" and working_age:
 		lines.append("Still no job...")
+	if v["age"] < People.ADULT and v["age"] >= People.SCHOOL_FROM and not sim.people.has_school():
+		lines.append("No school here...")
+	if working_age and not sim.people.dependents(v).is_empty() and not sim.people.has_school():
+		lines.append("My kids need a school")
+	if v["job"] != "" and v.get("rank", 0) >= 2:
+		lines.append("Got promoted again!")
 	if v["food"] < 1.0:
 		lines.append("I'm so hungry")
 	var worst := ""
@@ -617,7 +623,7 @@ func _econ_issues() -> Array:
 			out.append(_issue("down", "%s %s/d" % [b["name"], UITheme.money(b["profit_yday"])], 1, acts2))
 		elif b["cash"] < 100.0 and b["mode"] != "npc":
 			out.append(_issue("coin", "%s %s" % [b["name"], UITheme.money(b["cash"])], 1, [_act("$500", "coin", {"type": "fund", "biz": b["id"], "amount": 500})]))
-	var jobless := sim.villagers.filter(func(v): return v["job"] == "").size()
+	var jobless := sim.villagers.filter(func(v): return v["job"] == "" and v["age"] >= People.ADULT and v["age"] < People.RETIRE and v.get("owns", "") == "" and not v["leaving"]).size()
 	if jobless >= 4:
 		out.append(_issue("person", "%d jobless" % jobless, 1, [_act("+1 clerk", "person", {"type": "jobs", "biz": "office", "delta": 1})]))
 	if out.is_empty():

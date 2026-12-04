@@ -23,6 +23,7 @@ const GOODS := {
 	"pellets": {"name": "Fuel pellets", "color": Color("5a5f6e")},
 	"chlorine": {"name": "Chlorine", "color": Color("4fb8c9")},
 	"biomass": {"name": "Biomass", "color": Color("8a7a3c")},
+	"materials": {"name": "Building materials", "color": Color("c06a52")},
 }
 ## Goods the village depot can trade with the region by hand from the map.
 const DEPOT_GOODS := ["vegetables", "milk", "bread", "wheat", "household"]
@@ -35,15 +36,15 @@ const NODES := {
 		"sells": {}, "buys": {}, "cap": 0.0},
 	"hollin": {"name": "Hollin", "type": "town", "pos": Vector2(70, -10),
 		"blurb": "Market town with wholesalers for almost everything. Close by, but a bit pricey.",
-		"sells": {"vegetables": 3.5, "milk": 2.6, "bread": 3.9, "household": 8.0, "wheat": 1.75, "pellets": 0.6, "chlorine": 0.8},
+		"sells": {"vegetables": 3.5, "milk": 2.6, "bread": 3.9, "household": 8.0, "wheat": 1.75, "pellets": 0.6, "chlorine": 0.8, "materials": 13.5},
 		"buys": {"vegetables": 2.0, "milk": 1.5, "bread": 2.2, "wheat": 0.95, "household": 4.5}, "cap": 140.0},
 	"brackwater": {"name": "Brackwater", "type": "port", "pos": Vector2(175, 95),
 		"blurb": "Port city on the coast. Cheap household goods come in by ship, and the city is hungry for food.",
-		"sells": {"household": 6.2, "chlorine": 0.62},
+		"sells": {"household": 6.2, "chlorine": 0.62, "materials": 11.0},
 		"buys": {"vegetables": 2.6, "milk": 1.9, "bread": 3.0, "wheat": 1.2}, "cap": 200.0},
 	"ironford": {"name": "Ironford", "type": "industry", "pos": Vector2(205, -95),
 		"blurb": "Industrial city. Factories make household goods, chemicals and fuel pellets.",
-		"sells": {"household": 6.6, "chlorine": 0.55, "pellets": 0.42},
+		"sells": {"household": 6.6, "chlorine": 0.55, "pellets": 0.42, "materials": 9.5},
 		"buys": {"wheat": 1.3, "milk": 1.8, "bread": 2.8, "vegetables": 2.4}, "cap": 180.0},
 	"karsten": {"name": "Karsten Mine", "type": "mine", "pos": Vector2(40, -135),
 		"blurb": "Coal mining town up in the hills. Presses fuel pellets and pays well for food.",
