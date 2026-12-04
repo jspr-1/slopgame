@@ -11,6 +11,7 @@ var player: Player
 var hud: HUD
 var panel: MayorPanel
 var planning: PlanningTable
+var map: RegionMap
 var menu: Menu
 var ui: CanvasLayer
 var state := {}
@@ -35,6 +36,8 @@ var _held_kind := ""
 var _held_node: Node3D
 var _shot_planning := false
 var _test_script := ""
+var _shot_map := ""
+var _shot_hover := ""
 
 
 func _ready() -> void:
@@ -88,6 +91,8 @@ func _parse_args() -> void:
 			_autotest = a.substr(11).to_float()
 		elif a == "--planning":
 			_shot_planning = true
+		elif a.begins_with("--map="):
+			_shot_map = a.substr(6)
 		elif a.begins_with("--script="):
 			_test_script = a.substr(9)
 	if host:
@@ -153,6 +158,12 @@ func _on_net_ready(is_host: bool) -> void:
 	_ui_root().add_child(planning)
 	planning.action.connect(send_action)
 	planning.closed.connect(_on_panel_closed)
+	map = RegionMap.new()
+	_ui_root().add_child(map)
+	map.world = world
+	map.player = player
+	map.action.connect(send_action)
+	map.closed.connect(_on_panel_closed)
 	if is_host:
 		hud.set_host_info(Net.lan_addresses(), port)
 		print("Hosting on ", Net.lan_addresses(), " port ", port)
@@ -169,7 +180,7 @@ func _on_net_ready(is_host: bool) -> void:
 
 
 func _back_to_menu(msg: String) -> void:
-	for n in [world, sim, player, hud, panel, planning]:
+	for n in [world, sim, player, hud, panel, planning, map]:
 		if is_instance_valid(n):
 			n.queue_free()
 	world = null
@@ -178,6 +189,7 @@ func _back_to_menu(msg: String) -> void:
 	hud = null
 	panel = null
 	planning = null
+	map = null
 	_held_kind = ""
 	state = {}
 	_show_menu()
@@ -196,6 +208,28 @@ func _process(delta: float) -> void:
 		return
 	if _shot_path != "":
 		_shot_at -= delta
+		if _shot_map != "" and _shot_at < 2.5 and not state.is_empty():
+			_open_map()
+			var parts0 := _shot_map.split(":")
+			map.z = 0.0 if parts0[0] == "town" else (float(parts0[0]) if parts0[0].is_valid_float() else 1.0)
+			map.cam = Region.BOUNDS.get_center() if map.z > 0.9 else Vector2(0.4, 0.0) * map.z
+			if parts0.size() > 1:
+				map.selected_node = parts0[1]
+				map.update_state(state)
+			if parts0.size() > 2:
+				_shot_hover = parts0[2]
+			_shot_map = ""
+		if _shot_hover != "" and _shot_at < 1.5 and map.visible:
+			var hp: Vector2
+			if _shot_hover == "ship":
+				var sh: Dictionary = state["region"]["ships"][0]
+				map.hover = {"kind": "ship", "id": sh["id"]}
+				hp = map._ship_screen(sh)[0]
+			else:
+				map.hover = {"kind": "node", "id": _shot_hover}
+				hp = map.to_screen(Region.node_pos(_shot_hover))
+			Input.warp_mouse(map._canvas.get_global_transform_with_canvas() * hp)
+			_shot_hover = ""
 		if _shot_planning and _shot_at < 1.0 and not state.is_empty():
 			_shot_planning = false
 			_open_planning()
@@ -242,7 +276,7 @@ func _process(delta: float) -> void:
 
 
 func _ui_open() -> bool:
-	return panel.visible or planning.visible
+	return panel.visible or planning.visible or map.visible
 
 
 func _update_interaction() -> void:
@@ -321,8 +355,16 @@ func _update_carry() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if world == null:
 		return
-	if event.is_action_pressed("ui_cancel"):
-		if planning.visible:
+	if event.is_action_pressed("map") and not event.is_echo():
+		if map.visible:
+			map.close_panel()
+		else:
+			_open_map()
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("ui_cancel"):
+		if map.visible:
+			map.close_panel()
+		elif planning.visible:
 			planning.close_panel()
 		elif panel.visible:
 			panel.close_panel()
@@ -414,6 +456,21 @@ func _read_zone_sign(pid: String) -> void:
 	hud.toast(txt + " Change it at the planning table in the Town Hall.", 8.0)
 
 
+## The map opens from anywhere (M). It closes the dashboard or planning table if one is open.
+func _open_map() -> void:
+	if state.is_empty():
+		hud.toast("Waiting for the village data from the host...", 3.0)
+		return
+	if panel.visible:
+		panel.visible = false
+	if planning.visible:
+		planning.visible = false
+	map.update_state(state)
+	map.open()
+	player.controls_enabled = false
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
 func _open_planning() -> void:
 	if state.is_empty():
 		hud.toast("Waiting for the village data from the host...", 3.0)
@@ -449,6 +506,7 @@ func _apply_state(s: Dictionary) -> void:
 	hud.update_state(s)
 	panel.update_state(s)
 	planning.update_state(s)
+	map.update_state(s)
 
 
 func send_action(a: Dictionary) -> void:
@@ -529,6 +587,11 @@ func _print_autotest() -> void:
 			var pc: Dictionary = state["parcels"][pid]
 			print("AUTOTEST parcel %s zone=%s mixed=%s served=%s" % [pid, pc["zone"], pc["mixed"], pc["served"]])
 		print("AUTOTEST roads=", state["roads"], " works=", state["works"].size(), " carry=", state["carry"])
+		print("AUTOTEST import prices=", state["import"], " export=", state["export"])
+		var reg: Dictionary = state["region"]
+		print("AUTOTEST region hub=", reg["hub"], " standing=", reg["standing"].size(), " ships=", reg["ships"].size())
+		for sh in reg["ships"]:
+			print("AUTOTEST ship #%d %s %s %s %s mode=%s status=%s dist=%.1f/%.1f eta=%.2fh value=%.1f fee=%.1f" % [sh["id"], sh["dir"], sh["node"], sh["cargo"], sh["owner_name"], sh["mode"], sh["status"], sh["dist"], sh["total"], sh["eta"], sh["value"], sh["fee"]])
 		for e in state["events"].slice(-14):
 			print("AUTOTEST event ", e["t"], " ", e["text"])
 
@@ -541,9 +604,22 @@ func _run_test_script() -> void:
 	_script_wait -= get_process_delta_time()
 	if _script_wait > 0.0:
 		return
-	if sim == null and _test_script != "client":
+	if sim == null and not _test_script.begins_with("client"):
 		return
 	match _test_script:
+		"client_trade":
+			match _script_step:
+				0:
+					send_action({"type": "trade", "node": "hollin", "good": "milk", "qty": 10, "dir": "in"})
+					send_action({"type": "standing", "node": "weald", "good": "wheat", "qty": 20, "dir": "in"})
+					_open_map()
+					_script_wait = 2.0
+				1:
+					var reg: Dictionary = state["region"]
+					print("CLIENT region ships=", reg["ships"].map(func(x): return "%s %s %s eta=%.2f" % [x["dir"], x["node"], x["cargo"], x["eta"]]), " standing=", reg["standing"].size(), " map_open=", map.visible, " hollin_milk=", reg["nodes"]["hollin"]["sells"]["milk"])
+					_test_script = ""
+					return
+			_script_step += 1
 		"client":
 			match _script_step:
 				0:
@@ -577,6 +653,31 @@ func _run_test_script() -> void:
 			send_action({"type": "util_import", "util": "water", "on": false})
 			_test_script = ""
 			return
+		"trade":
+			match _script_step:
+				0:
+					sim.treasury = 30000.0
+					for l in sim.lots:
+						if l["id"] == "U2":
+							l["kind"] = "transport_hub"
+					sim.biz["U2"] = sim.region.make_hub("U2", false)
+					sim._assign_jobs()
+					sim.biz["warehouse"]["cash"] = 3000.0
+					sim.biz["warehouse"]["stock"]["vegetables"] = 90.0
+					send_action({"type": "transport", "good": "household", "mode": "firm"})
+					send_action({"type": "trade", "node": "weald", "good": "wheat", "qty": 30, "dir": "in"})
+					send_action({"type": "trade", "node": "ironford", "good": "household", "qty": 30, "dir": "in"})
+					send_action({"type": "trade", "node": "brackwater", "good": "vegetables", "qty": 30, "dir": "out"})
+					send_action({"type": "trade", "node": "lowmeadow", "good": "milk", "qty": 30, "dir": "in"})
+					send_action({"type": "standing", "node": "hollin", "good": "bread", "qty": 20, "dir": "in"})
+					_script_wait = 1.0
+				1:
+					sim.biz["store"]["stock"]["bread"] = 0.0
+					sim.biz["store"]["stock"]["household"] = 0.0
+					sim._store_restock()
+					_test_script = ""
+					return
+			_script_step += 1
 		"plants":
 			match _script_step:
 				0:

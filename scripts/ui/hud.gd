@@ -6,6 +6,7 @@ var _clock: Label
 var _money: Label
 var _pop: Label
 var _happy: Label
+var _cargo: Label
 var _prompt: PanelContainer
 var _prompt_label: Label
 var _toasts: VBoxContainer
@@ -16,7 +17,7 @@ var _carry_label: Label
 var _seen_events := 0
 var _first_state := true
 
-const HELP := "WASD  walk      Shift  run      Space  jump\nE  use / interact (hold on valves and work sites)\nQ  close a valve      G  put down what you carry\nEsc  free the mouse / close      F1  this help\nF2  render scale (faster)\n\nTown Hall desk: mayor's dashboard (stats, taxes, utilities, building)\nTown Hall table: planning table (zones, roads, hookups)\nShop counter, depot door, farm barn: run that business\nUtility plants: walk in and run the machines by hand"
+const HELP := "WASD  walk      Shift  run      Space  jump\nE  use / interact (hold on valves and work sites)\nQ  close a valve      G  put down what you carry\nM  map: the village and the country, cargo on the road\nEsc  free the mouse / close      F1  this help\nF2  render scale (faster)\n\nTown Hall desk: mayor's dashboard (stats, taxes, utilities, building)\nTown Hall table: planning table (zones, roads, hookups)\nShop counter, depot door, farm barn: run that business\nUtility plants: walk in and run the machines by hand"
 
 
 func _ready() -> void:
@@ -33,7 +34,8 @@ func _ready() -> void:
 	_money = UITheme.label("Treasury $0", 17)
 	_pop = UITheme.label("Population 0", 17)
 	_happy = UITheme.label("Happiness 0%", 17)
-	for l in [_clock, _money, _pop, _happy]:
+	_cargo = UITheme.label("", 15, UITheme.MUTED)
+	for l in [_clock, _money, _pop, _happy, _cargo]:
 		v.add_child(l)
 
 	var cross := Control.new()
@@ -123,6 +125,10 @@ func update_state(s: Dictionary) -> void:
 	_pop.text = "Population  %d / %d     Jobs  %d / %d" % [s["pop"], s["cap"], s["employed"], s["jobs_total"]]
 	_happy.text = "Happiness  %d%%" % int(s["happiness"] * 100)
 	_happy.add_theme_color_override("font_color", UITheme.GOOD if s["happiness"] > 0.55 else (UITheme.WARN if s["happiness"] > 0.35 else UITheme.BAD))
+	var ships: Array = s.get("region", {}).get("ships", [])
+	var late := ships.filter(func(x): return x["status"] != "ok").size()
+	_cargo.text = "Cargo on the road  %d%s     [M] map" % [ships.size(), ("  (%d delayed)" % late) if late > 0 else ""]
+	_cargo.add_theme_color_override("font_color", UITheme.WARN if late > 0 else UITheme.MUTED)
 	var ev: Array = s["events"]
 	if _first_state:
 		_first_state = false

@@ -544,6 +544,30 @@ func _make_greenhouse(def: Dictionary) -> StaticBody3D:
 	return b
 
 
+func _make_hub(def: Dictionary) -> StaticBody3D:
+	var b := Build.body_at(self, def["pos"], def["rot"], "TransportHub")
+	var large: bool = def.get("size", "small") == "large"
+	var s := Vector3(14, 5.5, 10) if large else Vector3(8.5, 4.5, 7.5)
+	Build.box(b, s, Vector3(0, s.y / 2, -0.5), Color("d9dde6"), true)
+	Build.box(b, Vector3(s.x + 0.4, 0.4, s.z + 0.4), Vector3(0, s.y + 0.2, -0.5), Color("7d5fc4"), false)
+	var front := s.z / 2 - 0.5
+	var doors := 3 if large else 2
+	var w := (s.x - 1.0) / doors
+	for i in doors:
+		var x := -s.x / 2 + 0.5 + w * (i + 0.5)
+		Build.box(b, Vector3(w - 0.5, s.y * 0.65, 0.12), Vector3(x, s.y * 0.33, front + 0.04), Color("8a90a0"), false, Vector3.ZERO, false)
+		for j in 5:
+			Build.box(b, Vector3(w - 0.5, 0.05, 0.14), Vector3(x, 0.4 + j * s.y * 0.12, front + 0.06), Color("6c7282"), false, Vector3.ZERO, false)
+	Build.label(b, "TRANSPORT HUB", Vector3(0, s.y - 0.6, front + 0.1), 64 if large else 44, Color.WHITE, Color("7d5fc4"))
+	# a parked truck by the door
+	var t := _make_truck(3)
+	t.reparent(b, false)
+	t.position = Vector3(s.x / 2 - 1.8, 0, front + 3.2) if large else Vector3(2.2, 0, front + 3.4)
+	t.rotation.y = PI / 2
+	t.scale = Vector3.ONE * (1.0 if large else 0.7)
+	return b
+
+
 func _make_construction(def: Dictionary, progress: float) -> StaticBody3D:
 	var b := Build.body_at(self, def["pos"], def["rot"], "Construction")
 	var large: bool = def.get("size", "small") == "large"
@@ -617,6 +641,10 @@ func _set_lot_visual(def: Dictionary, kind: String, progress: float) -> void:
 		"greenhouse":
 			node = _make_greenhouse(def)
 			_add_interact(_g(def, door_local), "business", id, "Manage the greenhouse", 2.6)
+		"transport_hub":
+			node = _make_hub(def)
+			var depth: float = (Layout.LARGE_LOT.y if def.get("size", "small") == "large" else 8.0) / 2 + 1.0
+			_add_interact(_g(def, Vector3(0, 1.0, depth)), "business", id, "Manage the transport hub (trucks, drivers, rates)", 2.8)
 		_:
 			node = _make_empty_lot(def)
 	lot_nodes[id] = {"node": node, "kind": kind, "progress": progress}
@@ -864,7 +892,7 @@ func apply_npcs(ids: PackedInt32Array, pos: PackedVector3Array, yaw: PackedFloat
 func _make_truck(kind: int) -> Node3D:
 	var n := Node3D.new()
 	truck_root.add_child(n)
-	var cargo: Color = [Color("f39c3d"), Color("4fb36b"), Color("4f86d6")][clampi(kind, 0, 2)]
+	var cargo: Color = [Color("f39c3d"), Color("4fb36b"), Color("4f86d6"), Color("7d5fc4")][clampi(kind, 0, 3)]
 	Build.box(n, Vector3(2.2, 2.0, 1.8), Vector3(0, 1.35, 1.9), Color("f7f7fa"))
 	Build.put(n, Build.box_mesh(Vector3(2.0, 0.8, 0.1)), Vector3(0, 1.75, 2.82), Build.mat(Color("2a3450"), 0.2), Vector3.ZERO, false)
 	Build.box(n, Vector3(2.3, 2.5, 3.8), Vector3(0, 1.65, -1.0), cargo)
@@ -872,7 +900,7 @@ func _make_truck(kind: int) -> Node3D:
 	for x in [-1.05, 1.05]:
 		for z in [1.9, -0.4, -2.0]:
 			Build.put(n, Build.cyl_mesh(0.42, 0.42, 0.35), Vector3(x, 0.42, z), Build.mat(Color("2b2b33")), Vector3(0, 0, PI / 2))
-	var lbl: String = ["IMPORT", "LOCAL", "EXPORT"][clampi(kind, 0, 2)]
+	var lbl: String = ["IMPORT", "LOCAL", "EXPORT", "OUR TRUCK"][clampi(kind, 0, 3)]
 	for side in [-1.0, 1.0]:
 		Build.label(n, lbl, Vector3(side * 1.17, 1.8, -1.0), 48, Color.WHITE, cargo.darkened(0.4), Vector3(0, side * PI / 2, 0))
 	return n
@@ -887,7 +915,7 @@ func apply_trucks(ids: PackedInt32Array, pos: PackedVector3Array, yaw: PackedFlo
 			var n := _make_truck(kind[i])
 			n.position = pos[i]
 			n.rotation.y = yaw[i]
-			truck_views[id] = {"node": n, "target": pos[i], "yaw": yaw[i]}
+			truck_views[id] = {"node": n, "target": pos[i], "yaw": yaw[i], "kind": kind[i]}
 		truck_views[id]["target"] = pos[i]
 		truck_views[id]["yaw"] = yaw[i]
 	for id in truck_views.keys():

@@ -3,7 +3,7 @@
 #
 # Mac: double-click this file in Finder (or run ./play.command in Terminal).
 # To try a branch that is still in review, run it in Terminal with the branch name:
-#     ./play.command claude/project-thread-lgxaq6
+#     ./play.command claude/project-thread-2k3t8e
 # Anything after the branch name goes to the game, for example:
 #     ./play.command "" --host --name=Jasper
 

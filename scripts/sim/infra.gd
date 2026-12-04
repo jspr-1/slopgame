@@ -24,6 +24,7 @@ const DEMAND := {
 	"farm": {"water": 3.0, "power": 1.0, "gas": 0.3, "internet": 0.1, "phone": 0.1},
 	"bakery": {"water": 0.8, "power": 1.5, "gas": 1.5, "internet": 0.2, "phone": 0.1},
 	"greenhouse": {"water": 2.5, "power": 1.0, "gas": 0.4, "internet": 0.1, "phone": 0.0},
+	"hub": {"water": 0.3, "power": 1.0, "gas": 0.0, "internet": 0.3, "phone": 0.4},
 }
 ## How a business depends on a utility: "need" (it works badly without it) or "boost".
 const NEEDS := {
@@ -33,6 +34,7 @@ const NEEDS := {
 	"greenhouse": {"water": "need", "power": "boost"},
 	"warehouse": {"power": "boost", "phone": "boost"},
 	"office": {"power": "boost", "internet": "boost", "phone": "boost"},
+	"hub": {"power": "boost", "phone": "boost"},
 }
 const NEEDS_TEXT := {
 	"farm": "Needs water for the crops and cows. Electricity helps.",
@@ -40,6 +42,7 @@ const NEEDS_TEXT := {
 	"bakery": "Needs electricity. Gas ovens bake faster.",
 	"greenhouse": "Needs water. Electric grow lights help.",
 	"warehouse": "Electricity and a phone line speed up the depot.",
+	"hub": "Electricity and a phone line help the dispatchers.",
 }
 
 const ZONES := ["residential", "commercial", "industrial", "agricultural", "utility"]
@@ -48,15 +51,15 @@ const ZONE_COLOR := {"": Color("b8bcc8"), "residential": Color("6cc24a"), "comme
 const ZONE_MAIN := {
 	"residential": ["house"],
 	"commercial": ["bakery"],
-	"industrial": ["bakery", "greenhouse", "power_plant", "gasworks"],
+	"industrial": ["bakery", "greenhouse", "power_plant", "gasworks", "transport_hub"],
 	"agricultural": ["greenhouse"],
-	"utility": ["waterworks", "power_plant", "gasworks", "datacenter", "exchange"],
+	"utility": ["waterworks", "power_plant", "gasworks", "datacenter", "exchange", "transport_hub"],
 }
 const ZONE_EXTRA := {
 	"residential": ["bakery", "greenhouse"],
-	"commercial": ["house"],
+	"commercial": ["house", "transport_hub"],
 	"industrial": ["waterworks", "datacenter", "exchange"],
-	"agricultural": ["house", "waterworks"],
+	"agricultural": ["house", "waterworks", "transport_hub"],
 	"utility": ["greenhouse"],
 }
 

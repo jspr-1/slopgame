@@ -2,7 +2,7 @@
 
 A co-op first-person village economy game for 1–4 players on a local network. You and your friends are the mayors of a small modern village. You walk its streets, and you run its economy: set taxes, build things, and run businesses yourself, run them as a co-op with NPCs, or hand them to NPC owners.
 
-This is **prototype 1**. It has a small walkable village, simulated villagers, a working food supply chain with supply and demand pricing, the mayor's dashboard in the Town Hall, and now **zoning, roads and utilities** (water, electricity, gas, internet, phone) with utility plants you walk into and run by hand.
+This is **prototype 1**. It has a small walkable village, simulated villagers, a working food supply chain with supply and demand pricing, the mayor's dashboard in the Town Hall, **zoning, roads and utilities** (water, electricity, gas, internet, phone) with utility plants you walk into and run by hand, and now a **map of the country around the village (press M)** where every import and export travels as cargo you can follow.
 
 ## What's in the prototype
 
@@ -22,11 +22,11 @@ Farm / Greenhouse / Bakery --truck--> Village Depot --truck--> Corner Grocery --
 ```
 
 - The **farm** grows vegetables, milk and wheat with whoever is at work, and trucks it to the depot.
-- The **depot** pays more when it is short and less when it is full (scarcity pricing). It exports big surpluses at 15:00.
-- The **grocery store** restocks from the depot first, which is cheaper. When the depot runs out it imports from outside traders, which costs more. Household goods are always imported.
+- The **depot** pays more when it is short and less when it is full (scarcity pricing). At 15:00 it exports big surpluses to whichever town pays best, and gets paid when the truck arrives.
+- The **grocery store** restocks from the depot first, which is cheaper. When the depot runs out it imports from another town in the region (see the map below), which costs more and takes a while to arrive.
 - **Shop prices** react to supply and demand. They go up when stock is low or customers find empty shelves, and down when stock piles up. Villagers compare prices with what they think is fair and with how much money they have, so overpriced goods don't sell.
 - The store's shelves and the depot's crates show the real stock levels.
-- Trucks are colored by role: orange for imports, green for local deliveries, blue for exports.
+- Trucks are colored by role: orange for imports, green for local deliveries, blue for exports, purple for the town's own trucks. Imports from the west (Weald Farms, Lowmeadow) come in along the farm road, the rest along the highway in the east.
 
 **Mayor and CEO.** Every business can switch at any time between:
 
@@ -80,6 +80,39 @@ Build plants on the **large lots** U1 to U5 in the Works Yard (U5 needs Works La
 
 Press **G** to put back what you carry. Staff help slowly: they top up the hopper when it runs low and fit a spare after a few hours of breakdown. A plant handed to an **NPC operator** runs itself (it connects every hooked-up area and orders its own supplies). A **co-op** orders its own supplies but leaves the controls to you.
 
+### The map and regional trade (M)
+
+Press **M** anywhere to open the map, and M or Esc to close it. It opens on the village seen from above, with the trucks driving through it and you and the other mayors as dots. **Scroll (or pinch / two-finger scroll on a trackpad) to zoom out**: the village shrinks into a fictional country around it. Drag to move around. The **Village** and **Country** buttons fly straight to either view.
+
+**The country.** Six places, each making and needing different goods:
+
+| Place | Time by truck | Sells (you can import) | Buys (you can export) |
+|---|---|---|---|
+| Hollin, market town | 1h 25 | almost everything, a bit pricey | most food, wheat, household goods (low) |
+| Lowmeadow, dairy valley | 1h 55 | cheap milk, biomass | wheat, bread, household goods |
+| Weald Farms | 2h 25 | cheap wheat, vegetables, biomass | household goods, milk |
+| Karsten Mine | 4h 00 | cheap fuel pellets | food (pays well), household goods |
+| Brackwater, port city | 4h 25 | cheap household goods, chlorine | food and wheat (pays well) |
+| Ironford, industrial city | 4h 35 | household goods, chlorine, fuel pellets | wheat, milk, bread, vegetables |
+
+Times are in game hours (one game hour is 50 real seconds at 1x speed).
+
+**Reading the map at a glance.**
+- Under each place, a row of **in** icons (what you can import from there) and **out** icons (what you can export to it). The ring around each icon is a traffic light: **green** = the best deal in the country for that good (counting transport), **amber** = close, **red** = clearly worse elsewhere.
+- An orange **!** on a place means a regional event: a shortage or a glut there.
+- Every shipment is a little truck on the road: **orange** import, **blue** export, **purple** your own truck, with the goods it carries next to it. Its border is a traffic light too: **green** on time, **amber** delayed (roadworks, traffic, a storm), **red** broken down (only your own trucks).
+- **Hover** a place or a truck for the details (prices, travel time, cargo, value, who it's for, arrival time). **Click** a place to trade with it, click a truck to pin its details.
+- The panel on the right shows all cargo on the road with arrival times, the depot's stock as colored bars (red low, amber getting low, green fine, blue surplus), your transport, and any daily orders.
+- The top-left of the screen always shows how much cargo is on the road and how much is delayed.
+
+**Trading.** Click a place on the map. For each good it sells you see its price, a trend arrow (since yesterday), the price "delivered" to the village, and how much it has left today. **Buy 10 / Buy 30** orders it for the Village Depot (paid from the depot's cash, so invest in the depot if it runs low). For each good it buys: **Sell 10 / Sell 30** sends it from the depot's stock, paid when it arrives. **Every day: 20** makes a standing order (a supply contract) that repeats every morning at 8:00 at the market price; stop it from the same button or the overview. The depot must be town-run or a co-op to trade from the map: a private owner trades by itself.
+
+**Who else trades.** NPC managers use the same markets: the grocery store and the bakery import what the depot can't supply, utility plants order their fuel and chemicals (fuel pellets, chlorine, biomass), and the depot exports its surplus. They pick a cheap source but avoid very slow ones. All of it shows up as trucks on the map.
+
+**Prices** mostly stay put. They wobble a little every hour, drift slowly over days, and go up a bit when you buy a lot from one place (or down when you sell a lot to it). About once a week somewhere in the country there's a **boom or a bust** for a few days: a glut of wheat at Weald Farms, a flooded shaft at Karsten Mine, a port city short of milk. It shows up in the news and as a **!** on the map.
+
+**Transport.** By default a **hired transport firm** carries everything: no management, paid per shipment (a base fee plus a bit per hour on the road). Or build a **Transport Hub** ($4,000, Build tab or a lot sign; allowed in the Works Yard, industrial areas, and mixed commercial or agricultural areas). It comes with 2 trucks and 2 driver jobs. While a truck and a driver are free, shipments use your own trucks: much cheaper per trip, but a truck drives out and back (so an import takes twice the one-way time), trucks need drivers and upkeep, and now and then one breaks down on the road. The hub is a business like the others: run it yourself (set its charge per hour, buy more trucks), make it a co-op, or hand it to an NPC owner. On the map's overview you can switch each good between "own trucks" (when one is free) and "firm only".
+
 ### Some things to try
 - The village starts out importing all of its bread, which is expensive. Build a bakery and watch bread prices drop.
 - Raise the income tax and watch happiness fall.
@@ -90,6 +123,10 @@ Press **G** to put back what you carry. Staff help slowly: they top up the hoppe
 - Turn off water imports with no Water Works and watch the town's mood fall, then people leave.
 - Hook West End up to internet by hand: open the planning table, choose "By hand", then hold E at the work site by the West End sign.
 - Build North Lane, zone North Fields residential, hook up water and electricity, and release the plots to developers.
+- Press M, zoom out, and hover the trucks. Then click Weald Farms and buy 30 wheat for the depot: watch it come in along the farm road.
+- Find a good that's cheap in one place and expensive in another. Is the long trip worth it?
+- Set up a daily milk order from Lowmeadow so the store never runs dry.
+- Build a Transport Hub on U2 and compare what a trip costs with your own trucks versus a firm.
 
 ## Setup (first time)
 
@@ -117,7 +154,7 @@ You only clone once. After that, every update is a small download of just what c
 **Trying a pull request before it is merged:** each PR lives on a branch. In Terminal:
 ```
 cd ~/Documents/slopgame
-./play.command claude/project-thread-lgxaq6     # the branch name is shown on the PR
+./play.command claude/project-thread-2k3t8e     # the branch name is shown on the PR
 ```
 That switches to the branch, pulls it and starts the game. Run `./play.command main` to go back. (GitHub Desktop: pick the branch from the **Current branch** menu, then Pull.)
 
@@ -139,7 +176,7 @@ godot --path . -- --join=192.168.1.23 --name=Friend
 godot --path . -- --host --script=showcase      # start with four plants already built, for a quick look
 godot --path . -- --host --speed=10              # start at 10x speed
 ```
-Automated checks (no window needed): `godot --headless --path . -- --host --speed=10 --autotest=100 --script=plants` builds plants, hookups and a road, repairs a broken plant by hand and prints the state. `--script=outage` switches off water imports to test people moving out.
+Automated checks (no window needed): `godot --headless --path . -- --host --speed=10 --autotest=100 --script=plants` builds plants, hookups and a road, repairs a broken plant by hand and prints the state. `--script=outage` switches off water imports to test people moving out. `--script=trade` builds a transport hub and places a few regional orders. Add `--map=1` to open the map zoomed out (or `--map=town`, `--map=1:hollin` with Hollin selected).
 
 ## Controls
 | Key | Action |
@@ -154,6 +191,7 @@ Automated checks (no window needed): `godot --headless --path . -- --host --spee
 | Esc | Close the dashboard / free the mouse (click to capture it again) |
 | F1 | Show or hide help |
 | F2 | Lower the 3D render scale (100% → 77% → 59%) if a laptop struggles |
+| M | Open or close the map (from anywhere). On the map: scroll / pinch to zoom, drag to move, + and − keys to zoom |
 
 ## Project layout
 ```
@@ -164,16 +202,21 @@ scripts/main.gd          game flow, network messages, interaction
 scripts/sim/simulation.gd   the whole economy and villager simulation (host only)
 scripts/sim/infra.gd     shared definitions: utilities, zones, plants, prices
 scripts/sim/infra_sim.gd zoning, roads, work orders, utility networks, plants, outages (host only)
+scripts/sim/region.gd    the country: places, roads, goods, travel times (shared)
+scripts/sim/region_sim.gd regional markets, orders, shipments, transport hub, booms and busts (host only)
 scripts/world/layout.gd  map layout and road graph (shared)
 scripts/world/world.gd   builds the village from primitive shapes, day/night, villagers, trucks, other mayors
 scripts/world/build.gd   helpers for the soft clay-like look
 scripts/world/infra_view.gd  zone signs, utility poles and boxes, planned roads, work sites, planning table model
 scripts/world/plant_view.gd  utility plant buildings, their machines and the hands-on controls
 scripts/player/player.gd first-person controller
+scripts/ui/region_map.gd the map (M): village view, country view, cargo, trading panel
+scripts/ui/town_map.gd   draws the village from above (map and planning table)
+scripts/ui/icons.gd      goods, places and trucks drawn from shapes
 scripts/ui/*             HUD, dashboard, planning table, charts, start menu, theme
 play.command             double-click on a Mac: update and play
 ```
 Everything is made in code from primitive shapes. There are no imported assets yet, so the look can be swapped later for CC0 models such as Kenney or Quaternius.
 
 ## Not in prototype 1
-No saving, no sound, and no menus beyond host and join. Roads can only be built where the plan has them (three planned roads), and they don't affect traffic yet. The numbers in the simulation are first guesses and need balancing as we play.
+No saving, no sound, and no menus beyond host and join. Roads can only be built where the plan has them (three planned roads), and they don't affect traffic yet. Regional transport is trucks only (no rail or ships yet), you can't build or buy anything outside the village, and mayors can't invest in regional roads yet. The numbers in the simulation are first guesses and need balancing as we play.

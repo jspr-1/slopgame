@@ -9,10 +9,10 @@ extends Node
 const FOOD := ["vegetables", "milk", "bread"]
 const RETAIL := ["vegetables", "milk", "bread", "household"]
 const BASE := {"vegetables": 4.4, "milk": 3.2, "bread": 5.2, "household": 12.0, "wheat": 1.6}      # what villagers think is a fair shop price
-const IMPORT := {"vegetables": 3.8, "milk": 2.8, "bread": 4.2, "household": 8.4, "wheat": 1.9}   # outside wholesalers sell at this
-const EXPORT := {"vegetables": 1.8, "milk": 1.4, "bread": 2.0, "household": 4.0, "wheat": 0.8}    # outside buyers pay this
+var IMPORT := {"vegetables": 3.8, "milk": 2.8, "bread": 4.2, "household": 8.4, "wheat": 1.9}   # landed price from the best regional source (updated hourly)
+var EXPORT := {"vegetables": 1.8, "milk": 1.4, "bread": 2.0, "household": 4.0, "wheat": 0.8}    # what the best regional buyer pays, after transport
 const UPKEEP := {"farm": 25.0, "warehouse": 10.0, "store": 15.0, "bakery": 15.0, "greenhouse": 10.0,
-	"waterworks": 15.0, "power_plant": 15.0, "gasworks": 15.0, "datacenter": 15.0, "exchange": 10.0}
+	"hub": 15.0, "waterworks": 15.0, "power_plant": 15.0, "gasworks": 15.0, "datacenter": 15.0, "exchange": 10.0}
 const MEALS_PER_DAY := 3.0
 const GAME_MIN_PER_SEC := 1.2   # 1440 game minutes / 1200 real seconds = a 20-minute day
 var BUILD_COSTS := {"house": 1500.0, "bakery": 3000.0, "greenhouse": 2200.0}
@@ -43,6 +43,7 @@ var _last_hour := -1
 var _decide_timer := 0.0
 var _event_seq := 0
 var infra: InfraSim
+var region: RegionSim
 
 
 func _ready() -> void:
@@ -57,6 +58,9 @@ func _ready() -> void:
 		lots.append({"id": l["id"], "kind": "", "build_kind": "", "start": 0.0, "progress": 0.0, "dev": false, "size": l["size"], "road": l["road"]})
 	infra = InfraSim.new(self)
 	infra.setup()
+	BUILD_COSTS["transport_hub"] = Region.HUB_COST
+	region = RegionSim.new(self)
+	region.setup()
 	for i in START_POP:
 		var home := _free_house()
 		if home == "":
@@ -106,8 +110,8 @@ func _init_businesses() -> void:
 
 	var wh := _new_biz("warehouse", "Village Depot", "warehouse", "coop", 1500.0, 1, 30.0)
 	wh["markup"] = 0.35
-	wh["stock"] = {"vegetables": 30.0, "milk": 20.0, "wheat": 20.0, "bread": 0.0}
-	wh["targets"] = {"vegetables": 60.0, "milk": 40.0, "wheat": 40.0, "bread": 40.0}
+	wh["stock"] = {"vegetables": 30.0, "milk": 20.0, "wheat": 20.0, "bread": 0.0, "household": 0.0}
+	wh["targets"] = {"vegetables": 60.0, "milk": 40.0, "wheat": 40.0, "bread": 40.0, "household": 20.0}
 	biz["warehouse"] = wh
 
 	var st := _new_biz("store", "Corner Grocery", "store", "npc", 1200.0, 2, 30.0)
@@ -177,7 +181,9 @@ func _reset_budget() -> void:
 # ---------------------------------------------------------------- main loop
 
 func _process(delta: float) -> void:
-	minutes += delta * GAME_MIN_PER_SEC * speed
+	var dmin := delta * GAME_MIN_PER_SEC * speed
+	minutes += dmin
+	region.process(dmin)
 	var h := int(hour())
 	if h != _last_hour:
 		var new_day := h == 0
@@ -211,6 +217,7 @@ func _hour_tick(h: int) -> void:
 		_migration()
 	_construction()
 	infra.hour_tick(h)
+	region.hour_tick(h)
 	_needs_and_happiness()
 	_record_history()
 	for b in biz.values():
@@ -221,6 +228,7 @@ func _day_tick() -> void:
 	budget_yday = budget_today.duplicate()
 	_reset_budget()
 	infra.day_tick()
+	region.day_tick()
 	for b in biz.values():
 		if b["type"] == "office":
 			continue
@@ -628,23 +636,17 @@ func _store_restock() -> void:
 				need -= q_local
 		if need > 0.0:
 			var ip: float = IMPORT[g]
-			var q_imp := minf(need, floorf((st["cash"] - 20.0) / ip))
+			var q_imp := minf(need, floorf((st["cash"] - 40.0) / ip))
 			if q_imp > 0.0:
-				st["cash"] -= q_imp * ip
-				st["costs_today"] += q_imp * ip
-				_update_cost(st, g, q_imp, ip)
 				import_cargo[g] = q_imp
 	if not local_cargo.is_empty():
 		for g in local_cargo:
 			_inc(st["pending"], g, local_cargo[g])
 		_spawn_truck(doors["warehouse"], doors["store"], 1, local_cargo, "deliver", {"to": "store"})
 	if not import_cargo.is_empty():
-		st["cash"] -= 20.0
-		st["costs_today"] += 20.0
-		for g in import_cargo:
-			_inc(st["pending"], g, import_cargo[g])
-		_spawn_truck(Layout.EDGE_EAST, doors["store"], 0, import_cargo, "deliver", {"to": "store"})
-		add_event("Corner Grocery imported %s from outside traders." % _cargo_text(import_cargo))
+		var what := region.auto_import("store", import_cargo)
+		if what != "":
+			add_event("Corner Grocery ordered %s." % what)
 
 
 func _bakery_supply() -> void:
@@ -671,12 +673,9 @@ func _bakery_supply() -> void:
 			need -= q
 		if need > 0.0:
 			var ip: float = IMPORT["wheat"]
-			var qi := minf(need, floorf((b["cash"] - 20.0) / ip))
+			var qi := minf(need, floorf((b["cash"] - 40.0) / ip))
 			if qi > 0.0:
-				b["cash"] -= qi * ip + 20.0
-				b["costs_today"] += qi * ip + 20.0
-				_inc(b["pending"], "wheat", qi)
-				_spawn_truck(Layout.EDGE_EAST, doors[b["id"]], 0, {"wheat": qi}, "deliver", {"to": b["id"]})
+				region.auto_import(b["id"], {"wheat": qi})
 
 
 func _update_cost(b: Dictionary, g: String, q: float, p: float) -> void:
@@ -703,20 +702,15 @@ func _store_pricing() -> void:
 func _warehouse_export() -> void:
 	var wh: Dictionary = biz["warehouse"]
 	var cargo := {}
-	var income := 0.0
 	for g in wh["stock"]:
 		var s: float = wh["stock"][g]
 		var t: float = wh["targets"].get(g, 40.0)
 		if s > t * 1.5:
-			var q := floorf(s - t * 1.2)
-			wh["stock"][g] -= q
-			cargo[g] = q
-			income += q * EXPORT[g]
+			cargo[g] = floorf(s - t * 1.2)
 	if not cargo.is_empty():
-		wh["cash"] += income
-		wh["revenue_today"] += income
-		_spawn_truck(doors["warehouse"], Layout.EDGE_EAST, 2, cargo, "export", {})
-		add_event("Village Depot exported surplus %s for $%d." % [_cargo_text(cargo), int(income)])
+		var what := region.auto_export("warehouse", cargo)
+		if what != "":
+			add_event("Village Depot is exporting surplus: %s. It gets paid on delivery." % what)
 
 
 func _cargo_text(cargo: Dictionary) -> String:
@@ -744,6 +738,11 @@ func _construction() -> void:
 					add_event("The %s on lot %s opened, run by an NPC operator." % [pb["name"], id])
 				else:
 					add_event("The %s on lot %s is finished (town-run). Go inside: connect the districts on the %s and get it running." % [pb["name"], id, Infra.PLANTS[l["kind"]]["board"].to_lower()])
+				continue
+			if l["kind"] == "transport_hub":
+				biz[id] = region.make_hub(id, dev)
+				_assign_jobs()
+				add_event("The Transport Hub on lot %s opened with 2 trucks. Shipments now use your own trucks when one is free (see the map, M)." % id)
 				continue
 			match l["kind"]:
 				"house":
@@ -835,6 +834,8 @@ func _truck_arrived(t: Dictionary) -> void:
 
 func apply_action(a: Dictionary, who: String, pid := 1) -> void:
 	if infra.apply_action(a, who, pid):
+		return
+	if region.apply_action(a, who):
 		return
 	var t: String = a.get("type", "")
 	var b: Dictionary = biz.get(a.get("biz", ""), {})
@@ -981,6 +982,9 @@ func public_state() -> Dictionary:
 			out[k] = b[k]
 		if b.has("plant"):
 			out["plant"] = b["plant"]
+		for k in ["trucks", "rate", "trips_today"]:
+			if b.has(k):
+				out[k] = b[k]
 		out["factor"] = snappedf(infra.biz_factor(b), 0.01)
 		out["parcel"] = infra.parcel_of(b["id"])
 		bz[b["id"]] = out
@@ -989,7 +993,7 @@ func public_state() -> Dictionary:
 		depot_prices[g] = [snappedf(depot_buy_price(g), 0.01), snappedf(depot_sell_price(g), 0.01)]
 	var pop := villagers.size()
 	var out := {
-		"clock": clock(), "day": day(), "hour": hour(), "speed": speed,
+		"clock": clock(), "day": day(), "minutes": minutes, "hour": hour(), "speed": speed,
 		"treasury": treasury, "taxes": taxes, "pop": pop, "cap": capacity(),
 		"employed": employed, "jobs_total": jobs_total,
 		"happiness": avg_happiness(), "avg_money": money / maxf(1, pop), "fed": float(fed) / maxf(1, pop),
@@ -999,4 +1003,5 @@ func public_state() -> Dictionary:
 		"base": BASE, "import": IMPORT, "export": EXPORT, "trucks": trucks.size(),
 	}
 	out.merge(infra.public())
+	out.merge(region.public())
 	return out

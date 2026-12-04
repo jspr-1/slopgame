@@ -423,16 +423,15 @@ func _npc_operators(h: int) -> void:
 
 func _order_feed(b: Dictionary, who: String) -> void:
 	var info: Dictionary = Infra.PLANTS[b["type"]]
-	var cost: float = Infra.FEED_ORDER * info["feed_price"] + 20.0
-	if b["cash"] < cost:
-		if who != "":
-			sim.add_event("The %s can't afford %d %s ($%d). Invest in it first." % [b["name"], int(Infra.FEED_ORDER), info["feed"], int(cost)])
+	var g: String = Region.FEED_GOOD.get(info["feed"], "")
+	if g == "":
 		return
-	b["cash"] -= cost
-	b["costs_today"] += cost
-	sim._spawn_truck(Layout.EDGE_EAST, sim.doors[b["id"]], 0, {info["feed"]: Infra.FEED_ORDER}, "feed", {"to": b["id"]})
+	var what := sim.region.auto_import(b["id"], {g: Infra.FEED_ORDER}, "feed")
 	if who != "":
-		sim.add_event("%s ordered %d %s for the %s ($%d). A truck is on its way." % [who, int(Infra.FEED_ORDER), info["feed"], b["name"], int(cost)])
+		if what == "":
+			sim.add_event("The %s can't afford %d %s. Invest in it first." % [b["name"], int(Infra.FEED_ORDER), info["feed"]])
+		else:
+			sim.add_event("%s ordered %s for the %s. Follow the truck on the map (M)." % [who, what, b["name"]])
 
 
 func feed_arrived(lot: String, q: float) -> void:
