@@ -49,20 +49,18 @@ func _make_sign(p: Dictionary) -> void:
 	n.position = Layout.to3(pos)
 	n.rotation.y = 0.0 if pos.y < 0.0 else PI
 	add_child(n)
-	Build.box(n, Vector3(0.12, 2.2, 0.12), Vector3(-0.9, 1.1, 0), Color("6b6f7a"), false)
-	Build.box(n, Vector3(0.12, 2.2, 0.12), Vector3(0.9, 1.1, 0), Color("6b6f7a"), false)
+	# posts stand behind the board so they never cut through the writing
+	Build.box(n, Vector3(0.12, 2.6, 0.12), Vector3(-0.9, 1.3, -0.1), Color("6b6f7a"), false)
+	Build.box(n, Vector3(0.12, 2.6, 0.12), Vector3(0.9, 1.3, -0.1), Color("6b6f7a"), false)
 	var board := Build.box(n, Vector3(2.4, 1.3, 0.08), Vector3(0, 2.0, 0), Color.WHITE)
 	board.material_override = Build.mat(Color.WHITE).duplicate()
-	var lbl := Build.label(n, "", Vector3(0, 2.15, 0.06), 26, Color("26324d"), Color.WHITE)
-	lbl.outline_size = 6
-	var back := Build.label(n, p["name"].to_upper(), Vector3(0, 2.0, -0.06), 30, Color("26324d"), Color.WHITE, Vector3(0, PI, 0))
-	back.outline_size = 6
+	var lbl := Build.label(n, "", Vector3(0, 2.13, 0.045), 26, Color("26324d"), Color(0, 0, 0, 0), Vector3.ZERO, Vector2(2.0, 0.85))
+	Build.label(n, p["name"].to_upper(), Vector3(0, 2.0, -0.045), 30, Color("26324d"), Color(0, 0, 0, 0), Vector3(0, PI, 0), Vector2(1.5, 1.1))
 	var dots := {}
 	for i in Infra.UTILS.size():
 		var u: String = Infra.UTILS[i]
 		var d := Build.put(n, Build.box_mesh(Vector3(0.34, 0.22, 0.04)), Vector3(-0.84 + i * 0.42, 1.48, 0.06), Build.mat(Color("d0d4de")), Vector3.ZERO, false)
-		var t := Build.label(n, Infra.UTIL_SHORT[u], Vector3(-0.84 + i * 0.42, 1.48, 0.085), 16, Color.WHITE, Color(0, 0, 0, 0))
-		t.outline_size = 0
+		Build.label(n, Infra.UTIL_SHORT[u], Vector3(-0.84 + i * 0.42, 1.48, 0.085), 16, Color.WHITE, Color(0, 0, 0, 0), Vector3.ZERO, Vector2(0.28, 0.16))
 		dots[u] = d
 	_signs[p["id"]] = {"node": n, "label": lbl, "board": board, "dots": dots, "key": ""}
 	var it := world._add_interact(Layout.to3(pos, 1.0), "zone_sign", "zs:" + p["id"], "Zone sign", 2.4)
@@ -278,9 +276,10 @@ func _set_road(id: String, built: bool) -> void:
 				Build.box(n, Vector3(0.1, 0.12, 0.1), p + Vector3(0, 0.72, 0), Color("f0a040"), false, Vector3.ZERO, false)
 			d2 += 6.0
 		var sp := a + dir * 6.0 + perp * 5.0
-		Build.box(n, Vector3(0.1, 1.4, 0.1), sp + Vector3(0, 0.7, 0), Color("8a5a3c"), false)
-		var lb := Build.label(n, "PLANNED ROAD\n" + rd["name"].to_upper(), sp + Vector3(0, 1.6, 0), 30, Color("f0a040"), Color("3a3a42"))
-		lb.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+		Build.box(n, Vector3(0.1, 1.9, 0.1), sp + Vector3(0, 0.95, 0), Color("8a5a3c"), false)
+		var face := atan2(perp.x, perp.z)
+		for f in [face, face + PI]:
+			Build.sign(n, "PLANNED ROAD\n" + rd["name"].to_upper(), sp + Vector3(0, 1.5, 0) + Basis(Vector3.UP, f) * Vector3(0, 0, 0.05), Vector2(1.6, 0.66), Color("3a3a42"), Color("f0a040"), Vector3(0, f, 0))
 	_roads[id] = {"node": n, "built": built}
 
 
@@ -296,8 +295,11 @@ func _make_site(w: Dictionary) -> Dictionary:
 		Build.box(n, Vector3(0.3, 0.06, 0.3), c + Vector3(0, 0.03, 0), Color("f0803c"), false, Vector3.ZERO, false)
 	Build.put(n, Build.sphere_mesh(0.8, 0.7), Vector3(0, 0.1, 0), Build.mat(Color("c9a479")), Vector3.ZERO, false)
 	Build.put(n, Build.cyl_mesh(0.03, 0.03, 1.3), Vector3(0.5, 0.6, 0.2), Build.mat(Color("8a5a3c")), Vector3(0.4, 0, 0.3), false)
-	var lbl := Build.label(n, "", Vector3(0, 2.4, 0), 28, Color("f0a040"), Color("3a3a42"))
-	lbl.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+	# a two-sided board on a post beside the mound; the progress is written on both faces
+	Build.box(n, Vector3(0.1, 2.3, 0.1), Vector3(1.9, 1.15, 0), Color("8a5a3c"), false)
+	var lbl := Build.sign(n, "", Vector3(1.9, 1.75, 0.05), Vector2(1.9, 0.8), Color("3a3a42"), Color("f0a040"))
+	var lbl_back := Build.sign(n, "", Vector3(1.9, 1.75, -0.05), Vector2(1.9, 0.8), Color("3a3a42"), Color("f0a040"), Vector3(0, PI, 0))
+	lbl.set_meta("twin", lbl_back)
 	var site := {"node": n, "label": lbl, "workers": [], "strip": null, "len": 0.0, "mode": ""}
 	if w["kind"] == "road":
 		var rd: Dictionary = Layout.PLANNED_ROADS[w["key"]]
@@ -315,6 +317,8 @@ func _update_site(site: Dictionary, w: Dictionary) -> void:
 	var pct := int(w["progress"] * 100.0)
 	var by_hand: bool = w["mode"] == "hand"
 	(site["label"] as Label3D).text = "WORK SITE: %s\n%d%%  %s" % [String(w["label"]).to_upper(), pct, "(by hand: hold E here)" if by_hand else "(crew at work)"]
+	var twin: Label3D = (site["label"] as Label3D).get_meta("twin")
+	twin.text = (site["label"] as Label3D).text
 	if site["mode"] != w["mode"]:
 		site["mode"] = w["mode"]
 		for wk in site["workers"]:
@@ -374,8 +378,7 @@ func _make_table() -> void:
 		Build.put(self, Build.box_mesh(Vector3(0.05, 0.04, 0.05)), _to_table(b["pos"]) + Vector3(0, 0.03, 0), Build.mat(Color.WHITE), Vector3.ZERO, false)
 	for h in Layout.HOUSES:
 		Build.put(self, Build.box_mesh(Vector3(0.03, 0.03, 0.03)), _to_table(h["pos"]) + Vector3(0, 0.025, 0), Build.mat(Color("e2645a")), Vector3.ZERO, false)
-	var lb := Build.label(self, "PLANNING TABLE", TABLE_POS + Vector3(0, 1.35, TABLE_SIZE.y * 0.5 + 0.1), 22, Color("2c4a8a"), Color.WHITE)
-	lb.outline_size = 6
+	Build.label(self, "PLANNING TABLE", TABLE_POS + Vector3(0, 0.94, TABLE_SIZE.y * 0.5 + 0.154), 22, Color("f4f1ea"), Color(0, 0, 0, 0), Vector3.ZERO, Vector2(2.0, 0.085))
 	world._add_interact(TABLE_POS + Vector3(0, 1.0, 0), "planning", "planning", "Planning table", 2.3)
 
 

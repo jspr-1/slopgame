@@ -40,7 +40,9 @@ static var _font: Font
 # ---------------------------------------------------------------- 3D letters
 
 ## Extruded 3D lettering. glow=true makes it light up at night (shared GLOW material).
-static func text(parent: Node3D, txt: String, pos: Vector3, height: float, color: Color, glow := false, depth := 0.06, rot_y := 0.0) -> MeshInstance3D:
+## Raised 3D letters. `pos` is the centre of the letters on the surface they stand on; the back of
+## the letters sits flush on it. With `max_w` the letters shrink so they never run past the sign.
+static func text(parent: Node3D, txt: String, pos: Vector3, height: float, color: Color, glow := false, depth := 0.06, rot_y := 0.0, max_w := 0.0) -> MeshInstance3D:
 	if _font == null:
 		var f := SystemFont.new()
 		f.font_names = PackedStringArray(["Inter", "Helvetica Neue", "Arial", "Segoe UI", "DejaVu Sans", "sans-serif"])
@@ -54,10 +56,14 @@ static func text(parent: Node3D, txt: String, pos: Vector3, height: float, color
 	tm.pixel_size = height / 46.0
 	tm.depth = depth
 	tm.curve_step = 1.0
+	if max_w > 0.0:
+		var w := tm.get_aabb().size.x
+		if w > max_w:
+			tm.pixel_size *= max_w / w
 	var mi := MeshInstance3D.new()
 	mi.mesh = tm
-	mi.position = pos + Vector3(0, 0, depth / 2)
 	mi.rotation.y = rot_y
+	mi.position = pos + Basis(Vector3.UP, rot_y) * Vector3(0, 0, depth / 2 + 0.002)
 	var key := "%s|%s" % [color.to_html(), glow]
 	if not _text_mats.has(key):
 		var m := StandardMaterial3D.new()
@@ -863,8 +869,8 @@ static func depot(k: Kit, body: Node3D, s: Vector3) -> void:
 	for x in [4.0, 9.0]:
 		k.tube(Vector3(x, 3.75, fz + 2.1), Vector3(x, 5.2, fz + 0.05), 0.03, STEEL)
 	# sign panel and wall lamps
-	k.box(Vector3(9.2, 1.3, 0.12), Vector3(0, 6.65, fz + 0.12), Color("f5f3ee"), Kit.SATIN, 0.04)
-	k.box(Vector3(9.4, 0.12, 0.16), Vector3(0, 5.95, fz + 0.12), NAVY, Kit.SATIN, 0.02)
+	k.box(Vector3(7.4, 1.3, 0.12), Vector3(0, 6.65, fz + 0.12), Color("f5f3ee"), Kit.SATIN, 0.04)   # fits between the clerestory windows
+	k.box(Vector3(7.6, 0.12, 0.16), Vector3(0, 5.95, fz + 0.12), NAVY, Kit.SATIN, 0.02)
 	for x in [-4.0, 4.0]:
 		k.wall_lamp(Vector3(x, 5.0, fz + 0.04), CHARCOAL)
 	downpipe(k, -w / 2 + 0.2, fz + 0.1, h)
@@ -925,7 +931,9 @@ static func barn(k: Kit, body: Node3D, s: Vector3) -> void:
 	k.box(Vector3(1.8, 0.12, 0.1), Vector3(0, h + 1.8, fz + 0.08), white, Kit.MATTE, 0.02)
 	k.box(Vector3(0.14, 2.0, 0.06), Vector3(0, h + 1.0, fz + 0.1), white, Kit.MATTE, 0.02, Vector3(0, 0, 0.75))
 	k.tube(Vector3(-0.6, h + 2.2, fz + 0.5), Vector3(0.6, h + 2.2, fz + 0.5), 0.05, Color("6b6f7a"))
-	k.wall_lamp(Vector3(2.5, 3.9, fz + 0.06), CHARCOAL)
+	k.wall_lamp(Vector3(2.75, 3.85, fz + 0.06), CHARCOAL)
+	# name board between the door header and the hayloft (letters go on it in World)
+	k.box(Vector3(4.4, 0.7, 0.06), Vector3(0, 4.45, fz + 0.09), white, Kit.MATTE, 0.015)
 	# silo: ribbed steel with a blue dome and a cage ladder
 	var sp := Vector3(-9.5, 0, -1.0)
 	k.cyl(2.3, 0.4, sp + Vector3(0, 0.2, 0), CONCRETE, Kit.MATTE, 28)
@@ -1085,6 +1093,9 @@ static func construction(k: Kit, body: Node3D, large: bool, progress: float) -> 
 			k.box(Vector3(hx * 2, 0.05, 0.5), Vector3(0, lv - 0.05, sd * (hz - 0.3)), WOOD.lightened(0.1), Kit.MATTE, 0.01)
 			k.tube(Vector3(-hx, lv + 1.0, sd * hz), Vector3(hx, lv + 1.0, sd * hz), 0.03, Color("f0a040"))
 		lv += 1.8
+	# two posts for the progress board, behind the barriers
+	for px in [-0.6, 0.6]:
+		k.box(Vector3(0.08, 1.85, 0.08), Vector3(px, 0.925, hz + 0.55), WOOD.darkened(0.15), Kit.MATTE, 0.01)
 	# barriers and cones along the front
 	for i in 4:
 		var bx := -hx + 1.2 + i * (hx * 2 - 2.4) / 3.0
@@ -1129,7 +1140,7 @@ static func empty_lot(k: Kit, large: bool, sz: Vector2) -> void:
 ## The wooden sign board at the front of an empty lot (text is a separate label).
 static func lot_sign(k: Kit, front: float) -> void:
 	for x in [-0.8, 0.8]:
-		k.box(Vector3(0.12, 1.7, 0.12), Vector3(x, 0.85, front), WOOD.darkened(0.15), Kit.MATTE, 0.02)
+		k.box(Vector3(0.12, 2.05, 0.12), Vector3(x, 1.025, front - 0.1), WOOD.darkened(0.15), Kit.MATTE, 0.02)   # behind the board
 	k.box(Vector3(2.3, 1.1, 0.08), Vector3(0, 1.6, front), OFFWHITE, Kit.SATIN, 0.03)
 	k.box(Vector3(2.4, 0.08, 0.14), Vector3(0, 2.2, front), DUSK_BLUE, Kit.SATIN, 0.02)
 

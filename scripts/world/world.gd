@@ -380,7 +380,7 @@ func _make_office() -> void:
 	var k := Kit.new()
 	Models.town_hall(k, b, s)
 	k.commit(b, "TownHall")
-	Models.text(b, "TOWN HALL", Vector3(0, 6.55, front + 1.0), 0.62, Models.NAVY, false, 0.08)
+	Models.text(b, "TOWN HALL", Vector3(0, 5.65, front + 1.0), 0.44, Color("f4f1ea"), false, 0.04, 0.0, 4.4)
 	# the hall: rug from the door, plants
 	Build.box(b, Vector3(3.4, 0.03, 12.5), Vector3(0, 0.06, 3.4), Color("c64f4f"), false, Vector3.ZERO, false)
 	for x in [-s.x / 2 + 1.0, s.x / 2 - 1.0]:
@@ -399,9 +399,9 @@ func _make_office() -> void:
 	_partition(b, Vector2(-5.0, -1.6), Vector2(-5.0, 0.4))
 	_partition(b, Vector2(-5.0, 2.1), Vector2(-5.0, 4.0))
 	_partition(b, Vector2(-9.6, 4.0), Vector2(-5.0, 4.0))
-	_advisor_office(b, d, "econ", Vector3(-6.6, 0, -7.4), 0.0, Vector3(-6.6, 2.9, fz + 0.1))
-	_advisor_office(b, d, "infra", Vector3(6.6, 0, -7.4), 0.0, Vector3(6.6, 2.9, fz + 0.1))
-	_advisor_office(b, d, "people", Vector3(-8.2, 0, 1.2), PI / 2, Vector3(-4.9, 2.9, 1.25))
+	_advisor_office(b, d, "econ", Vector3(-6.6, 0, -7.4), 0.0, Vector3(-6.6, 0, fz))
+	_advisor_office(b, d, "infra", Vector3(6.6, 0, -7.4), 0.0, Vector3(6.6, 0, fz))
+	_advisor_office(b, d, "people", Vector3(-8.2, 0, 1.2), PI / 2, Vector3(-5.0, 0, 1.25))
 	# the mayor's office: desk, laptop, chair, flag
 	var mz := -7.4
 	Build.box(b, Vector3(2.6, 0.85, 1.1), Vector3(0, 0.425, mz), Color("8a5a3c"), true)
@@ -411,7 +411,7 @@ func _make_office() -> void:
 	Build.box(b, Vector3(0.7, 1.1, 0.7), Vector3(0, 0.55, mz - 1.3), Color("3b4a7a"))
 	Build.put(b, Build.cyl_mesh(0.03, 0.03, 2.2), Vector3(2.6, 1.1, bz + 0.4), Build.mat(Color("c9ccd6"), 0.4))
 	Build.box(b, Vector3(0.9, 0.6, 0.03), Vector3(3.05, 1.9, bz + 0.4), Color("3fa3e0"), false)
-	Build.label(b, "MAYOR", Vector3(0, 2.9, fz + 0.1), 40, Color("2c4a8a"), Color.WHITE)
+	_door_sign(b, "MAYOR", Vector3(0, 0, fz), 0.0, 1.6, Color("2c4a8a"))
 	_add_interact(_g(d, Vector3(0, 1.0, mz + 1.2)), "laptop", "office", "Laptop", 1.9)
 	for z in [-5.0, 4.0]:
 		var light := OmniLight3D.new()
@@ -424,8 +424,16 @@ func _make_office() -> void:
 	var px := Vector3(-8.0, 0, front + 3.0)
 	Build.box(b, Vector3(0.7, 1.1, 0.5), px + Vector3(0, 0.55, 0), Color("2f6fb0"), true)
 	Build.box(b, Vector3(0.6, 0.3, 0.06), px + Vector3(0, 0.85, 0.26), Color("f6f1e4"), false, Vector3.ZERO, false)
-	Build.label(b, "NEWS", Vector3(px.x, 1.3, px.z + 0.27), 36, Color.WHITE, Color("2f6fb0"))
+	Build.label(b, "NEWS", Vector3(px.x, 0.45, px.z + 0.256), 64, Color.WHITE, Color(0, 0, 0, 0), Vector3.ZERO, Vector2(0.55, 0.2))
 	_add_interact(_g(d, px + Vector3(0, 1.0, 0.6)), "paper", "paperbox", "The Village Times", 1.8)
+
+
+## The name board over an office door: a wooden header across the gap at rail height, with the
+## board standing on it, facing the hall. `at` is the middle of the door gap on the floor.
+func _door_sign(b: StaticBody3D, txt: String, at: Vector3, yaw: float, gap: float, col: Color) -> void:
+	var basis := Basis(Vector3.UP, yaw)
+	Build.box(b, Vector3(gap + 0.1, 0.08, 0.2), at + Vector3(0, 2.74, 0), Color("a8774f"), false, Vector3(0, yaw, 0), false)
+	Build.sign(b, txt, at + Vector3(0, 2.96, 0) + basis * Vector3(0, 0, -0.03), Vector2(1.7, 0.34), col, Color.WHITE, Vector3(0, yaw, 0))
 
 
 ## A low office wall with glass on top, from a to b (local x, z; axis aligned).
@@ -455,9 +463,7 @@ func _advisor_office(b: StaticBody3D, d: Dictionary, id: String, at: Vector3, ya
 	Build.put(b, Build.sphere_mesh(0.25, 0.3), fig + Vector3(0, 1.88, 0) - basis * Vector3(0, 0, 0.03), Build.mat(Color("6b4226") if id != "infra" else Color("b7b7b7")))
 	for x in [-0.08, 0.08]:
 		Build.put(b, Build.sphere_mesh(0.035), fig + basis * Vector3(x, 1.78, 0.21), Build.mat(Color("1d1d26")), Vector3.ZERO, false)
-	var l := Build.label(b, adv["role"].to_upper(), sign_at, 34, Color.WHITE, col.darkened(0.35))
-	if yaw != 0.0:
-		l.rotation.y = yaw
+	_door_sign(b, adv["role"].to_upper(), sign_at, yaw, 1.6 if yaw == 0.0 else 1.7, col.darkened(0.35))
 	_add_interact(_g(d, at + basis * Vector3(0, 1.0, 1.6)), "advisor", "adv:" + id, "%s · %s" % [adv["name"], adv["role"]], 1.9)
 
 
@@ -485,7 +491,7 @@ func _make_store() -> void:
 		for j in 6:
 			k.sphere(0.11, cp + Vector3(-0.3 + (j % 3) * 0.3, 0.55, -0.12 + int(j / 3) * 0.24), [Color("e04f3f"), Color("f2a33a"), Color("6cc24a")][i], Kit.SATIN, 1)
 	k.commit(b, "Grocery")
-	Models.text(b, "GROCERY", Vector3(0, s.y + 0.55, front + 0.33), 0.62, Models.NAVY, false, 0.07)
+	Models.text(b, "GROCERY", Vector3(0, s.y + 0.53, front + 0.3), 0.62, Models.NAVY, false, 0.06, 0.0, 8.0)
 	for gi in RETAIL.size():
 		var good: String = RETAIL[gi]
 		var x2: float = xs[gi]
@@ -500,7 +506,7 @@ func _make_store() -> void:
 				b.add_child(mi)
 				items.append(mi)
 		shelf_items[good] = items
-		Build.label(b, good.capitalize(), Vector3(x2, 2.2, 0.55), 22, Color("2c4a3a"), Color.WHITE)
+		Build.sign(b, good.to_upper(), Vector3(x2, 1.81, 0.525), Vector2(0.9, 0.24), Color("2c4a3a"))
 		var sh := _add_interact(_g(d, Vector3(x2 + (1.0 if x2 < 0 else -1.0), 1.0, -2.0)), "shelf", "shelf:" + good, good.capitalize(), 1.6)
 		sh["good"] = good
 	for x3 in [-4.5, 4.5]:
@@ -554,7 +560,7 @@ func _make_warehouse() -> void:
 	var k := Kit.new()
 	Models.depot(k, b, s)
 	k.commit(b, "Depot")
-	Models.text(b, "DEPOT", Vector3(0, 6.62, front + 0.2), 0.75, Models.NAVY, false, 0.07)
+	Models.text(b, "DEPOT", Vector3(0, 6.65, front + 0.18), 0.75, Models.NAVY, false, 0.06, 0.0, 6.6)
 	var crate := _crate_mesh()
 	for i in 12:
 		var cx := -8.5 + (i % 4) * 1.15
@@ -595,7 +601,7 @@ func _make_farm() -> void:
 	var kb := Kit.new()
 	Models.barn(kb, b, s)
 	kb.commit(b, "Barn")
-	Models.text(b, "GREENFIELD FARM", Vector3(0, 4.35, front + 0.12), 0.42, Color("f4f1ea"), false, 0.05)
+	Models.text(b, "GREENFIELD FARM", Vector3(0, 4.45, front + 0.12), 0.4, Color("b8473a"), false, 0.04, 0.0, 4.0)
 	_add_interact(_g(d, Vector3(0, 1.0, front + 1.8)), "business", "farm", "Farm", 2.8)
 	# fields with crop rows
 	for fi in Layout.FIELDS.size():
@@ -687,7 +693,7 @@ func _make_bakery(def: Dictionary) -> StaticBody3D:
 	var k := Kit.new()
 	Models.bakery(k, b)
 	k.commit(b, "Bakery")
-	Models.text(b, "BAKERY", Vector3(0, 3.95, 4.08), 0.5, Color("8a5a3c"), false, 0.05)
+	Models.text(b, "BAKERY", Vector3(0, 4.05, 4.0), 0.5, Color("8a5a3c"), false, 0.05, 0.0, 7.0)
 	return b
 
 
@@ -706,7 +712,7 @@ func _make_hub(def: Dictionary) -> StaticBody3D:
 	var s := Models.hub(k, b, large)
 	k.commit(b, "Hub")
 	var front := s.z / 2 - 0.5
-	Models.text(b, "TRANSPORT HUB", Vector3(0, s.y - 0.82, front + 0.13), 0.5 if large else 0.36, Color("7d5fc4"), false, 0.05)
+	Models.text(b, "TRANSPORT HUB", Vector3(0, s.y - 0.6, front + 0.13), 0.5 if large else 0.4, Color("7d5fc4"), false, 0.05, 0.0, s.x * 0.6 - 0.5)
 	# a parked truck by the door
 	var t := _make_truck(3)
 	t.reparent(b, false)
@@ -727,9 +733,9 @@ func _make_construction(def: Dictionary, progress: float, extra := {}) -> Static
 	var txt := ("%d%%" % int(progress * 100)) if extra.get("active", false) else "..."
 	if extra.get("waiting", false):
 		txt = "! %d%%" % int(progress * 100)
-	Build.label(b, txt, Vector3(0, 1.6, hz + 1.06), 48, Color("f0a040") if not extra.get("waiting", false) else Color("e2463a"), Color("3a3a42"))
-	var icon := Build.label(b, Builder.STAGES[st].to_upper(), Vector3(0, 1.25, hz + 1.06), 26, Color.WHITE, Color("3a3a42"))
-	icon.visible = extra.get("active", false)
+	Build.sign(b, txt, Vector3(0, 1.5, hz + 0.59), Vector2(1.4, 0.6), Color("3a3a42"), Color("f0a040") if not extra.get("waiting", false) else Color("e2463a"))
+	if extra.get("active", false):
+		Build.sign(b, Builder.STAGES[st].to_upper(), Vector3(0, 1.0, hz + 0.59), Vector2(1.4, 0.34), Color("3a3a42"), Color.WHITE)
 	return b
 
 
@@ -742,14 +748,14 @@ func _make_empty_lot(def: Dictionary) -> StaticBody3D:
 	Models.empty_lot(k, large, sz)
 	Models.lot_sign(k, front)
 	k.commit(b, "Lot")
-	Build.add_box_shape(b, Vector3(0.12, 1.6, 0.12), Vector3(-0.8, 0.8, front))
+	Build.add_box_shape(b, Vector3(0.12, 1.6, 0.12), Vector3(-0.8, 0.8, front - 0.1))
 	var road: String = def.get("road", "")
 	var txt := ("LARGE LOT " if large else "BUILD LOT\n") + String(def["id"])
 	if large:
 		txt += "\nfor utility plants"
 	if road != "":
 		txt += "\n(needs %s)" % Layout.PLANNED_ROADS[road]["name"]
-	Build.label(b, txt, Vector3(0, 1.6, front + 0.06), 26, Color("2c4a8a"), Color.WHITE)
+	Build.label(b, txt, Vector3(0, 1.6, front + 0.045), 26, Color("2c4a8a"), Color(0, 0, 0, 0), Vector3.ZERO, Vector2(2.05, 0.9))
 	return b
 
 
