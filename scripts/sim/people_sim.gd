@@ -16,6 +16,7 @@ var by_id := {}               # person id -> person (same dicts as sim.villagers
 var max_bodies := 70
 var viewers: Array = []       # positions of the mayors, set by the game every half second
 var _next_hh := 1
+var home_cls := {}            # house id -> income class its house is built for (changes overnight)
 var _lod_timer := 0.0
 
 
@@ -205,7 +206,28 @@ func hour_tick(h: int) -> void:
 	_ensure_owners()
 
 
+## The income class each house shows: the average of its adults, with some slack so a house
+## only gets rebuilt (renovated or run down) when its people have really moved up or down.
+func update_home_cls(force := false) -> void:
+	var sums := {}
+	for v in sim.villagers:
+		if v["leaving"] or not is_adult(v):
+			continue
+		var s: Array = sums.get(v["home"], [0.0, 0])
+		s[0] += income_class(v)
+		s[1] += 1
+		sums[v["home"]] = s
+	for id in sim.house_ids():
+		if sim.home_cap(id) > Simulation.HOUSE_CAPACITY or not sums.has(id):
+			continue
+		var avg: float = sums[id][0] / float(sums[id][1])
+		var cur := int(home_cls.get(id, -1))
+		if force or cur < 0 or absf(avg - cur) >= 0.75:
+			home_cls[id] = clampi(roundi(avg), 0, 2)
+
+
 func day_tick() -> void:
+	update_home_cls()
 	var d := sim.day()
 	var age_up := d % People.AGE_DAYS == 0
 	var school := has_school()
@@ -586,5 +608,7 @@ func public() -> Dictionary:
 			names[v["id"]] = v["name"]
 		if v.get("owns", "") != "" or v.get("lobby", "") != "":
 			keys.append({"id": v["id"], "name": "%s %s" % [v["name"], v["last"]], "owns": v.get("owns", ""), "lobby": v.get("lobby", ""), "rel": snappedf(float(v.get("rel", 0.5)), 0.01)})
-	return {"people": {"adults": adults, "kids": kids, "retired": retired, "households": households.size(),
+	if home_cls.is_empty():
+		update_home_cls(true)
+	return {"people": {"home_cls": home_cls, "adults": adults, "kids": kids, "retired": retired, "households": households.size(),
 		"grid": grid, "names": names, "keys": keys, "bodies": body_count(), "school": has_school()}}
