@@ -640,7 +640,7 @@ static func town_hall(k: Kit, body: Node3D, s: Vector3) -> void:
 	for x in [-6.2, 6.2]:
 		k.planter(Vector3(x, 0, fz + 2.2), Vector2(1.4, 1.4), OFFWHITE, LEAF)
 	for i in 3:
-		var fx := -1.6 + i * 1.6 + 9.6
+		var fx := -1.6 + i * 1.6 + 8.8   # clear of the utility pole at the forecourt corner
 		k.lathe([Vector2(0.09, 0), Vector2(0.07, 0.3), Vector2(0.045, 9.0), Vector2(0.0, 9.05)], Vector3(fx - 2.0, 0, fz + 3.6), STEEL, Kit.METAL, 10)
 		k.sphere(0.09, Vector3(fx - 2.0, 9.12, fz + 3.6), SUN, Kit.METAL, 1)
 		var fc: Color = [DUSK_BLUE, CORAL, SUN][i]
