@@ -179,8 +179,14 @@ func _try_start() -> void:
 		if active().size() >= slots:
 			break
 		p["state"] = "travel"
-		var yard: Vector3 = sim.doors[Builder.ID]
-		sim._spawn_truck(yard, p["pos"], 4, {"materials": 1.0}, "crew", {"project": p["id"]})
+		p["van"] = sim._spawn_truck(Builder.ID, _site(p), 4, {"materials": 1.0}, "crew", {"project": p["id"]})
+
+
+## Where the crew parks: the lot's loading zone, or the spot on the road for road and utility jobs.
+func _site(p: Dictionary):
+	if p["kind"] in ["lot", "repair"] and sim.doors.has(String(p["key"])):
+		return String(p["key"])
+	return p["pos"]
 
 
 func crew_arrived(id: int) -> void:
@@ -256,8 +262,8 @@ func _finish_done() -> void:
 		if p["progress"] < 1.0:
 			continue
 		projects.erase(p)
-		var yard: Vector3 = sim.doors[Builder.ID]
-		sim._spawn_truck(p["pos"], yard, 4, {"materials": 1.0}, "crew_home", {})
+		if not sim.truck_release(int(p.get("van", -1)), Builder.ID):
+			sim._spawn_truck(_site(p), Builder.ID, 4, {"materials": 1.0}, "crew_home", {})
 		match p["kind"]:
 			"lot":
 				sim._construction()

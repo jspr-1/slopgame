@@ -10,7 +10,7 @@ This is **prototype 1**. It has a small walkable village, simulated villagers, a
 
 **Day and night.** One in-game day lasts 20 real minutes. Any mayor can speed it up to 2x, 5x or 10x in the dashboard (Town tab).
 
-**Villagers.** Each villager has a home, maybe a job, money, a food pantry and a happiness level. They walk to work in the morning, go shopping when their pantry runs low, sometimes stroll to the park, and go home at night. Happy villagers attract newcomers (if there are free homes). Unhappy ones leave.
+**Villagers.** Each villager has a home, maybe a job, money, a food pantry and a happiness level. They walk to work in the morning, go shopping when their pantry runs low, sometimes stroll to the park, and go home at night. They come and go through the front door, which swings open as they reach it, and shoppers queue inside the grocery by the till. Happy villagers attract newcomers (if there are free homes). Unhappy ones leave.
 
 **The supply chain.**
 
@@ -26,6 +26,7 @@ Farm / Greenhouse / Bakery --truck--> Village Depot --truck--> Corner Grocery --
 - The **grocery store** restocks from the depot first, which is cheaper. When the depot runs out it imports from another town in the region (see the map below), which costs more and takes a while to arrive.
 - **Shop prices** react to supply and demand. They go up when stock is low or customers find empty shelves, and down when stock piles up. Villagers compare prices with what they think is fair and with how much money they have, so overpriced goods don't sell.
 - The store's shelves and the depot's crates show the real stock levels.
+- Trucks park to load and unload: in painted bays by the grocery, farm, plants, builders' yard and transport hub, or in a yellow loading zone at the kerb outside smaller buildings. Depot trucks roll out of the depot's roll-up door and back into it when they're done, the transport hub's trucks wait in its bays, and builder vans stay parked at a site until the job is done. When a bay is taken, the next truck waits its turn on the road.
 - Trucks are colored by role: orange for imports, green for local deliveries, blue for exports, purple for the town's own trucks. Imports from the west (Weald Farms, Lowmeadow) come in along the farm road, the rest along the highway in the east.
 
 **Mayor and CEO.** Every business can switch at any time between:
@@ -210,7 +211,7 @@ godot --path . -- --host --speed=10              # start at 10x speed
 godot --path . -- --host --gfx=medium            # graphics: high (desktop GPU), medium (laptops, Macs), low
 godot --path . -- --host --audit-props=5         # debug: after 5 s, list any props standing inside each other
 ```
-Automated checks (no window needed): `godot --headless --path . -- --host --speed=10 --autotest=100 --script=plants` builds plants, hookups and a road, repairs a broken plant by hand and prints the state. `--script=outage` switches off water imports to test people moving out. `--script=council` hires a manager, sets a tax, carries a crate, builds and opens a bakery. `--script=trade` builds a transport hub and places a few regional orders. `--script=build` orders a house and helps the builders. `--script=crowd` fills the town with ~350 people. `--script=politics` campaigns, takes a deal, sets off a strike and a protest, and runs an election. `--script=season` starts the campaign season right away. Add `--map=1` to open the map zoomed out (or `--map=town`, `--map=1:hollin` with Hollin selected).
+Automated checks (no window needed): `godot --headless --path . -- --host --speed=10 --autotest=100 --script=plants` builds plants, hookups and a road, repairs a broken plant by hand and prints the state. `--script=outage` switches off water imports to test people moving out. `--script=council` hires a manager, sets a tax, carries a crate, builds and opens a bakery. `--script=trade` builds a transport hub and places a few regional orders. `--script=build` orders a house and helps the builders. `--script=crowd` fills the town with ~350 people. `--script=politics` campaigns, takes a deal, sets off a strike and a protest, and runs an election. `--script=season` starts the campaign season right away. `--script=entrances` sends trucks to the grocery, farm and depot and walks a few people out of their houses to the shop (pair it with `--hour=10 --pose=...` to watch). Add `--map=1` to open the map zoomed out (or `--map=town`, `--map=1:hollin` with Hollin selected).
 
 ## Controls
 | Key | Action |
@@ -251,6 +252,8 @@ scripts/world/build_view.gd builders' yard, crews and help spots
 scripts/world/politics_view.gd poll board, posters, doors to knock on
 scripts/world/life_view.gd shop signs, queues, decor, ribbons, goals board, chatter
 scripts/world/layout.gd  map layout and road graph (shared)
+scripts/world/entrances.gd doors people walk through, truck bays and garage doors per building (shared)
+scripts/world/entrance_view.gd doors that open, roll-up doors, painted bays and loading zones
 scripts/world/world.gd   builds the village from primitive shapes, day/night, villagers, trucks, other mayors
 scripts/world/build.gd   helpers for simple shapes (now with rounded edges)
 scripts/world/kit.gd     procedural model kit: bevelled boxes, lathed shapes, tubes, windows, merged per material
