@@ -41,6 +41,8 @@ var life: LifeView
 var politics_view: PoliticsView
 var build_view: BuildView
 var _builder_tier := 0
+var house_tiers := {}              # house id -> income tier its building shows (0 poor .. 2 upper)
+var house_nodes := {}              # house id -> its building
 
 
 func _ready() -> void:
@@ -234,6 +236,7 @@ func set_time(h: float) -> void:
 	window_mat.emission_energy_multiplier = lamp_on * 1.6
 	Kit.material(Kit.WINDOW).emission_energy_multiplier = lamp_on * 2.2
 	Kit.material(Kit.GLOW).emission_energy_multiplier = lamp_on * 5.0
+	ResKit.set_night(lamp_on)
 	Models.set_text_glow(lamp_on * 3.0)
 	env.ambient_light_energy = lerpf(0.4, 0.7, light_f)
 	if cloud_mat:
@@ -742,22 +745,50 @@ func _cow(root: Node3D, pos: Vector3, yaw: float) -> void:
 			Build.box(c, Vector3(0.18, 0.6, 0.18), Vector3(lx, 0.3, lz), Color("e8e8e8"), false)
 
 
-func _make_house(def: Dictionary, idx: int) -> StaticBody3D:
-	var b := Build.body_at(self, def["pos"], def["rot"], String(def["id"]))
-	var s := Layout.HOUSE_SIZE
-	var style := absi(idx) % 6
-	var k := Kit.new()
-	Models.house(k, style, s)
-	k.commit(b, "House")
-	Build.add_box_shape(b, Vector3(s.x, 6.0, s.z), Vector3(0, 3.0, 0))
-	var o3 := Layout.to3(def["pos"])
-	var fz := s.z / 2
-	Props.add_at("house", o3, def["rot"], Vector3.ZERO, Vector3(s.x, 6.0, s.z), b)
-	Props.add_at("house steps", o3, def["rot"], Vector3(0, 0, fz + 0.5), Vector3(1.9, 0.6, 1.0), b)
-	Props.add_at("mailbox", o3, def["rot"], Vector3(1.5, 0, fz + 2.9), Vector3(0.35, 1.3, 0.5), b)
-	for x in [-3.2, 3.2]:
-		Props.add_at("hedge", o3, def["rot"], Vector3(x, 0, fz + 2.6), Vector3(1.6, 0.7, 0.6), b)
+## A house from the residential kit (scripts/world/residential): family by zone and plot
+## size, layout by the residents' income tier, parts and finish by the plot's seed.
+func _make_house(def: Dictionary, _idx: int) -> StaticBody3D:
+	var id := String(def["id"])
+	var tier := int(house_tiers.get(id, _default_tier(id)))
+	house_tiers[id] = tier
+	var b := ResVillage.spawn(self, def, tier)
+	house_nodes[id] = b
+	if life:
+		life.place_house(id, b.get_meta("face"), def["rot"])
 	return b
+
+
+## Before anyone has moved in: a stable mix of tiers so the village never looks uniform.
+func _default_tier(id: String) -> int:
+	return [1, 0, 2, 1, 0, 1][absi(hash(id)) % 6]
+
+
+## Rebuild houses whose residents' income tier changed (decided overnight by the simulation).
+func _apply_house_tiers(cls: Dictionary) -> void:
+	for id in cls:
+		var t := int(cls[id])
+		if int(house_tiers.get(id, -1)) == t or not house_nodes.has(id):
+			continue
+		var old: Node = house_nodes[id]
+		if not is_instance_valid(old) or not old.name.begins_with("Res_"):
+			continue
+		house_tiers[id] = t
+		var def := _house_def(id)
+		if def.is_empty():
+			continue
+		old.name = "Res_old"
+		old.queue_free()
+		Props.forget(old)
+		var nb := _make_house(def, 0)
+		if lot_nodes.has(id):
+			lot_nodes[id]["node"] = nb
+
+
+func _house_def(id: String) -> Dictionary:
+	for h in Layout.HOUSES:
+		if h["id"] == id:
+			return h
+	return Layout.lot_by_id(id)
 
 
 func _make_simple(def: Dictionary, nm: String, fn: Callable) -> StaticBody3D:
@@ -1186,6 +1217,8 @@ func _make_street_details() -> void:
 	var cars := [[Vector3(-22.4, 0, -8.6), 0.0, 0], [Vector3(22.4, 0, 8.8), PI, 1], [Vector3(-46.0, 0, -9.5), 0.0, 2]]
 	for c in cars:
 		var cp: Vector3 = Props.find_free(c[0], Vector3(2.0, 1.5, 4.2), Basis(Vector3.UP, c[1]) * Vector3.BACK, c[1])
+		if not Props.is_free(cp, Vector3(2.0, 1.5, 4.2), c[1]):
+			continue   # no room beside this house's garden
 		k.box(Vector3(2.8, 0.05, 5.6), cp + Vector3(0, 0.025, 0), Color("cfcdc7"), Kit.MATTE, 0.02)
 		k.push(cp, c[1])
 		match int(c[2]):
@@ -1459,6 +1492,7 @@ func apply_state(s: Dictionary) -> void:
 	politics_view.apply(s)
 	infra_view.apply(s)
 	life.apply(s)
+	_apply_house_tiers(s.get("people", {}).get("home_cls", {}))
 	set_npc_names(s.get("people", {}).get("names", {}))
 	var carrying: Dictionary = s.get("carry", {}).get(str(multiplayer.get_unique_id()), {})
 	if biz.has("store"):

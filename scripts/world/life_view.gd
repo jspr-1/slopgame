@@ -27,7 +27,9 @@ func _ready() -> void:
 	for m in [1, 2, 3]:
 		_faces[m] = _face_texture(m)
 	for h in Layout.HOUSES:
-		_houses[h["id"]] = _house_decor(h, Layout.HOUSE_SIZE.z)
+		var b: Node = world.house_nodes.get(h["id"])
+		var face: Vector3 = b.get_meta("face") if b and b.has_meta("face") else Layout.to3(h["pos"]) + Basis(Vector3.UP, h["rot"]) * Vector3(0, 0, Layout.HOUSE_SIZE.z * 0.5)
+		place_house(h["id"], face, h["rot"])
 	_make_goals_board()
 
 
@@ -204,25 +206,32 @@ func _sub_number(b: Dictionary) -> String:
 
 # ---------------------------------------------------------------- houses
 
-func _house_decor(def: Dictionary, depth: float) -> Dictionary:
-	var basis := Basis(Vector3.UP, def["rot"])
-	var n := basis * Vector3(0, 0, 1)
-	var t := basis * Vector3(1, 0, 0)
-	var face := Layout.to3(def["pos"]) + n * (depth * 0.5 + 0.05)
+## Worn / lively touches on a house front. `face` is the front wall at the door; houses are
+## rebuilt when their residents' income changes, so the decor moves with the wall.
+func place_house(id: String, face: Vector3, yaw: float) -> void:
+	if not _houses.has(id):
+		_houses[id] = _house_decor()
+	for k in ["worn", "lively"]:
+		var n: Node3D = _houses[id][k]
+		n.position = face
+		n.rotation = Vector3(0, yaw, 0)
+
+
+func _house_decor() -> Dictionary:
 	var worn := Node3D.new()
 	add_child(worn)
 	for i in 2:
-		var g := Build.box(worn, Vector3(1.4, 1.0, 0.04), face + t * (-2.0 + i * 4.0) + Vector3(0, 1.3, 0), Color(0.25, 0.22, 0.18), false, Vector3(0, def["rot"], 0), false)
+		var g := Build.box(worn, Vector3(1.0, 0.8, 0.04), Vector3(-1.9 + i * 3.8, 1.2, 0.06), Color(0.25, 0.22, 0.18), false, Vector3.ZERO, false)
 		g.transparency = 0.5
 	for i in 4:
-		Build.put(worn, Build.sphere_mesh(0.2, 0.28), face + t * (-3.0 + i * 2.0) + n * 0.2, Build.mat(Color("6f8f3a")), Vector3.ZERO, false)
+		Build.put(worn, Build.sphere_mesh(0.2, 0.28), Vector3(-3.0 + i * 2.0, 0, 0.25), Build.mat(Color("6f8f3a")), Vector3.ZERO, false)
 	var lively := Node3D.new()
 	add_child(lively)
 	for sgn in [-1.0, 1.0]:
-		var p: Vector3 = face + n * 0.25 + t * sgn * 2.4 + Vector3(0, 1.0, 0)
-		Build.box(lively, Vector3(1.3, 0.25, 0.3), p, Color("b06a3c"), false, Vector3(0, def["rot"], 0), false)
-		for k in 4:
-			Build.put(lively, Build.sphere_mesh(0.12), p + t * (-0.45 + k * 0.3) + Vector3(0, 0.2, 0), Build.mat([Color("e2645a"), Color("f2c94c"), Color("e083c9"), Color("8fd0ff")][k]), Vector3.ZERO, false)
+		var p := Vector3(sgn * 1.6, 0.9, 0.2)
+		Build.box(lively, Vector3(0.9, 0.22, 0.26), p, Color("b06a3c"), false, Vector3.ZERO, false)
+		for k in 3:
+			Build.put(lively, Build.sphere_mesh(0.11), p + Vector3(-0.3 + k * 0.3, 0.18, 0), Build.mat([Color("e2645a"), Color("f2c94c"), Color("e083c9")][k]), Vector3.ZERO, false)
 	worn.visible = false
 	lively.visible = false
 	return {"worn": worn, "lively": lively}
@@ -292,8 +301,9 @@ func apply(s: Dictionary) -> void:
 	var homes: Dictionary = s.get("council", {}).get("homes", {})
 	for l in s.get("lots", []):
 		if l["kind"] == "house" and not _houses.has(l["id"]):
-			var def := Layout.lot_by_id(l["id"])
-			_houses[l["id"]] = _house_decor(def, Layout.lot_depth(def))
+			var b: Node = world.house_nodes.get(l["id"])
+			if b and is_instance_valid(b) and b.has_meta("face"):
+				place_house(l["id"], b.get_meta("face"), Layout.lot_by_id(l["id"])["rot"])
 	for hid in _houses:
 		var hv: float = homes.get(hid, -1.0)
 		(_houses[hid]["worn"] as Node3D).visible = hv >= 0.0 and hv < 0.35
