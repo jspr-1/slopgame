@@ -232,8 +232,8 @@ func set_time(h: float) -> void:
 		l.visible = lamp_on > 0.05
 	lamp_mat.emission_energy_multiplier = lamp_on * 4.0
 	window_mat.emission_energy_multiplier = lamp_on * 1.6
-	Kit.material(Kit.WINDOW).emission_energy_multiplier = lamp_on * 2.2
-	Kit.material(Kit.GLOW).emission_energy_multiplier = lamp_on * 5.0
+	(Kit.material(Kit.WINDOW) as StandardMaterial3D).emission_energy_multiplier = lamp_on * 2.2
+	(Kit.material(Kit.GLOW) as StandardMaterial3D).emission_energy_multiplier = lamp_on * 5.0
 	Models.set_text_glow(lamp_on * 3.0)
 	env.ambient_light_energy = lerpf(0.4, 0.7, light_f)
 	if cloud_mat:

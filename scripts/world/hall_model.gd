@@ -109,10 +109,10 @@ static func _plinth(k: Kit, body: Node3D) -> void:
 			var w := 2.0 * R_STONE * sin((a1 - a0) * 0.5)
 			var tone := STONE_DK.lightened(rng.randf_range(-0.04, 0.05))
 			var r := R_STONE * cos((a1 - a0) * 0.5) - 0.17
-			_ring_box(k, r, am, Vector3(w - 0.035, y1 - y0 - 0.035, 0.34), (y0 + y1) * 0.5, tone, Kit.MATTE, 0.025)
+			_ring_box(k, r, am, Vector3(w - 0.035, y1 - y0 - 0.035, 0.34), (y0 + y1) * 0.5, tone, Kit.SLATE, 0.025)
 	# a service door at the back, left
 	k.push(at(R_STONE, PI + 0.55), PI + 0.55)
-	k.box(Vector3(1.5, 2.45, 0.2), Vector3(0, 1.4, 0.02), BRONZE, Kit.SATIN, 0.02)
+	k.box(Vector3(1.5, 2.45, 0.2), Vector3(0, 1.4, 0.02), BRONZE, Kit.BRONZE, 0.02)
 	k.box(Vector3(1.2, 2.2, 0.12), Vector3(0, 1.28, 0.08), GRAPHITE, Kit.SATIN, 0.01)
 	k.box(Vector3(0.05, 0.35, 0.05), Vector3(0.42, 1.2, 0.17), Models.STEEL, Kit.METAL, 0.01)
 	k.box(Vector3(1.9, 0.08, 0.9), Vector3(0, 2.75, 0.45), GRAPHITE, Kit.SATIN, 0.02)
@@ -121,7 +121,7 @@ static func _plinth(k: Kit, body: Node3D) -> void:
 	k.pop()
 	# shadow gap and bronze coping between stone and timber
 	k.lathe([Vector2(R_STONE - 0.08, 3.28), Vector2(R_STONE - 0.08, 3.36)], Vector3.ZERO, JOINT, Kit.MATTE, 96)
-	k.lathe([Vector2(R_STONE + 0.02, 3.36), Vector2(R_STONE + 0.02, 3.4)], Vector3.ZERO, BRONZE, Kit.SATIN, 96)
+	k.lathe([Vector2(R_STONE + 0.02, 3.36), Vector2(R_STONE + 0.02, 3.4)], Vector3.ZERO, BRONZE, Kit.BRONZE, 96)
 	# collision: the round wall, open at the entrance cut
 	var cn := 40
 	var cstep := arc / cn
@@ -138,19 +138,19 @@ static func _entrance(k: Kit, body: Node3D) -> void:
 	var cz := chord_z()
 	var depth := cz - GLASS_Z
 	# flat stone face above the cut, carrying the name in brass
-	k.box(Vector3(DOOR_HALF * 2.0, PLINTH_H - 0.12 - DOOR_H, depth + 0.3), Vector3(0, (DOOR_H + PLINTH_H - 0.12) * 0.5, GLASS_Z + depth * 0.5 - 0.15), STONE_DK, Kit.MATTE, 0.03)
+	k.box(Vector3(DOOR_HALF * 2.0, PLINTH_H - 0.12 - DOOR_H, depth + 0.3), Vector3(0, (DOOR_H + PLINTH_H - 0.12) * 0.5, GLASS_Z + depth * 0.5 - 0.15), STONE_DK, Kit.SLATE, 0.03)
 	# bronze frame round the cut
-	k.box(Vector3(DOOR_HALF * 2.0 + 0.2, 0.12, 0.16), Vector3(0, DOOR_H + 0.06, cz + 0.02), BRONZE, Kit.SATIN, 0.02)
+	k.box(Vector3(DOOR_HALF * 2.0 + 0.2, 0.12, 0.16), Vector3(0, DOOR_H + 0.06, cz + 0.02), BRONZE, Kit.BRONZE, 0.02)
 	for s in [-1.0, 1.0]:
-		k.box(Vector3(0.12, DOOR_H + 0.1, 0.16), Vector3(s * (DOOR_HALF + 0.04), DOOR_H * 0.5 + 0.05, cz + 0.02), BRONZE, Kit.SATIN, 0.02)
+		k.box(Vector3(0.12, DOOR_H + 0.1, 0.16), Vector3(s * (DOOR_HALF + 0.04), DOOR_H * 0.5 + 0.05, cz + 0.02), BRONZE, Kit.BRONZE, 0.02)
 		# side cheeks of the cut, in stone
-		k.box(Vector3(0.36, DOOR_H, depth + 0.4), Vector3(s * (DOOR_HALF - 0.18), DOOR_H * 0.5, GLASS_Z + depth * 0.5 - 0.2), STONE_DK.lightened(0.03), Kit.MATTE, 0.02)
+		k.box(Vector3(0.36, DOOR_H, depth + 0.4), Vector3(s * (DOOR_HALF - 0.18), DOOR_H * 0.5, GLASS_Z + depth * 0.5 - 0.2), STONE_DK.lightened(0.03), Kit.SLATE, 0.02)
 		Build.add_box_shape(body, Vector3(0.36, DOOR_H, depth + 0.4), Vector3(s * (DOOR_HALF - 0.18), DOOR_H * 0.5, GLASS_Z + depth * 0.5 - 0.2))
 	# timber soffit with downlights
-	k.box(Vector3(DOOR_HALF * 2.0 - 0.72, 0.04, depth + 0.1), Vector3(0, DOOR_H - 0.02, GLASS_Z + depth * 0.5), TIMBER[0], Kit.MATTE, 0.0)
+	k.box(Vector3(DOOR_HALF * 2.0 - 0.72, 0.04, depth + 0.1), Vector3(0, DOOR_H - 0.02, GLASS_Z + depth * 0.5), TIMBER[0], Kit.TIMBER, 0.0)
 	var sx := -DOOR_HALF + 0.55
 	while sx < DOOR_HALF - 0.4:
-		k.box(Vector3(0.05, 0.05, depth + 0.1), Vector3(sx, DOOR_H - 0.05, GLASS_Z + depth * 0.5), TIMBER_DK, Kit.MATTE, 0.0)
+		k.box(Vector3(0.05, 0.05, depth + 0.1), Vector3(sx, DOOR_H - 0.05, GLASS_Z + depth * 0.5), TIMBER_DK, Kit.TIMBER, 0.0)
 		sx += 0.32
 	for x in [-1.9, 0.0, 1.9]:
 		k.cyl(0.12, 0.03, Vector3(x, DOOR_H - 0.075, GLASS_Z + depth * 0.5), Color("fff1d8"), Kit.GLOW, 12, Vector3.ZERO, 0.0)
@@ -174,20 +174,20 @@ static func _entrance(k: Kit, body: Node3D) -> void:
 		k.box(Vector3(0.09, DOOR_H, 0.14), Vector3(s * GAP_HALF, DOOR_H * 0.5, GLASS_Z - 0.05), FRAME, Kit.SATIN, 0.01)
 	# door mat and threshold
 	k.box(Vector3(GAP_HALF * 2.0 - 0.2, 0.025, depth - 0.2), Vector3(0, 0.085, GLASS_Z + depth * 0.5), Color("4a4d55"), Kit.MATTE, 0.0)
-	k.box(Vector3(GAP_HALF * 2.0, 0.02, 0.24), Vector3(0, 0.08, GLASS_Z - 0.05), BRONZE, Kit.SATIN, 0.0)
+	k.box(Vector3(GAP_HALF * 2.0, 0.02, 0.24), Vector3(0, 0.08, GLASS_Z - 0.05), BRONZE, Kit.BRONZE, 0.0)
 
 
 # ---------------------------------------------------------------- timber drum
 
 static func _drum(k: Kit) -> void:
 	# soffit under the overhang
-	k.lathe([Vector2(R_STONE - 0.05, 3.4), Vector2(R_SLAT + 0.1, 3.4)], Vector3.ZERO, TIMBER_DK.lightened(0.25), Kit.MATTE, 128)
+	k.lathe([Vector2(R_STONE - 0.05, 3.4), Vector2(R_SLAT + 0.1, 3.4)], Vector3.ZERO, TIMBER_DK.lightened(0.25), Kit.TIMBER, 128)
 	# backing wall above and below the window band (dark, like the gaps in the moodboard)
-	k.lathe([Vector2(R_WALL, 3.4), Vector2(R_WALL, WIN_Y0)], Vector3.ZERO, TIMBER_DK, Kit.MATTE, 128)
-	k.lathe([Vector2(R_WALL, WIN_Y1), Vector2(R_WALL, DRUM_TOP)], Vector3.ZERO, TIMBER_DK, Kit.MATTE, 128)
+	k.lathe([Vector2(R_WALL, 3.4), Vector2(R_WALL, WIN_Y0)], Vector3.ZERO, TIMBER_DK, Kit.TIMBER, 128)
+	k.lathe([Vector2(R_WALL, WIN_Y1), Vector2(R_WALL, DRUM_TOP)], Vector3.ZERO, TIMBER_DK, Kit.TIMBER, 128)
 	# window band: sill and head in bronze
-	k.lathe([Vector2(R_WALL, WIN_Y0 - 0.05), Vector2(R_WALL + 0.16, WIN_Y0 - 0.05), Vector2(R_WALL + 0.16, WIN_Y0), Vector2(R_WALL, WIN_Y0 + 0.02)], Vector3.ZERO, BRONZE, Kit.SATIN, 128)
-	k.lathe([Vector2(R_WALL, WIN_Y1 - 0.02), Vector2(R_WALL + 0.1, WIN_Y1), Vector2(R_WALL, WIN_Y1 + 0.04)], Vector3.ZERO, BRONZE, Kit.SATIN, 128)
+	k.lathe([Vector2(R_WALL, WIN_Y0 - 0.05), Vector2(R_WALL + 0.16, WIN_Y0 - 0.05), Vector2(R_WALL + 0.16, WIN_Y0), Vector2(R_WALL, WIN_Y0 + 0.02)], Vector3.ZERO, BRONZE, Kit.BRONZE, 128)
+	k.lathe([Vector2(R_WALL, WIN_Y1 - 0.02), Vector2(R_WALL + 0.1, WIN_Y1), Vector2(R_WALL, WIN_Y1 + 0.04)], Vector3.ZERO, BRONZE, Kit.BRONZE, 128)
 	var bays := 64
 	var step := TAU / bays
 	var rng := RandomNumberGenerator.new()
@@ -205,13 +205,13 @@ static func _drum(k: Kit) -> void:
 		# fins: a broad one on the mullion, a slim one in front of the glass
 		var c1: Color = TIMBER[rng.randi() % TIMBER.size()]
 		var c2: Color = TIMBER[rng.randi() % TIMBER.size()]
-		_ring_box(k, R_SLAT - 0.18, a0, Vector3(0.2, DRUM_TOP - 3.42, 0.36), (DRUM_TOP + 3.42) * 0.5, c1, Kit.MATTE, 0.03)
+		_ring_box(k, R_SLAT - 0.18, a0, Vector3(0.2, DRUM_TOP - 3.42, 0.36), (DRUM_TOP + 3.42) * 0.5, c1, Kit.TIMBER, 0.03)
 		for f in [1.0 / 3.0, 2.0 / 3.0]:
-			_ring_box(k, R_SLAT - 0.15, a0 + step * f, Vector3(0.11, DRUM_TOP - 3.42, 0.28), (DRUM_TOP + 3.42) * 0.5, c2.darkened(0.04 * f), Kit.MATTE, 0.025)
+			_ring_box(k, R_SLAT - 0.15, a0 + step * f, Vector3(0.11, DRUM_TOP - 3.42, 0.28), (DRUM_TOP + 3.42) * 0.5, c2.darkened(0.04 * f), Kit.TIMBER, 0.025)
 	# crown: timber fascia, dark coping
-	k.lathe([Vector2(R_WALL, DRUM_TOP), Vector2(R_SLAT + 0.12, DRUM_TOP), Vector2(R_SLAT + 0.12, DRUM_TOP + 0.5)], Vector3.ZERO, Color("c99866"), Kit.MATTE, 128)
+	k.lathe([Vector2(R_WALL, DRUM_TOP), Vector2(R_SLAT + 0.12, DRUM_TOP), Vector2(R_SLAT + 0.12, DRUM_TOP + 0.5)], Vector3.ZERO, Color("c99866"), Kit.TIMBER, 128)
 	k.lathe([Vector2(R_SLAT + 0.16, DRUM_TOP + 0.5), Vector2(R_SLAT + 0.16, DRUM_TOP + 0.62), Vector2(R_IN + 0.1, DRUM_TOP + 0.62)], Vector3.ZERO, FRAME, Kit.SATIN, 128)
-	k.lathe([Vector2(R_SLAT + 0.12, DRUM_TOP - 0.02), Vector2(R_SLAT + 0.14, DRUM_TOP + 0.02)], Vector3.ZERO, BRONZE, Kit.SATIN, 128)
+	k.lathe([Vector2(R_SLAT + 0.12, DRUM_TOP - 0.02), Vector2(R_SLAT + 0.14, DRUM_TOP + 0.02)], Vector3.ZERO, BRONZE, Kit.BRONZE, 128)
 
 
 # ---------------------------------------------------------------- roof
@@ -222,7 +222,7 @@ static func _roof(k: Kit) -> void:
 	k.lathe([Vector2(R_IN + 0.1, DRUM_TOP + 0.62), Vector2(R_IN + 0.1, DRUM_TOP)], Vector3.ZERO, Color("8e8c86"), Kit.MATTE, 96)
 	# a walkway ring of pale slabs and the dark curb the crystal stands on
 	k.lathe([Vector2(9.6, DRUM_TOP + 0.03), Vector2(10.9, DRUM_TOP + 0.03), Vector2(10.9, DRUM_TOP + 0.07), Vector2(9.6, DRUM_TOP + 0.07)], Vector3.ZERO, ROOF.darkened(0.12), Kit.MATTE, 96)
-	k.lathe([Vector2(7.0, DRUM_TOP), Vector2(7.0, DRUM_TOP + 0.45), Vector2(6.6, DRUM_TOP + 0.5)], Vector3.ZERO, STONE_DK, Kit.MATTE, 64)
+	k.lathe([Vector2(7.0, DRUM_TOP), Vector2(7.0, DRUM_TOP + 0.45), Vector2(6.6, DRUM_TOP + 0.5)], Vector3.ZERO, STONE_DK, Kit.SLATE, 64)
 	k.cyl(6.62, 0.1, Vector3(0, DRUM_TOP + 0.45, 0), Color("4a4d55"), Kit.MATTE, 64, Vector3.ZERO, 0.0)
 	# a roof hatch and a couple of low vents at the back
 	k.box(Vector3(1.0, 0.45, 1.0), Vector3(-3.5, DRUM_TOP + 0.22, -9.2), Color("c9c9c4"), Kit.MATTE, 0.05)
@@ -309,7 +309,7 @@ static func _crystal(k: Kit) -> void:
 		# Kit.poly wants the points so that (b-a)x(c-a) points into the solid
 		var face := [a, c, b]
 		var tone := CRYSTAL.lightened(rng.randf_range(-0.08, 0.12)) if nrm.y < 0.55 else CRYSTAL.lightened(rng.randf_range(0.08, 0.2))
-		k.poly(face, tone, Kit.SATIN)
+		k.poly(face, tone, Kit.FACET)
 		var area := (b - a).cross(c - a).length() * 0.5
 		var window := area > 3.0 and nrm.y < 0.8 and (fi % 3 == 1)
 		if window:
@@ -411,7 +411,7 @@ static func _shell(k: Kit, body: Node3D) -> void:
 static func _forecourt(k: Kit, body: Node3D) -> void:
 	var cz := chord_z()
 	# paved ring path round the drum
-	k.lathe([Vector2(R_STONE + 0.2, 0.04), Vector2(13.4, 0.04), Vector2(13.4, 0.0)], Vector3.ZERO, PAVING, Kit.MATTE, 96)
+	k.lathe([Vector2(R_STONE + 0.2, 0.04), Vector2(13.4, 0.04), Vector2(13.4, 0.0)], Vector3.ZERO, PAVING, Kit.SLATE, 96)
 	k.lathe([Vector2(13.4, 0.0), Vector2(13.4, 0.07), Vector2(13.5, 0.07), Vector2(13.5, 0.0)], Vector3.ZERO, STONE_LT.darkened(0.08), Kit.MATTE, 96)
 	for i in 72:
 		var a := i * TAU / 72.0
@@ -420,7 +420,7 @@ static func _forecourt(k: Kit, body: Node3D) -> void:
 	var z0 := 7.0
 	var z1 := 16.05
 	var x1 := 9.6
-	k.box(Vector3(x1 * 2.0, 0.05, z1 - z0), Vector3(0, 0.025, (z0 + z1) * 0.5), PAVING, Kit.MATTE, 0.0)
+	k.box(Vector3(x1 * 2.0, 0.05, z1 - z0), Vector3(0, 0.025, (z0 + z1) * 0.5), PAVING, Kit.SLATE, 0.0)
 	var x := -x1 + 1.6
 	while x < x1 - 0.1:
 		k.box(Vector3(0.025, 0.012, z1 - z0), Vector3(x, 0.052, (z0 + z1) * 0.5), PAVING.darkened(0.1), Kit.MATTE, 0.0)
@@ -440,13 +440,13 @@ static func _forecourt(k: Kit, body: Node3D) -> void:
 		for i in segs:
 			var a: float = s * lerpf(a0, a1, (i + 0.5) / segs)
 			var w := 14.6 * (a1 - a0) / segs + 0.04
-			_ring_box(k, 14.65, a, Vector3(w, 0.5, 0.22), 0.25, STONE_DK.lightened(0.08), Kit.MATTE, 0.02)
-			_ring_box(k, 13.65, a, Vector3(w * 0.94, 0.5, 0.22), 0.25, STONE_DK.lightened(0.08), Kit.MATTE, 0.02)
+			_ring_box(k, 14.65, a, Vector3(w, 0.5, 0.22), 0.25, STONE_DK.lightened(0.08), Kit.SLATE, 0.02)
+			_ring_box(k, 13.65, a, Vector3(w * 0.94, 0.5, 0.22), 0.25, STONE_DK.lightened(0.08), Kit.SLATE, 0.02)
 			_ring_box(k, 14.15, a, Vector3(w, 0.04, 0.8), 0.44, Color("6b5444"), Kit.MATTE, 0.0)
 			if i % 2 == 0:
 				k.blob(Vector3(0.55, 0.42, 0.42), at(14.15, a, 0.7), Models.LEAF_DEEP if i % 4 == 0 else Models.LEAF, Kit.LEAF, 1, i + int(s * 5), 0.12)
 		for e in [a0, a1]:
-			_ring_box(k, 14.15, s * e, Vector3(0.22, 0.5, 1.22), 0.25, STONE_DK.lightened(0.08), Kit.MATTE, 0.02)
+			_ring_box(k, 14.15, s * e, Vector3(0.22, 0.5, 1.22), 0.25, STONE_DK.lightened(0.08), Kit.SLATE, 0.02)
 		# a slim birch in each planter
 		var tp := at(14.15, s * deg_to_rad(48.0))
 		k.cyl(0.07, 3.0, tp + Vector3(0, 1.9, 0), Color("ece7dc"), Kit.MATTE, 8)
@@ -461,13 +461,13 @@ static func _forecourt(k: Kit, body: Node3D) -> void:
 		k.cyl(0.09, 0.03, p, Color("fff1d8"), Kit.GLOW, 10, Vector3.ZERO, 0.0)
 		k.cyl(0.12, 0.02, p - Vector3(0, 0.01, 0), FRAME, Kit.SATIN, 10, Vector3.ZERO, 0.0)
 	# name monument: a low slate block, brass letters added by World
-	k.box(Vector3(3.4, 0.85, 0.55), Vector3(-6.8, 0.425 + 0.05, 14.7), STONE_DK, Kit.MATTE, 0.04)
-	k.box(Vector3(3.5, 0.06, 0.62), Vector3(-6.8, 0.9, 14.7), BRONZE, Kit.SATIN, 0.02)
+	k.box(Vector3(3.4, 0.85, 0.55), Vector3(-6.8, 0.425 + 0.05, 14.7), STONE_DK, Kit.SLATE, 0.04)
+	k.box(Vector3(3.5, 0.06, 0.62), Vector3(-6.8, 0.9, 14.7), BRONZE, Kit.BRONZE, 0.02)
 	Build.add_box_shape(body, Vector3(3.4, 0.9, 0.55), Vector3(-6.8, 0.45, 14.7))
 	# flagpoles on the right, flags flying away from the street corner
 	for i in 3:
 		var fp := Vector3(5.2 + i * 1.4, 0, 14.4)
-		k.cyl(0.16, 0.12, fp + Vector3(0, 0.1, 0), STONE_DK, Kit.MATTE, 12)
+		k.cyl(0.16, 0.12, fp + Vector3(0, 0.1, 0), STONE_DK, Kit.SLATE, 12)
 		k.lathe([Vector2(0.075, 0), Vector2(0.06, 0.3), Vector2(0.04, 8.6), Vector2(0.0, 8.65)], fp + Vector3(0, 0.15, 0), Models.STEEL, Kit.METAL, 10)
 		k.sphere(0.08, fp + Vector3(0, 8.85, 0), BRASS, Kit.METAL, 1)
 		var fc: Color = [Models.DUSK_BLUE, Models.CORAL, Models.SUN][i]

@@ -17,6 +17,10 @@ const WINDOW := "window"    # glazing that glows warm at night
 const CLEAR := "clear"      # see-through glass (shop fronts, greenhouse)
 const GLOW := "glow"        # lamp heads, signs: glow at night
 const LEAF := "leaf"        # foliage: matte with a little translucency feel
+const TIMBER := "timber"    # wood with procedural grain (Surfaces)
+const SLATE := "slate"      # stone with mottling and fine veins (Surfaces)
+const FACET := "facet"      # dark brushed-metal panels (Surfaces)
+const BRONZE := "bronze"    # satin bronze trim (Surfaces)
 
 static var _mats := {}
 static var _templates := {}
@@ -28,8 +32,12 @@ var _stack: Array[Transform3D] = [Transform3D.IDENTITY]
 # ---------------------------------------------------------------- materials
 
 ## The shared material for a class. World changes WINDOW/GLOW emission for day and night.
-static func material(cls: String) -> StandardMaterial3D:
+static func material(cls: String) -> Material:
 	if _mats.has(cls):
+		return _mats[cls]
+	var surf: Dictionary = {TIMBER: Surfaces.WOOD, SLATE: Surfaces.STONE, FACET: Surfaces.FACET, BRONZE: Surfaces.BRONZE}
+	if surf.has(cls):
+		_mats[cls] = Surfaces.make(surf[cls])
 		return _mats[cls]
 	var m := StandardMaterial3D.new()
 	m.vertex_color_use_as_albedo = true
