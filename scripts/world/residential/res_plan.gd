@@ -364,10 +364,19 @@ func _gc(size: Vector2) -> void:
 		for offset in [-1.45, 0.0, 1.45]:
 			put("shrub_lilac", bed_x + offset, 0, hz, offset, 0.75)
 	var zt := (zc + 2.0 + zend) / 2.0
-	var tree_x := (cx0 + 1.8) * 0.78
 	lay("paving", -0.8, zc + 1.6 if tier == 0 else zc, 0.8, d / 2, 0.03)
-	var tree_name: String = ["tree_birch_1", "tree_fruit_3", "tree_birch_2"][tier]
-	put(tree_name, tree_x, 0, zt, 0.35, 0.9)
+	var tree_name := "tree_gc_fruit" if tier == 1 else "tree_gc_birch"
+	var canopy: Array = ResKit.module(tree_name)["aabb"]
+	var canopy_radius := maxf(maxf(absf(canopy[0]), absf(canopy[3])), maxf(absf(canopy[2]), absf(canopy[5])))
+	# Reserve the full socket projection and keep the path clear of canopy.
+	var planting_left := cx0 + 2.2
+	var planting_right := -1.0
+	var tree_x := (planting_left + planting_right) / 2.0
+	var side_radius := (planting_right - planting_left) / 2.0
+	var rear_radius := zt - (zc + 2.2)
+	var tree_scale := minf(1.0, minf(side_radius, rear_radius) / canopy_radius)
+	if tree_scale > 0.0:
+		put(tree_name, tree_x, 0, zt, 0.35, tree_scale)
 	put("bench", -tree_x, 0, zt, -PI / 2)
 	doors.push_front(Vector3(0, 0, d / 2 + 0.6))
 

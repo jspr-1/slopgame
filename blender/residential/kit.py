@@ -12,6 +12,7 @@ Every module is tagged with family, kind, placement (ground / upper / roof / sit
 parts, the socket type. kit.json carries the tags, socket positions and envelopes.
 """
 import math
+import random
 from lib import (Geo, Frame, FRONT, V, T, front_at, back_at, left_at, right_at, window, door, lamp,
                  railing, pot_plant, shrub, poly_wall, slope_axes)
 
@@ -427,6 +428,25 @@ def gc_corner_roof(chim=True):
     return g
 
 
+def gc_rounded_timber(g, x0, x1, y0, y1, z0, z1, radius):
+    """Timber with a rounded plan profile and flat end grain."""
+    outline = []
+    for x, z, start in ((x1 - radius, z1 - radius, 0),
+                        (x0 + radius, z1 - radius, 90),
+                        (x0 + radius, z0 + radius, 180),
+                        (x1 - radius, z0 + radius, 270)):
+        for step in range(4):
+            angle = math.radians(start + step * 30)
+            outline.append((x + radius * math.cos(angle), z + radius * math.sin(angle)))
+    bottom = [V(x, y0, z) for x, z in outline]
+    top = [V(x, y1, z) for x, z in outline]
+    for i in range(len(outline)):
+        j = (i + 1) % len(outline)
+        g.quad("timber", bottom[j], bottom[i], top[i], top[j])
+    g.poly("timber", bottom)
+    g.poly("timber", top[::-1])
+
+
 def gc_gable_end(side, floors):
     """Street end of a wing: end wall with windows and the gable, closing the wing roof.
     Local frame: facade at z = 0 facing +z, the wing runs back to -z. The wing's court side
@@ -453,34 +473,32 @@ def gc_gable_end(side, floors):
     # A continuous timber drip cap shelters the pair of street-facing windows.
     for floor in range(floors):
         head = GC_P + GC_FH * floor + 2.30
-        g.box("timber", -1.72, 1.72, head, head + 0.13, 0, 0.31)
+        gc_rounded_timber(g, -1.72, 1.72, head, head + 0.13, 0, 0.31, 0.10)
         g.box("metal", -1.77, 1.77, head + 0.13, head + 0.17, -0.01, 0.36)
         for bracket in (-1.42, 0, 1.42):
             g.box("timber", bracket - 0.06, bracket + 0.06, head - 0.18, head, 0, 0.19)
     plinth_strip(g, F, -D / 2, D / 2, GC_P)
     # verge: the wing's roof continued over the gable; outer side has the eave overhang
     o = GC_OH
-    xo = -side * (D / 2)          # outer wall line
-    xin = side * (D / 2)          # court wall line
+    verge = 0.35
     sub = Geo()
-    gable_roof_x(sub, 0, D, GC_T, GC_PITCH, 0.0, o, "roof", "trim", 0.0, 0.35)
-    # gable_roof_x runs the ridge along x; turn it so the ridge runs along z, front (court)
-    # eave towards xin. Rotation maps local (x, z) -> world.
-    import math as _m
-    ang = _m.pi / 2 if side < 0 else -_m.pi / 2
-    ca, sa = _m.cos(ang), _m.sin(ang)
+    # Both wing ends face +z. Their ridge rotations have opposite signs.
+    x0, x1 = (-verge, 0.0) if side < 0 else (0.0, verge)
+    gable_roof_x(sub, 0, D, GC_T, GC_PITCH, 0.0, o, "roof", "trim", x0, x1)
 
     def rot(p):
-        x, z = p.x, p.z + D / 2
-        return V(x * ca + z * sa, p.y + ye, -x * sa + z * ca)
-    # after rotation the slab's z extent is [0, 0.35] (verge) and x extent is the cross-section
+        across = p.z + D / 2
+        return V(-side * across, p.y + ye, side * p.x)
+
     g.merge(sub, rot)
-    # barge boards along the two rakes
-    for s0 in (-1, 1):
-        x_e = (D / 2 + (o if s0 == -side else 0.0)) * s0
-        y_e = ye - (o if s0 == -side else 0.0) * k
-        g.quad("timber", V(x_e, y_e - 0.06, 0.36), V(0, yr - 0.06, 0.36), V(0, yr + GC_T + 0.03, 0.36), V(x_e, y_e + GC_T + 0.03, 0.36)) if s0 < 0 else \
-            g.quad("timber", V(0, yr - 0.06, 0.36), V(x_e, y_e - 0.06, 0.36), V(x_e, y_e + GC_T + 0.03, 0.36), V(0, yr + GC_T + 0.03, 0.36))
+    # Close the slab at the same plane as the verge, on both roof slopes.
+    for sign in (-1, 1):
+        overhang = o if sign == -side else 0.0
+        eave = (D / 2 + overhang) * sign
+        height = ye - overhang * k
+        face = [V(eave, height - 0.04, verge), V(0, yr - 0.04, verge),
+                V(0, yr + GC_T, verge), V(eave, height + GC_T, verge)]
+        g.poly("timber", face if sign < 0 else face[::-1])
     return g
 
 
@@ -519,7 +537,7 @@ def build_gc():
     g = Geo()
     doors_infill(g, [(-0.75, 0.95, 2.15, "door"), (0.8, 1.1, 1.3, "win")])
     for x in (-1.85, 1.85):
-        g.box("timber", x - 0.09, x + 0.09, -GC_P, 2.5, dz - 0.25, dz - 0.07)
+        gc_rounded_timber(g, x - 0.09, x + 0.09, -GC_P, 2.5, dz - 0.25, dz - 0.07, 0.045)
     g.box("timber", -2.0, 2.0, 2.5, 2.7, 0.0, dz)                       # deck
     g.box("timber", -2.0, 2.0, 2.3, 2.5, dz - 0.25, dz - 0.07)           # beam
     g.box("paving", -2.0, 2.0, -GC_P, -0.27, 0.0, dz)
@@ -529,13 +547,13 @@ def build_gc():
     g = Geo()
     doors_infill(g, [(-0.75, 0.95, 2.15, "door"), (0.8, 1.1, 1.3, "win")])
     for x in (-1.85, 1.85):
-        g.box("timber", x - 0.08, x + 0.08, -0.3, 2.7, dz - 0.24, dz - 0.08)
+        gc_rounded_timber(g, x - 0.08, x + 0.08, -0.3, 2.7, dz - 0.24, dz - 0.08, 0.045)
     railing(g, FRONT, -1.95, 1.95, -0.3, dz - 0.16, 1.0, 0.14, slot="timber", post=0.05, top=0.08)
     g.box("timber", -2.0, 2.0, 2.52, 2.7, dz - 0.25, dz - 0.07)
     pot_plant(g, 1.3, -0.3, 0.55, 0.9, 12, False)
     # Projecting rafters cast a striped shadow over the shared upper gallery.
     for x in (-1.65, -1.1, -0.55, 0, 0.55, 1.1, 1.65):
-        g.box("timber", x - 0.055, x + 0.055, 2.56, 2.69, 0, dz + 0.18)
+        gc_rounded_timber(g, x - 0.055, x + 0.055, 2.56, 2.69, 0, dz + 0.18, 0.045)
     reg("gc_gallery_u", g, "gc", "part", ["upper"], socket="gc_front")
 
     # patio: french doors onto a paved patio with a low wall and a fence to the neighbour
@@ -1286,6 +1304,17 @@ def build_props():
     for kind, seeds in (("birch", (1, 2)), ("fruit", (3,)), ("round", (4, 5))):
         for s in seeds:
             reg("tree_%s_%d" % (kind, s), tree(kind, s * 17), "props", "prop", "site")
+    for name, seed in (("tree_gc_birch", 31), ("tree_gc_fruit", 53)):
+        rng = random.Random(seed)
+        g = Geo()
+        g.cyl("bark", 0, 0, 0, 3.2, 0.13, 10, r1=0.055)
+        for i in range(9):
+            angle = i * 2.4
+            reach = 0.48 + 0.22 * math.sin(i)
+            y = 2.45 + 0.23 * i
+            g.blob("leaf", math.cos(angle) * reach, y, math.sin(angle) * reach,
+                   0.73, 0.76, 0.72, 12, 8, 0.09, rng.randrange(10000))
+        reg(name, g, "props", "prop", "site")
     # hedge, 2 m (flowering variant for gardens)
     for nm, fl in (("hedge", 0), ("hedge_flower", 1)):
         g = Geo()

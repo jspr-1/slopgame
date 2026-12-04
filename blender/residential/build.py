@@ -89,7 +89,7 @@ def make_object(name, geo, coll):
                 # the same face twice (coplanar duplicate): skip it, it would z-fight anyway
                 continue
             f.material_index = si
-            f.smooth = False
+            f.smooth = name.startswith("tree_gc_") and slot == "leaf"
             for loop, (u, v) in zip(f.loops, uvs):
                 loop[uv].uv = (u, v)
     bm.to_mesh(me)
