@@ -46,6 +46,8 @@ var _test_script := ""
 var _shot_map := ""
 var _shot_hover := ""
 var _shot_open := ""
+var _cams: Array = []          # --cam=x,y,z,yaw,pitch[,fov] (repeatable): free cameras for screenshots
+var _cam_node: Camera3D
 var _shot_tip := Vector2(-1, -1)
 
 
@@ -91,6 +93,8 @@ func _parse_args() -> void:
 			_shot_path = a.substr(7)
 		elif a.begins_with("--shot-at="):
 			_shot_at = a.substr(10).to_float()
+		elif a.begins_with("--cam="):
+			_cams.append(Array(a.substr(6).split_floats(",")))
 		elif a.begins_with("--pose="):
 			_pose = Array(a.substr(7).split_floats(","))
 		elif a.begins_with("--panel="):
@@ -223,6 +227,40 @@ func _on_net_ready(is_host: bool) -> void:
 	get_window().title = "Village Mayors - " + ("hosting" if is_host else "joined") + " as " + Net.player_name
 
 
+## Screenshots from free cameras: one PNG per --cam, named <shot>_<n>.png. The HUD is hidden.
+func _cam_shots() -> void:
+	if _cam_node == null:
+		_cam_node = Camera3D.new()
+		_cam_node.near = 0.05
+		_cam_node.far = 900.0
+		world.add_child(_cam_node)
+		_cam_node.current = true
+		hud.visible = false
+		_cam_node.set_meta("i", 0)
+		_cam_node.set_meta("wait", 0)
+	var i: int = _cam_node.get_meta("i")
+	var c: Array = _cams[mini(i, _cams.size() - 1)]
+	_cam_node.global_position = Vector3(c[0], c[1], c[2])
+	_cam_node.rotation = Vector3(deg_to_rad(c[4]), deg_to_rad(c[3]), 0)
+	_cam_node.fov = c[5] if c.size() > 5 else 60.0
+	if _shot_at > 0.0:
+		return
+	# give the renderer a few frames at each new pose (shadows, LOD)
+	var wait: int = _cam_node.get_meta("wait") + 1
+	_cam_node.set_meta("wait", wait)
+	if wait < 6:
+		return
+	_cam_node.set_meta("wait", 0)
+	var out := _shot_path.get_basename() + "_%d.png" % i
+	get_viewport().get_texture().get_image().save_png(out)
+	print("SHOT saved ", out)
+	i += 1
+	_cam_node.set_meta("i", i)
+	if i >= _cams.size():
+		_shot_path = ""
+		get_tree().quit()
+
+
 func _back_to_menu(msg: String) -> void:
 	for n in [world, sim, player, hud, panel, planning, map, advisor, paper, minigame, profile, campaign]:
 		if is_instance_valid(n):
@@ -293,7 +331,9 @@ func _process(delta: float) -> void:
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 			Input.warp_mouse(_shot_tip * Vector2(get_window().size) / get_viewport().get_visible_rect().size)
 			_shot_tip = Vector2(-1, -1)
-		if _shot_at <= 0.0:
+		if not _cams.is_empty():
+			_cam_shots()
+		elif _shot_at <= 0.0:
 			get_viewport().get_texture().get_image().save_png(_shot_path)
 			print("SHOT saved ", _shot_path)
 			_shot_path = ""
@@ -898,6 +938,26 @@ func _run_test_script() -> void:
 	if sim == null and not _test_script.begins_with("client"):
 		return
 	match _test_script:
+		"hall_walk":
+			# walk from the street through the Town Hall door to the mayor's laptop, then check the prompt
+			var o := Layout.to3(Layout.OFFICE["pos"])
+			match _script_step:
+				0:
+					player.global_position = Vector3(o.x, 0.2, -3.0)
+					player.yaw = 0.0
+					Input.action_press("move_forward")
+					_script_wait = 0.2
+				_:
+					var p := player.global_position
+					if p.z < o.z - 5.2 or _script_step > 400:
+						Input.action_release("move_forward")
+						_update_interaction()
+						var t = _interact_target
+						print("HALL walk end=", p.snapped(Vector3.ONE * 0.1), " steps=", _script_step, " target=", t["id"] if t is Dictionary and t.has("id") else t)
+						get_tree().quit()
+						return
+					_script_wait = 0.05
+			_script_step += 1
 		"season":
 			sim.politics.next_election = sim.day() + 1
 			sim.politics.hour_tick(10)

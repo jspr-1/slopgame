@@ -4,7 +4,7 @@ extends Node3D
 ## in hooked-up areas, planned roads and their survey stakes, work sites, and the small
 ## 3D map on the planning table in the Town Hall. Decorative only; the host decides everything.
 
-const TABLE_POS := Vector3(5.6, 0, -19.0)     # inside the Town Hall
+const TABLE_POS := Vector3(5.6, 0, -19.8)     # inside the Town Hall (Layout.OFFICE pos + 5.6, 0, 2.0)
 const TABLE_SIZE := Vector2(2.8, 1.7)
 const MAP_MIN := Vector2(-150, -80)
 const MAP_MAX := Vector2(118, 80)

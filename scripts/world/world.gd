@@ -232,8 +232,8 @@ func set_time(h: float) -> void:
 		l.visible = lamp_on > 0.05
 	lamp_mat.emission_energy_multiplier = lamp_on * 4.0
 	window_mat.emission_energy_multiplier = lamp_on * 1.6
-	Kit.material(Kit.WINDOW).emission_energy_multiplier = lamp_on * 2.2
-	Kit.material(Kit.GLOW).emission_energy_multiplier = lamp_on * 5.0
+	(Kit.material(Kit.WINDOW) as StandardMaterial3D).emission_energy_multiplier = lamp_on * 2.2
+	(Kit.material(Kit.GLOW) as StandardMaterial3D).emission_energy_multiplier = lamp_on * 5.0
 	Models.set_text_glow(lamp_on * 3.0)
 	env.ambient_light_energy = lerpf(0.4, 0.7, light_f)
 	if cloud_mat:
@@ -395,18 +395,19 @@ func _sidewalk(k: Kit, c: Vector3, length: float, along_z: bool, side: float) ->
 
 func _make_office() -> void:
 	var d: Dictionary = Layout.OFFICE
-	var s: Vector3 = d["size"]
+	var s: Vector3 = Layout.HALL_ROOM      # the old room layout, standing in the round hall
 	var b := Build.body_at(self, d["pos"], d["rot"], "TownHall")
-	var front := s.z / 2
 	var k := Kit.new()
-	Models.town_hall(k, b, s)
+	HallModel.build(k, b)
 	k.commit(b, "TownHall")
-	Models.text(b, "TOWN HALL", Vector3(0, 5.65, front + 1.0), 0.44, Color("f4f1ea"), false, 0.04, 0.0, 4.4)
+	var cz := HallModel.chord_z()
+	Models.text(b, "TOWN HALL", Vector3(0, (HallModel.DOOR_H + HallModel.PLINTH_H - 0.12) * 0.5, cz), 0.3, HallModel.BRASS, true, 0.03, 0.0, 4.6)
+	Models.text(b, "TOWN HALL", Vector3(-6.8, 0.5, 14.7 + 0.275), 0.34, HallModel.BRASS, true, 0.04, 0.0, 3.0)
 	# the hall: rug from the door, plants
-	Build.box(b, Vector3(3.4, 0.03, 12.5), Vector3(0, 0.06, 3.4), Color("c64f4f"), false, Vector3.ZERO, false)
-	for x in [-s.x / 2 + 1.0, s.x / 2 - 1.0]:
-		Build.put(b, Build.cyl_mesh(0.35, 0.28, 0.6), Vector3(x, 0.3, front - 1.2), Build.mat(Color("d9774f")))
-		Build.put(b, Build.sphere_mesh(0.6, 1.0), Vector3(x, 1.05, front - 1.2), Build.mat(FOLIAGE[0]))
+	Build.box(b, Vector3(3.4, 0.03, 12.5), Vector3(0, 0.095, 3.4), Color("c64f4f"), false, Vector3.ZERO, false)
+	for x in [-4.0, 4.0]:
+		Build.put(b, Build.cyl_mesh(0.35, 0.28, 0.6), Vector3(x, 0.3, 9.2), Build.mat(Color("d9774f")))
+		Build.put(b, Build.sphere_mesh(0.6, 1.0), Vector3(x, 1.05, 9.2), Build.mat(FOLIAGE[0]))
 	# offices along the back: Economy, the mayor, Infrastructure. Citizens on the left.
 	var bz := -s.z / 2 + 0.4
 	var fz := -3.6
@@ -435,26 +436,33 @@ func _make_office() -> void:
 	Build.box(b, Vector3(0.9, 0.6, 0.03), Vector3(3.05, 1.9, bz + 0.4), Color("3fa3e0"), false)
 	_door_sign(b, "MAYOR", Vector3(0, 0, fz), 0.0, 1.6, Color("2c4a8a"))
 	_add_interact(_g(d, Vector3(0, 1.0, mz + 1.2)), "laptop", "office", "Laptop", 1.9)
-	for z in [-5.0, 4.0]:
+	for p in [Vector3(0, 0, -5.0), Vector3(0, 0, 4.0), Vector3(-7.0, 0, -0.5), Vector3(7.0, 0, -0.5)]:
 		var light := OmniLight3D.new()
-		light.position = Vector3(0, s.y - 1.2, z)
-		light.omni_range = 11.0
-		light.light_energy = 1.1
+		light.position = p + Vector3(0, HallModel.CEILING - 1.3, 0)
+		light.omni_range = 10.0
+		light.light_energy = 0.9
 		light.light_color = Color(1.0, 0.95, 0.85)
 		b.add_child(light)
-	# the paper box outside
-	var px := Vector3(-3.6, 0, front + 2.6)   # by the entrance, clear of the street-corner utilities
+	# the paper box outside, left of the entrance
+	var px := Vector3(-5.0, 0, 13.0)
 	Build.box(b, Vector3(0.7, 1.1, 0.5), px + Vector3(0, 0.55, 0), Color("2f6fb0"), true)
 	Build.box(b, Vector3(0.6, 0.3, 0.06), px + Vector3(0, 0.85, 0.26), Color("f6f1e4"), false, Vector3.ZERO, false)
 	Build.label(b, "NEWS", Vector3(px.x, 0.45, px.z + 0.256), 64, Color.WHITE, Color(0, 0, 0, 0), Vector3.ZERO, Vector2(0.55, 0.2))
 	_add_interact(_g(d, px + Vector3(0, 1.0, 0.6)), "paper", "paperbox", "The Village Times", 1.8)
+	# footprints: the drum as three overlapping rectangles, the tower, the forecourt pieces
 	var o3 := Layout.to3(d["pos"])
-	Props.add_at("town hall", o3, d["rot"], Vector3.ZERO, Vector3(s.x, s.y, s.z))
-	Props.add_at("town hall portal", o3, d["rot"], Vector3(0, 0, front + 0.5), Vector3(5.0, 6.0, 1.0))
-	for x in [-6.2, 6.2]:
-		Props.add_at("planter", o3, d["rot"], Vector3(x, 0, front + 2.2), Vector3(1.4, 2.6, 1.4))
-	for i in 3:
-		Props.add_at("flagpole", o3, d["rot"], Vector3(5.2 + i * 1.6, 0, front + 3.6), Vector3(0.2, 9.0, 0.2))
+	var r := HallModel.R_SLAT
+	Props.add_at("town hall", o3, d["rot"], Vector3.ZERO, Vector3(13.0, 9.0, r * 2.0))
+	Props.reserve(o3, Vector3(r * 2.0, 9.0, 13.0), d["rot"])
+	Props.reserve(o3, Vector3(19.0, 9.0, 19.0), d["rot"])
+	Props.add_at("town hall entrance", o3, d["rot"], Vector3(0, 0, r + 1.0), Vector3(HallModel.GAP_HALF * 2.0 + 0.6, 3.0, 2.0))
+	Props.add_at("bell tower", o3, d["rot"], HallModel.TOWER, Vector3(3.2, 19.0, 3.2))
+	for sgn in [-1.0, 1.0]:
+		var pc := HallModel.at(14.4, sgn * deg_to_rad(42.5))
+		Props.add_at("hall planter", o3, d["rot"], pc, Vector3(6.4, 4.5, 1.0), null, sgn * deg_to_rad(42.5))
+	Props.add_at("hall name stone", o3, d["rot"], Vector3(-6.8, 0, 14.7), Vector3(3.5, 0.9, 0.62))
+	Props.add_at("flagpoles", o3, d["rot"], Vector3(6.6, 0, 14.4), Vector3(3.2, 9.0, 0.4))
+	Props.add_at("bike rack", o3, d["rot"], Vector3(5.3, 0, 12.9), Vector3(2.1, 0.8, 0.7))
 	Props.add_at("news box", o3, d["rot"], px, Vector3(0.7, 1.1, 0.5))
 
 
@@ -522,7 +530,7 @@ func _campaign_office(b: StaticBody3D, d: Dictionary) -> void:
 	for i in 9:
 		var z := 4.4 + i * 0.6
 		var cone := Build.cyl_mesh(0.0, 0.16, 0.3, 3)
-		Build.put(b, cone, Vector3(-9.3, 2.45, z), Build.mat([CAMPAIGN_RED, Color.WHITE, CAMPAIGN_BLUE][i % 3]), Vector3(PI, 0, 0), false)
+		Build.put(b, cone, Vector3(-sqrt(HallModel.R_IN * HallModel.R_IN - z * z) + 0.3, 2.45, z), Build.mat([CAMPAIGN_RED, Color.WHITE, CAMPAIGN_BLUE][i % 3]), Vector3(PI, 0, 0), false)
 	_door_sign(b, "CAMPAIGN", Vector3(-5.0, 0, 6.65), PI / 2, 1.7, CAMPAIGN_RED.darkened(0.2))
 	_add_interact(_g(d, at + basis * Vector3(0, 1.0, 1.6)), "campaign", "campaign", "Campaign", 1.9)
 

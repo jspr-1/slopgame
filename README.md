@@ -6,7 +6,7 @@ This is **prototype 1**. It has a small walkable village, simulated villagers, a
 
 ## What's in the prototype
 
-**The village.** Main Street with the Town Hall, the Corner Grocery, six houses, a park with a fountain, a depot (warehouse) on East Street, and Greenfield Farm on the country road to the west. There are five empty build lots. Street lamps switch on at dusk, and house windows light up at night.
+**The village.** Main Street with the round Town Hall (a timber drum on a dark stone plinth, a faceted crystal roof and a lattice bell tower beside it), the Corner Grocery, six houses, a park with a fountain, a depot (warehouse) on East Street, and Greenfield Farm on the country road to the west. There are five empty build lots. Street lamps switch on at dusk, and house windows light up at night.
 
 **Day and night.** One in-game day lasts 20 real minutes. Any mayor can speed it up to 2x, 5x or 10x in the dashboard (Town tab).
 
