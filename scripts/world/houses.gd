@@ -1110,7 +1110,6 @@ func _high_l(birch: Color, stone: Color, roof: Color) -> void:
 	_volume(wcx, wcz, ww, wd, 0.12, wh, stone, wh + wrise * 0.5)
 	var wf := _face(wcx, wcz, ww, wd, 0)
 	# deep birch-lined frame around full-height glass
-	k.box(Vector3(ww - 0.5, wh + wrise - 0.4, 0.1), Vector3(0, 0, 0), stone, Kit.MATTE, 0.0)
 	var gw := ww - 0.7
 	_win(0, 0.12, gw, wh - 0.2, "pane", TRIM)
 	for i in 2:
@@ -1188,10 +1187,10 @@ func _high_twin(birch: Color, stone: Color, roof: Color) -> void:
 		# glass balcony on the first floor
 		k.box(Vector3(gw - 0.3, 0.18, 1.1), Vector3(0, 3.1, 0.55), Color("2a2c30"), Kit.SATIN, 0.01)
 		k.box(Vector3(gw - 0.35, 0.04, 1.05), Vector3(0, 3.2, 0.55), Color("c49a6a"), Kit.MATTE, 0.0)
-		k.box(Vector3(gw - 0.36, 0.95, 0.03), Vector3(0, 3.7, 1.06), Color("bcd3dc"), Kit.CLEAR, 0.0)
+		k.box(Vector3(gw - 0.36, 0.95, 0.03), Vector3(0, 3.7, 1.06), Color(0.78, 0.87, 0.92, 0.32), Kit.CLEAR, 0.0)
 		k.box(Vector3(gw - 0.34, 0.05, 0.06), Vector3(0, 4.2, 1.06), Color("8c939c"), Kit.METAL, 0.005)
 		for sx: float in [-1.0, 1.0]:
-			k.box(Vector3(0.03, 0.95, 1.0), Vector3(sx * (gw / 2 - 0.18), 3.7, 0.55), Color("bcd3dc"), Kit.CLEAR, 0.0)
+			k.box(Vector3(0.03, 0.95, 1.0), Vector3(sx * (gw / 2 - 0.18), 3.7, 0.55), Color(0.78, 0.87, 0.92, 0.32), Kit.CLEAR, 0.0)
 		_cyl_light(gw / 2 - 0.45, 2.3)
 		k.pop()
 		for side: int in [1, 2, 3]:
