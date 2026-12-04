@@ -92,6 +92,18 @@ def make_object(name, geo, coll):
             f.smooth = name.startswith("tree_gc_") and slot == "leaf"
             for loop, (u, v) in zip(f.loops, uvs):
                 loop[uv].uv = (u, v)
+    if name.startswith("gc_"):
+        bm.normal_update()
+        hardware = {"trim", "door", "metal", "frame", "pot", "fabric", "timber"}
+        edges = [edge for edge in bm.edges if edge.is_manifold and
+                 all(slots[f.material_index] in hardware for f in edge.link_faces)
+                 and edge.calc_face_angle(0.0) > math.radians(50)]
+        if edges:
+            bmesh.ops.bevel(bm, geom=edges, offset=0.008, segments=3,
+                            affect="EDGES", clamp_overlap=True, harden_normals=True)
+        for face in bm.faces:
+            if slots[face.material_index] in {"leaf", "flower", "flowerw"}:
+                face.smooth = True
     bm.to_mesh(me)
     bm.free()
     for slot in slots:

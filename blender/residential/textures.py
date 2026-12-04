@@ -308,7 +308,7 @@ FINISHES = {
     # Garden Courts: white render, yellow render, weathered grey timber
     "gc_render_white": lambda: render("gc_render_white", col("ece6da"), 21),
     "gc_render_yellow": lambda: render("gc_render_yellow", col("e3c978"), 22),
-    "gc_timber_grey": lambda: boards("gc_timber_grey", col("a29b90"), 0.08, 23, n=6, grain=2.0),
+    "gc_timber_grey": lambda: boards("gc_timber_grey", col("a29b90"), 0.08, 23, n=6, grain=0.45),
     # Brick Market Streets: yellow, brown and red brick
     "bm_brick_yellow": lambda: bricks("bm_brick_yellow", col("c8a055"), col("d9cdb3"), 0.08, 31),
     "bm_brick_brown": lambda: bricks("bm_brick_brown", col("6b3d2e"), col("a89a88"), 0.10, 32),

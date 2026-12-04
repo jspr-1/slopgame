@@ -562,18 +562,23 @@ def build_gc():
     pd = 1.95
     g.box("paving", -1.98, 1.98, -GC_P, -0.0, 0.0, pd)
     for a, b in ((-1.98, -1.05), (0.35, 1.98)):           # low wall with a gap to step through
-        g.box("brickg", a, b, -GC_P, 0.25, pd - 0.25, pd)
-        g.box("trim", a, b, 0.25, 0.32, pd - 0.28, pd - 0.01)
+        g.box("brickg", a, b, 0.0, 0.25, pd - 0.25, pd)
+        g.box("trim", a, b, 0.25, 0.32, pd - 0.27, pd + 0.02)
     for i in range(9):
         z = 0.12 + i * (pd - 0.3) / 8
         g.box("timber", 1.86, 1.96, 0.0, 1.5, z - 0.05, z + 0.05)
     g.box("timber", 1.84, 1.98, 1.35, 1.45, 0.0, pd - 0.25)
     # table and two chairs, a planter
     g.cyl("metal", -0.9, 1.0, 0.0, 0.7, 0.04, 6)
-    g.cyl("fabric", -0.9, 1.0, 0.7, 0.74, 0.38, 10)
+    g.cyl("fabric", -0.9, 1.0, 0.7, 0.74, 0.38, 32)
     for dx in (-0.55, 0.55):
-        g.box("timber", -0.9 + dx - 0.18, -0.9 + dx + 0.18, 0.42, 0.47, 0.82, 1.18)
-        g.box("timber", -0.9 + dx - 0.18, -0.9 + dx + 0.18, 0.47, 0.95, 1.15 if dx > 0 else 0.82, 1.18 if dx > 0 else 0.85)
+        x = -0.9 + dx
+        gc_rounded_timber(g, x - 0.18, x + 0.18, 0.42, 0.47, 0.82, 1.18, 0.06)
+        back = x + math.copysign(0.15, dx)
+        gc_rounded_timber(g, back - 0.025, back + 0.025, 0.47, 0.85, 0.84, 1.16, 0.02)
+        for leg_x in (x - 0.13, x + 0.13):
+            for leg_z in (0.87, 1.13):
+                g.cyl("metal", leg_x, leg_z, 0, 0.42, 0.018, 8, r1=0.024)
     shrub(g, 1.3, 0.0, 1.2, 0.42, 13, 3)
     reg("gc_patio_g", g, "gc", "part", ["ground"], socket="gc_front")
 
@@ -589,7 +594,23 @@ def build_gc():
     rd = 1.4
     RF = front_at(-rd)
     doors_infill(g, [(-0.5, 1.5, 2.2, "french"), (1.05, 0.7, 1.3, "win")], F=RF)
-    g.reveal("wall", FRONT, -w / 2, w / 2, 0, h, rd, 0.0, "lrt")
+    # Round the two upper corners continuously from the facade to the back wall.
+    radius = 0.16
+    g.reveal("wall", FRONT, -w / 2, w / 2, 0, h - radius, rd, 0.0, "lr")
+    g.reveal("wall", FRONT, -w / 2 + radius, w / 2 - radius, 0, h, rd, 0.0, "t")
+    for side in (-1, 1):
+        cx = side * (w / 2 - radius)
+        corner = V(side * w / 2, h, 0)
+        for i in range(8):
+            points = []
+            for j in (i, i + 1):
+                angle = j * math.pi / 16
+                points.append(V(cx + side * radius * math.cos(angle),
+                                h - radius + radius * math.sin(angle), 0))
+            a, b = points if side > 0 else points[::-1]
+            g.poly("wall", [a, corner, b])
+            offset = V(0, 0, -rd)
+            g.quad("wall", a, b, b + offset, a + offset)
     g.box("paving", -w / 2, w / 2, -0.02, 0.0, -rd, 0.0)
     railing(g, FRONT, -w / 2, w / 2, 0.0, -0.08, 1.0, 0.11)
     g.box("glow", -0.15, 0.15, h - 0.05, h, -rd / 2 - 0.15, -rd / 2 + 0.15)
