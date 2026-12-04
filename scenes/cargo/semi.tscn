@@ -1,0 +1,14 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/cargo_vehicle.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/vehicles/cargo/semi_tractor.glb" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/cargo/semi_trailer.tscn" id="3"]
+
+[node name="semi" type="Node3D"]
+script = ExtResource("1")
+asset = "semi_tractor"
+
+[node name="Model" parent="." instance=ExtResource("2")]
+
+[node name="Trailer" parent="." instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -7.3)

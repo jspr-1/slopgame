@@ -51,6 +51,7 @@ var council: CouncilSim
 var people: PeopleSim
 var builder: BuilderSim
 var politics: PoliticsSim
+var cargo: CargoSim
 
 
 func _ready() -> void:
@@ -71,6 +72,7 @@ func _ready() -> void:
 	infra = InfraSim.new(self)
 	infra.setup()
 	BUILD_COSTS["transport_hub"] = Region.HUB_COST
+	cargo = CargoSim.new(self)
 	region = RegionSim.new(self)
 	region.setup()
 	council = CouncilSim.new(self)
@@ -867,7 +869,8 @@ func _store_restock() -> void:
 	if not local_cargo.is_empty():
 		for g in local_cargo:
 			_inc(st["pending"], g, local_cargo[g])
-		_spawn_truck("warehouse", "store", 1, local_cargo, "deliver", {"to": "store"})
+		var sk := _delivery_kind("store")
+		_spawn_truck(_delivery_from(sk), "store", sk, local_cargo, "deliver", {"to": "store"})
 	if not import_cargo.is_empty():
 		var what := region.auto_import("store", import_cargo)
 		if what != "":
@@ -894,13 +897,32 @@ func _bakery_supply() -> void:
 			wh["stock"]["wheat"] -= q
 			_inc(wh["sold_today"], "wheat", q)
 			_inc(b["pending"], "wheat", q)
-			_spawn_truck("warehouse", b["id"], 1, {"wheat": q}, "deliver", {"to": b["id"]})
+			var bk := _delivery_kind(b["id"])
+			_spawn_truck(_delivery_from(bk), b["id"], bk, {"wheat": q}, "deliver", {"to": b["id"]})
 			need -= q
 		if need > 0.0:
 			var ip: float = IMPORT["wheat"]
 			var qi := minf(need, floorf((b["cash"] - 40.0) / ip))
 			if qi > 0.0:
 				region.auto_import(b["id"], {"wheat": qi})
+
+
+## Who carries a delivery from the depot: a free cargo company vehicle (it charges a fee), else the depot's truck.
+func _delivery_kind(dest: String, want := "") -> int:
+	var k := cargo.local_kind(dest, want)
+	if k == 0:
+		return 1
+	cargo.charge(dest, k)
+	return k
+
+
+## Cargo company vehicles carry the depot's goods out from the hub's own docks.
+func _delivery_from(kind: int) -> String:
+	if Cargo.is_cargo_kind(kind):
+		var hub := region.hub_biz()
+		if not hub.is_empty():
+			return hub["id"]
+	return "warehouse"
 
 
 func _update_cost(b: Dictionary, g: String, q: float, p: float) -> void:
@@ -969,6 +991,7 @@ func _construction() -> void:
 				biz[id] = region.make_hub(id, dev)
 				council.set_strategy(biz[id], "balanced", "")
 				_assign_jobs()
+				_fleet_tick()
 				add_event("Transport Hub ready  (%s)" % id, "scissors")
 				continue
 			match l["kind"]:
@@ -1020,7 +1043,7 @@ func place_bays(id: String) -> Array:
 	var kind := place_kind(id)
 	var key := id + "|" + kind
 	if not _bay_cache.has(key):
-		_bay_cache[key] = Entrances.bays(id, kind)
+		_bay_cache[key] = Cargo.bays(id) if kind == "transport_hub" else Entrances.bays(id, kind)
 	return _bay_cache[key]
 
 
@@ -1056,7 +1079,7 @@ func _truck_home(kind: int, from, to):
 			return "warehouse"
 		4:
 			return Builder.ID
-		3:
+		3, 5, 6, 7, 8:
 			var hub := region.hub_biz()
 			if not hub.is_empty():
 				return hub["id"]
@@ -1069,6 +1092,10 @@ func _truck_home(kind: int, from, to):
 
 ## Puts a new truck at its base: inside the garage if there is one, else in a free bay.
 func _truck_at_base(t: Dictionary, place: String) -> void:
+	if Cargo.is_cargo_kind(t["kind"]) and Cargo.levels.has(place):
+		if not cargo.at_base(t, place):
+			t["pos"] = Cargo.xf(place) * Vector3(0, 0, 4.0)
+		return
 	var bays := place_bays(place)
 	if bays.is_empty():
 		t["pos"] = doors.get(place, Layout.EDGE_EAST)
@@ -1127,6 +1154,9 @@ func _release_bay(t: Dictionary) -> void:
 
 ## Starts the truck toward its next stop, or wraps up when there is none.
 func _truck_next(t: Dictionary) -> void:
+	if Cargo.is_cargo_kind(t["kind"]):
+		cargo.truck_next(t)
+		return
 	if (t["legs"] as Array).is_empty():
 		_truck_finish(t)
 		return
@@ -1204,10 +1234,11 @@ func _move_trucks(delta: float) -> void:
 	for t in trucks:
 		match t["stage"]:
 			"go", "dock", "enter":
-				if _drive(t, step):
+				if (cargo.drive(t, step) if Cargo.is_cargo_kind(t["kind"]) else _drive(t, step)):
 					_truck_reached(t)
 			"dwell":
-				t["yaw"] = lerp_angle(t["yaw"], t["at"]["bay"]["yaw"], 0.2)
+				if not Cargo.is_cargo_kind(t["kind"]):
+					t["yaw"] = lerp_angle(t["yaw"], t["at"]["bay"]["yaw"], 0.2)
 				if minutes >= t["until"]:
 					_truck_next(t)
 			"wait":
@@ -1249,6 +1280,9 @@ func _drive(t: Dictionary, step: float) -> bool:
 
 
 func _truck_dock(t: Dictionary) -> void:
+	if Cargo.is_cargo_kind(t["kind"]):
+		cargo.truck_dock(t)
+		return
 	var tg: Dictionary = t["target"]
 	var b: Dictionary = place_bays(tg["place"])[tg["idx"]]
 	_bay_users[_bay_key(tg["place"], tg["idx"])] = t["id"]
@@ -1320,6 +1354,9 @@ func _truck_job(t: Dictionary) -> void:
 func _fleet_tick() -> void:
 	var hub := region.hub_biz()
 	if hub.is_empty():
+		return
+	if hub.has("fleet"):
+		cargo.fleet_tick()
 		return
 	var id: String = hub["id"]
 	var want := mini(region.hub_free(), place_bays(id).size())
@@ -1512,12 +1549,14 @@ func dynamic_packet() -> Array:
 	var tpos := PackedVector3Array()
 	var tyaw := PackedFloat32Array()
 	var tkind := PackedByteArray()
+	var taux := PackedFloat32Array()
 	for t in trucks:
 		tids.append(t["id"])
 		tpos.append(t["pos"])
 		tyaw.append(t["yaw"])
 		tkind.append(t["kind"])
-	return [hour(), ids, pos, yaw, vis, tids, tpos, tyaw, tkind]
+		taux.append(t.get("tyaw", t["yaw"]))
+	return [hour(), ids, pos, yaw, vis, tids, tpos, tyaw, tkind, taux]
 
 
 func _record_history() -> void:
@@ -1561,9 +1600,11 @@ func public_state() -> Dictionary:
 			out[k] = b[k]
 		if b.has("plant"):
 			out["plant"] = b["plant"]
-		for k in ["trucks", "rate", "trips_today", "strategy", "strategy_by", "manager", "tier", "teams", "prio"]:
+		for k in ["trucks", "rate", "trips_today", "strategy", "strategy_by", "manager", "tier", "teams", "prio", "level", "fleet"]:
 			if b.has(k):
 				out[k] = b[k]
+		if b.has("fleet"):
+			out["room"] = cargo.room(b)["why"] if b.get("level", 1) < Cargo.MAX_LEVEL else ""
 		out["factor"] = snappedf(infra.biz_factor(b), 0.01)
 		out["parcel"] = infra.parcel_of(b["id"])
 		bz[b["id"]] = out

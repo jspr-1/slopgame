@@ -14,7 +14,7 @@ import textures  # noqa: E402
 import mats as M  # noqa: E402
 import hubs  # noqa: E402
 import fleet  # noqa: E402
-from geo import empty, col_box  # noqa: E402
+from geo import col_hull, empty, col_box  # noqa: E402
 from parts import Hub  # noqa: E402
 
 ROOT = textures.ROOT
@@ -73,6 +73,8 @@ def build_hubs():
         h.g.to_objects(mats, coll)
         for i, (cn, c, s, ry) in enumerate(h.cols):
             col_box("COL_%s_%02d" % (cn, i), c, s, coll, ry=ry)
+        for i, (cn, pts) in enumerate(h.hulls):
+            col_hull("COL_%s_%02d" % (cn, i), pts, coll)
         for (mn, pos, ry) in h.marks:
             empty(mn, pos, coll, ry=ry)
         out[lv] = {"marks": {m[0]: (m[1], m[2]) for m in h.marks}, "cols": h.cols}

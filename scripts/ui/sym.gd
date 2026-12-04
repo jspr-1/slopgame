@@ -72,6 +72,8 @@ static func draw(ci: CanvasItem, id: String, c: Vector2, r: float, col := Color(
 			ci.draw_rect(Rect2(c + Vector2(-r * 0.15, r * 0.35), Vector2(r * 0.3, r * 0.5)), Color.WHITE)
 		"truck":
 			Icons.truck(ci, c, r, Color("4f86d6") if col == INK else col)
+		"v_van", "v_box", "v_curtain", "v_semi":
+			_vehicle(ci, id.substr(2), c, r, col)
 		"cart":
 			ci.draw_line(c + Vector2(-r * 0.95, -r * 0.6), c + Vector2(-r * 0.6, -r * 0.6), col, w)
 			_p(ci, [c + Vector2(-r * 0.6, -r * 0.45), c + Vector2(r * 0.9, -r * 0.45), c + Vector2(r * 0.65, r * 0.3), c + Vector2(-r * 0.4, r * 0.3)], col)
@@ -245,3 +247,40 @@ static func _util(ci: CanvasItem, u: String, c: Vector2, r: float, col: Color) -
 			ci.draw_arc(c, r * 0.42, PI * 0.75, PI * 1.75, 12, w, maxf(2.0, r * 0.22), true)
 			ci.draw_circle(c + Vector2(cos(PI * 0.75), sin(PI * 0.75)) * r * 0.42, r * 0.14, w)
 			ci.draw_circle(c + Vector2(cos(PI * 1.75), sin(PI * 1.75)) * r * 0.42, r * 0.14, w)
+
+
+## The four cargo company vehicles as side silhouettes (nose to the right) in their liveries.
+static func _vehicle(ci: CanvasItem, k: String, c: Vector2, r: float, col: Color) -> void:
+	var paint: Color = {"van": Color("d6a032"), "box": Color("8aa070"), "curtain": Color("566a92"), "semi": Color("1f5052")}[k]
+	if col != INK and col != color_of("v_" + k):
+		paint = col
+	var box := Color("eeeee8") if col == INK or col == color_of("v_" + k) else col.lightened(0.5)
+	var y0 := c.y + r * 0.45
+	var L := r * 1.9
+	var x0 := c.x - L / 2
+	var wr := r * 0.17
+	match k:
+		"van":
+			_p(ci, [Vector2(x0 + L * 0.1, y0), Vector2(x0 + L * 0.1, y0 - r * 0.9), Vector2(x0 + L * 0.66, y0 - r * 0.9), Vector2(x0 + L * 0.84, y0 - r * 0.45), Vector2(x0 + L * 0.9, y0 - r * 0.38), Vector2(x0 + L * 0.9, y0)], paint)
+			ci.draw_line(Vector2(x0 + L * 0.2, y0 - r * 0.2), Vector2(x0 + L * 0.34, y0 - r * 0.7), Color("f4ecd2"), r * 0.08)
+			ci.draw_line(Vector2(x0 + L * 0.27, y0 - r * 0.2), Vector2(x0 + L * 0.41, y0 - r * 0.7), Color("f4ecd2"), r * 0.08)
+			for x in [0.27, 0.74]:
+				ci.draw_circle(Vector2(x0 + L * x, y0), wr, INK)
+		"box", "curtain":
+			var boxc := box if k == "box" else paint.lightened(0.1)
+			var bl := 0.62 if k == "box" else 0.7
+			ci.draw_rect(Rect2(x0, y0 - r * 1.0, L * bl, r * 0.9), boxc)
+			_p(ci, [Vector2(x0 + L * (bl + 0.03), y0), Vector2(x0 + L * (bl + 0.03), y0 - r * 0.85), Vector2(x0 + L * 0.98, y0 - r * 0.85), Vector2(x0 + L, y0 - r * 0.6), Vector2(x0 + L, y0)], paint)
+			var sc := Color("5a8a5e") if k == "box" else Color("f4ecd2")
+			ci.draw_line(Vector2(x0 + L * 0.08, y0 - r * 0.35), Vector2(x0 + L * 0.32, y0 - r * 0.6), sc, r * 0.07)
+			ci.draw_line(Vector2(x0 + L * 0.08, y0 - r * 0.5), Vector2(x0 + L * 0.32, y0 - r * 0.75), sc, r * 0.07)
+			var xs := [0.16, 0.84] if k == "box" else [0.1, 0.22, 0.86]
+			for x in xs:
+				ci.draw_circle(Vector2(x0 + L * x, y0), wr, INK)
+		"semi":
+			ci.draw_rect(Rect2(x0 - r * 0.1, y0 - r * 1.05, L * 0.74, r * 0.92), box)
+			_p(ci, [Vector2(x0 + L * 0.76, y0), Vector2(x0 + L * 0.76, y0 - r * 1.0), Vector2(x0 + L * 0.98, y0 - r * 1.0), Vector2(x0 + L * 1.02, y0 - r * 0.7), Vector2(x0 + L * 1.02, y0)], paint)
+			ci.draw_line(Vector2(x0 + L * 0.05, y0 - r * 0.35), Vector2(x0 + L * 0.3, y0 - r * 0.6), Color("5a8a5e"), r * 0.07)
+			ci.draw_line(Vector2(x0 + L * 0.05, y0 - r * 0.5), Vector2(x0 + L * 0.3, y0 - r * 0.75), Color("5a8a5e"), r * 0.07)
+			for x in [0.0, 0.1, 0.2, 0.68, 0.94]:
+				ci.draw_circle(Vector2(x0 + L * x, y0), wr * 0.9, INK)

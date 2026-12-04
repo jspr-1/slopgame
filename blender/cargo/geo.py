@@ -262,7 +262,17 @@ def col_box(name, c, size, collection, parent=None, ry=0.0):
     """Collision-only convex box (Godot -convcolonly import hint)."""
     g = Geo(name)
     g.box("col", c, size, 0.0, ry)
-    mats = {"col": None}
+    return _col_mesh(name, g, collection, parent)
+
+
+def col_hull(name, pts, collection, parent=None):
+    """Collision-only convex hull of points (ramps)."""
+    g = Geo(name)
+    g.hull("col", pts)
+    return _col_mesh(name, g, collection, parent)
+
+
+def _col_mesh(name, g, collection, parent):
     me = bpy.data.meshes.new(name + "-convcolonly")
     verts, faces = [], []
     for pts, _ in g.layers["main"]["col"]:

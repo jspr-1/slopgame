@@ -21,6 +21,7 @@ class Hub:
         self.g.uv_scale = uvs
         self.cols = []        # (name, centre, size, ry)
         self.marks = []       # (name, pos, ry)
+        self.hulls = []       # (name, points): sloped collision such as the office ramp
 
     def col(self, name, a, b):
         c = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2)
@@ -310,6 +311,9 @@ def office_room(h, wall_mat="office_wall"):
     h.col("office_floor", (rx0 - 0.2, 0.0, rz0 - 0.2), (rx1 + 0.2, FLOOR_Y, rz1 + 0.2))
     g.box_ab("concrete", (-0.9, 0, rz1 + 0.2), (0.9, FLOOR_Y - 0.01, rz1 + 1.0))       # door landing
     h.col("landing", (-0.9, 0.0, rz1 + 0.2), (0.9, FLOOR_Y - 0.01, rz1 + 1.0))
+    # the town ground collision is flat: a gentle ramp under the path lifts walkers onto the landing
+    ly = FLOOR_Y - 0.01
+    h.hulls.append(("ramp", [(sx * 0.9, y, z) for sx in (-1, 1) for (y, z) in ((0.0, 0.4), (0.0, rz1 + 1.0), (ly, rz1 + 1.0))]))
     # ceiling and light panel
     g.box_ab("office_wall", (rx0, CEIL, rz0), (rx1, CEIL + 0.1, rz1))
     g.box_ab("lamp", (-0.8, CEIL - 0.03, -5.6), (0.8, CEIL, -4.8))

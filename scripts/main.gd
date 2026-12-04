@@ -304,11 +304,11 @@ func _process(delta: float) -> void:
 		var d := sim.dynamic_packet()
 		world.set_time(d[0])
 		world.apply_npcs(d[1], d[2], d[3], d[4])
-		world.apply_trucks(d[5], d[6], d[7], d[8])
+		world.apply_trucks(d[5], d[6], d[7], d[8], d[9])
 		_dyn_timer -= delta
 		if peers and _dyn_timer <= 0.0:
 			_dyn_timer = 0.1
-			_rx_dynamic.rpc(d[0], d[1], d[2], d[3], d[4], d[5], d[6], d[7], d[8])
+			_rx_dynamic.rpc(d[0], d[1], d[2], d[3], d[4], d[5], d[6], d[7], d[8], d[9])
 		_state_timer -= delta
 		if _state_timer <= 0.0 or (sim.dirty and _state_timer < 0.8):
 			_state_timer = 1.0
@@ -782,13 +782,13 @@ func _on_peer_disconnected(id: int) -> void:
 
 
 @rpc("authority", "call_remote", "unreliable_ordered")
-func _rx_dynamic(h: float, ids: PackedInt32Array, pos: PackedVector3Array, yaw: PackedFloat32Array, vis: PackedByteArray, tids: PackedInt32Array, tpos: PackedVector3Array, tyaw: PackedFloat32Array, tkind: PackedByteArray) -> void:
+func _rx_dynamic(h: float, ids: PackedInt32Array, pos: PackedVector3Array, yaw: PackedFloat32Array, vis: PackedByteArray, tids: PackedInt32Array, tpos: PackedVector3Array, tyaw: PackedFloat32Array, tkind: PackedByteArray, taux: PackedFloat32Array) -> void:
 	if world == null:
 		return
 	if absf(h - _client_hour) > 0.05 and absf(h - _client_hour) < 23.0:
 		_client_hour = h
 	world.apply_npcs(ids, pos, yaw, vis)
-	world.apply_trucks(tids, tpos, tyaw, tkind)
+	world.apply_trucks(tids, tpos, tyaw, tkind, taux)
 
 
 ## Profiles are sent only to the player who asked, so hundreds of villagers cost nothing.
@@ -894,6 +894,7 @@ func _print_autotest() -> void:
 var _script_step := 0
 var _script_wait := 0.0
 var _script_budget := 0.0
+var _cargo_check: CargoCheck
 
 func _run_test_script() -> void:
 	_script_wait -= get_process_delta_time()
@@ -902,6 +903,12 @@ func _run_test_script() -> void:
 	if sim == null and not _test_script.begins_with("client"):
 		return
 	match _test_script:
+		"cargo":
+			if _cargo_check == null:
+				_cargo_check = CargoCheck.new(self)
+			if _cargo_check.run(get_process_delta_time()):
+				_test_script = ""
+				get_tree().quit(1 if _cargo_check.fails > 0 else 0)
 		"entrances":
 			# trucks to the shop, the depot and the farm; people out of their houses
 			if _script_step == 0:

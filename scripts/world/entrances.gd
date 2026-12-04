@@ -67,6 +67,9 @@ static func door(id: String, kind: String) -> Dictionary:
 			d.merge({"p": Vector3(0, 0.4, 4.02), "w": 1.2, "h": 2.3, "col": Color("f3f3f0"), "draw": true}, true)
 		"transport_hub":
 			var large: bool = Layout.lot_by_id(id).get("size", "small") == "large"
+			if large:
+				d.merge(Cargo.door_local(id), true)
+				return d
 			d.merge({"p": Vector3(7.0, 0, 2.5) if large else Vector3(4.25, 0, 1.6), "yaw": PI / 2, "w": 0.95, "h": 2.15, "col": Color("6c7282"), "draw": true}, true)
 		_:
 			if Infra.is_plant(kind):
@@ -102,7 +105,7 @@ static func garages(id: String, kind: String) -> Array:
 		"warehouse":
 			return [{"p": Vector3(0, 0, 7.0), "w": 6.0, "h": 5.0, "z": 0.27}]
 		"transport_hub":
-			if Layout.lot_by_id(id).get("size", "small") == "large":
+			if false:
 				var w := 13.0 / 3.0
 				var out := []
 				for i in 3:
@@ -168,6 +171,8 @@ static func nearest_road(p: Vector3, planned: Array = []) -> Dictionary:
 ## Every bay of a place in world coordinates: {pos, yaw, back, pre, garage (world point inside, or null), curb}.
 ## pre is where the truck lines up before it pulls (or backs) in, and where it goes back to on leaving.
 static func bays(id: String, kind: String) -> Array:
+	if kind == "transport_hub" and Layout.lot_by_id(id).get("size", "small") == "large":
+		return Cargo.bays(id)
 	var def := def_of(id)
 	if def.is_empty():
 		return []

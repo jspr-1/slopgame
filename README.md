@@ -211,7 +211,7 @@ godot --path . -- --host --speed=10              # start at 10x speed
 godot --path . -- --host --gfx=medium            # graphics: high (desktop GPU), medium (laptops, Macs), low
 godot --path . -- --host --audit-props=5         # debug: after 5 s, list any props standing inside each other
 ```
-Automated checks (no window needed): `godot --headless --path . -- --host --speed=10 --autotest=100 --script=plants` builds plants, hookups and a road, repairs a broken plant by hand and prints the state. `--script=outage` switches off water imports to test people moving out. `--script=council` hires a manager, sets a tax, carries a crate, builds and opens a bakery. `--script=trade` builds a transport hub and places a few regional orders. `--script=build` orders a house and helps the builders. `--script=crowd` fills the town with ~350 people. `--script=politics` campaigns, takes a deal, sets off a strike and a protest, and runs an election. `--script=season` starts the campaign season right away. `--script=entrances` sends trucks to the grocery, farm and depot and walks a few people out of their houses to the shop (pair it with `--hour=10 --pose=...` to watch). Add `--map=1` to open the map zoomed out (or `--map=town`, `--map=1:hollin` with Hollin selected).
+Automated checks (no window needed): `godot --headless --path . -- --host --speed=10 --autotest=100 --script=plants` builds plants, hookups and a road, repairs a broken plant by hand and prints the state. `--script=outage` switches off water imports to test people moving out. `--script=council` hires a manager, sets a tax, carries a crate, builds and opens a bakery. `--script=trade` builds a transport hub and places a few regional orders. `--script=build` orders a house and helps the builders. `--script=crowd` fills the town with ~350 people. `--script=politics` campaigns, takes a deal, sets off a strike and a protest, and runs an election. `--script=season` starts the campaign season right away. `--script=cargo` builds the cargo company on U4 and a bakery, walks into the manager's office at every level and opens the desk, upgrades the same hub through all five levels, buys the full fleet, sends a van to the bakery and a box truck to the grocery and drives the semi out and back into a campus dock, checking for clipping; it prints `CARGO PASS/FAIL` lines and exits non-zero on a failure (set `CARGO_SHOTS=/some/folder` for screenshots; needs a window, e.g. `xvfb-run`). `--script=entrances` sends trucks to the grocery, farm and depot and walks a few people out of their houses to the shop (pair it with `--hour=10 --pose=...` to watch). Add `--map=1` to open the map zoomed out (or `--map=town`, `--map=1:hollin` with Hollin selected).
 
 ## Controls
 | Key | Action |
@@ -278,3 +278,12 @@ Everything is made in code. There are no textures or imported assets: models are
 
 ## Not in prototype 1
 No saving, no sound, and no menus beyond host and join. Roads can only be built where the plan has them (three planned roads), and they don't affect traffic yet. Regional transport is trucks only (no rail or ships yet), you can't build or buy anything outside the village, and mayors can't invest in regional roads yet. The numbers in the simulation are first guesses and need balancing as we play.
+
+## Cargo company (Blender kit)
+
+The cargo company's five hub levels and four vehicles are built from Python in Blender:
+`blender/cargo/*.py` (run `cd blender/cargo && python3 build.py` with Blender's `bpy` module, or
+`blender -b -P build.py`). It saves one editable `.blend` per asset in `blender/cargo/sources/`, exports
+`assets/buildings/cargo/hub_l1..5.glb` and `assets/vehicles/cargo/*.glb`, and writes the marker and dock
+data to `scripts/world/cargo_data.gd`. Godot scenes: `scenes/cargo/hub_l1..5.tscn`, `van`, `box_truck`,
+`curtain_truck`, `semi_tractor`, `semi_trailer`, `semi.tscn`. Preview tool: `scenes/cargo/cargo_preview.tscn`.

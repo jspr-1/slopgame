@@ -210,7 +210,7 @@ func day_tick() -> void:
 		n["trend"] = clampf(n["trend"] + sim.rng.randfn(0.0, 0.006), 0.92, 1.08)
 	var hub := hub_biz()
 	if not hub.is_empty():
-		var up: float = Region.HUB_TRUCK_UPKEEP * hub["trucks"]
+		var up: float = sim.cargo.upkeep(hub) if hub.has("fleet") else Region.HUB_TRUCK_UPKEEP * hub["trucks"]
 		hub["cash"] -= up
 		hub["costs_today"] += up
 
@@ -240,6 +240,8 @@ func make_hub(id: String, by_developer: bool) -> Dictionary:
 	b["trucks"] = 2
 	b["rate"] = 2.0
 	b["trips_today"] = 0
+	if Layout.lot_by_id(id).get("size", "small") == "large":
+		sim.cargo.setup_hub(b)
 	return b
 
 
@@ -306,7 +308,7 @@ func order_import(owner_id: String, cargo: Dictionary, node: String, who: String
 	s["handler"] = handler
 	s["deliver_km"] = s["total"]
 	if plan["mode"] == "hub":
-		_village_truck_out(hub_biz()["id"], node, 3)
+		_village_truck_out(hub_biz()["id"], node, sim.cargo.region_kind())
 	return ""
 
 
@@ -336,7 +338,7 @@ func order_export(owner_id: String, cargo: Dictionary, node: String, who: String
 	var s := _new_ship(cargo, node, "out", plan, legs, b, who)
 	s["value"] = value
 	s["deliver_km"] = Region.poly_length(Region.route("village", node))
-	_village_truck_out(owner_id, node, 3 if plan["mode"] == "hub" else 2, cargo)
+	_village_truck_out(owner_id, node, sim.cargo.region_kind() if plan["mode"] == "hub" else 2, cargo)
 	return ""
 
 
@@ -388,7 +390,7 @@ func _deliver(s: Dictionary) -> void:
 	var edge := Layout.EDGE_EAST if side == "east" else Layout.EDGE_WEST
 	if owner.is_empty() or not sim.doors.has(s["owner"]):
 		return
-	var kind := 3 if s["mode"] == "hub" else 0
+	var kind := sim.cargo.town_kind() if s["mode"] == "hub" else 0
 	if s["handler"] == "feed":
 		var amt := 0.0
 		for g in s["cargo"]:
@@ -405,7 +407,7 @@ func _finish(s: Dictionary) -> void:
 		var hub := hub_biz()
 		if not hub.is_empty() and sim.doors.has(hub["id"]):
 			var edge := Layout.EDGE_EAST if Region.village_side(s["node"]) == "east" else Layout.EDGE_WEST
-			sim._spawn_truck(edge, hub["id"], 3, {}, "noop", {})
+			sim._spawn_truck(edge, hub["id"], sim.cargo.region_kind(), {}, "noop", {})
 
 
 func _village_truck_out(from_id: String, node: String, kind: int, cargo := {}) -> void:
@@ -517,6 +519,9 @@ func apply_action(a: Dictionary, who: String) -> bool:
 			var hub := hub_biz()
 			if hub.is_empty() or hub["mode"] == "npc":
 				return true
+			if hub.has("fleet"):
+				sim.cargo.buy(hub, a.get("vehicle", "van"))
+				return true
 			if hub["cash"] < Region.HUB_TRUCK_PRICE:
 				sim.add_event("Hub: need %s" % UITheme.money(Region.HUB_TRUCK_PRICE), "coin")
 				return true
@@ -524,6 +529,15 @@ func apply_action(a: Dictionary, who: String) -> bool:
 			hub["costs_today"] += Region.HUB_TRUCK_PRICE
 			hub["trucks"] += 1
 			sim.add_event("Hub: %d trucks" % hub["trucks"], "truck")
+		"hub_upgrade":
+			var hub3 := hub_biz()
+			if not hub3.is_empty() and hub3.has("level"):
+				sim.cargo.upgrade(hub3, who)
+		"hub_dispatch":
+			# send a delivery now: depot goods to a business, by the hub's vehicle of a kind
+			var hub4 := hub_biz()
+			if not hub4.is_empty() and hub4.has("fleet"):
+				sim.cargo.dispatch(a.get("to", "store"), a.get("vehicle", ""))
 		"hub_rate":
 			var hub2 := hub_biz()
 			if not hub2.is_empty() and hub2["mode"] == "mayor":

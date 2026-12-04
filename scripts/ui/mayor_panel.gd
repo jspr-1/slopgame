@@ -617,6 +617,9 @@ func _depot_controls(c: VBoxContainer, b: Dictionary) -> void:
 
 
 func _hub_controls(c: VBoxContainer, b: Dictionary) -> void:
+	if b.has("fleet"):
+		_cargo_controls(c, b)
+		return
 	var hub: Dictionary = state.get("region", {}).get("hub", {})
 	var r := _row(c, 8)
 	for i in b.get("trucks", 0):
@@ -626,6 +629,60 @@ func _hub_controls(c: VBoxContainer, b: Dictionary) -> void:
 	_gap(r, 20)
 	r.add_child(Tip.on(UITheme.chip("clock", "$%.2f/h" % float(hub.get("rate", b.get("rate", 2.0))), 17), "Hire rate per truck hour"))
 	r.add_child(Tip.on(UITheme.chip("truck", "%d" % b.get("trips_today", 0), 17), "Trips today"))
+
+
+## The cargo company: level pips and upgrade, the fleet by type (buy), and the dispatch desk.
+func _cargo_controls(c: VBoxContainer, b: Dictionary) -> void:
+	var npc: bool = b["mode"] == "npc"
+	var lv: int = b.get("level", 1)
+	var r := _row(c, 6)
+	for i in Cargo.MAX_LEVEL:
+		r.add_child(Tip.on(UITheme.sym("house", 26 if i < lv else 20, UITheme.ACCENT if i < lv else Color(0.78, 0.8, 0.85)), CargoData.LEVELS[i + 1]["name"]))
+	_gap(r, 14)
+	if lv < Cargo.MAX_LEVEL:
+		var cost: float = Cargo.UPGRADE_COST[lv + 1]
+		var why: String = b.get("room", "")
+		var ok: bool = not npc and why == "" and b["cash"] >= cost
+		r.add_child(Tip.on(_act(UITheme.ibtn("up", UITheme.money(cost), true, ok, 15), {"type": "hub_upgrade"}), CargoData.LEVELS[lv + 1]["name"]))
+		if why != "":
+			r.add_child(Tip.on(UITheme.sym("warn", 22), "No room: " + why))
+	var used: int = b.get("trucks", 0)
+	var capn: int = Cargo.CAPACITY[lv]
+	r.add_child(Tip.on(UITheme.chip("truck", "%d/%d" % [used, capn], 16), "Fleet / capacity"))
+	var f := _row(c, 14)
+	for k in Cargo.ORDER:
+		var ty: Dictionary = Cargo.TYPES[k]
+		var locked: bool = lv < int(ty["level"])
+		var n: int = int(b["fleet"].get(k, 0))
+		var box := VBoxContainer.new()
+		box.add_theme_constant_override("separation", 2)
+		f.add_child(box)
+		var hb := HBoxContainer.new()
+		box.add_child(hb)
+		hb.add_child(Tip.on(UITheme.sym("v_" + k, 44, Color(0.8, 0.82, 0.86) if locked else Color(0, 0, 0, 0)), k.capitalize()))
+		hb.add_child(UITheme.label("%d" % n if not locked else "", 18, UITheme.INK))
+		if locked:
+			box.add_child(Tip.on(UITheme.chip("lock", "%d" % int(ty["level"]), 14, UITheme.MUTED), "Hub level"))
+		else:
+			box.add_child(Tip.on(_act(UITheme.ibtn("plus", UITheme.money(ty["price"]), true, not npc and used < capn and b["cash"] >= ty["price"], 13), {"type": "hub_truck", "vehicle": k}), "Buy"))
+	# dispatch desk: send a load from the depot now
+	var d := _row(c, 10)
+	d.add_child(UITheme.sym("crate", 26))
+	d.add_child(UITheme.label(">", 18, UITheme.MUTED))
+	var dests := ["store"]
+	for id in state.get("biz", {}):
+		if state["biz"][id]["type"] == "bakery":
+			dests.append(id)
+	for id in dests:
+		var icon: String = "cart" if id == "store" else "bread"
+		for k in (["box", "curtain", "van"] if id == "store" else ["van"]):
+			if int(b["fleet"].get(k, 0)) > 0:
+				d.add_child(Tip.on(_act(UITheme.ibtn(icon, "", true, not npc, 15), {"type": "hub_dispatch", "to": id, "vehicle": k}), state["biz"][id]["name"] + "  (" + k + ")"))
+				d.add_child(UITheme.sym("v_" + k, 30))
+				_gap(d, 8)
+				break
+	r = _row(c, 16)
+	r.add_child(Tip.on(UITheme.chip("truck", "%d" % b.get("trips_today", 0), 16), "Trips today"))
 
 
 ## The construction company: equipment tier, specialist teams, queue order and the projects.
