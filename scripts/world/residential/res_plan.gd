@@ -357,25 +357,18 @@ func _gc(size: Vector2) -> void:
 	if tier == 0:
 		lay("paving", cx0 + 1.9, zc, cx1 - 1.9, zc + 1.6, 0.03)
 	var hz := minf(zend + 1.0, d / 2 - 0.5)
-	run_x("hedge_flower" if tier > 0 else "hedge", 2.0, -X, X, hz, [0.0])
-	# the tree stands in the middle of the lawn, the path from the street ends at it
-	var zt := (zc + 2.0 + zend) / 2.0 + 0.6
-	lay("paving", -0.8, zt + 1.6, 0.8, d / 2, 0.03)
-	match tier:
-		0:
-			put("tree_round_4", 0, 0, zt, 0, 0.8)
-			put("bench", -1.7, 0, zt, PI / 2)
-			put("bench", 1.7, 0, zt, -PI / 2)
-		1:
-			put("tree_fruit_3", 0, 0, zt)
-			put("shrub_lilac", cx0 + 2.9, 0, hz - 1.2)
-			put("shrub_lilac", cx1 - 2.9, 0, hz - 1.2)
-		_:
-			put("tree_round_5", 0, 0, zt, 0, 1.2)
-			put("bench", -1.7, 0, zt + 0.4, PI / 2)
-			for i in 3:
-				lay("paving", -1.6 + i * 0.7 - 0.25, zt - 2.0 - i * 0.8, -1.6 + i * 0.7 + 0.25, zt - 1.6 - i * 0.8, 0.035)
-			put("shrub", cx1 - 2.9, 0, hz - 1.2)
+	# Frame the street opening with planting below the windows.
+	for side in [-1.0, 1.0]:
+		var bed_x: float = side * (X - D / 2.0)
+		lay("soil", bed_x - 2.2, zend + 0.06, bed_x + 2.2, hz + 0.25, 0.025)
+		for offset in [-1.45, 0.0, 1.45]:
+			put("shrub_lilac", bed_x + offset, 0, hz, offset, 0.75)
+	var zt := (zc + 2.0 + zend) / 2.0
+	var tree_x := (cx0 + 1.8) * 0.78
+	lay("paving", -0.8, zc + 1.6 if tier == 0 else zc, 0.8, d / 2, 0.03)
+	var tree_name: String = ["tree_birch_1", "tree_fruit_3", "tree_birch_2"][tier]
+	put(tree_name, tree_x, 0, zt, 0.35, 0.9)
+	put("bench", -tree_x, 0, zt, -PI / 2)
 	doors.push_front(Vector3(0, 0, d / 2 + 0.6))
 
 

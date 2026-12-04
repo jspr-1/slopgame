@@ -445,8 +445,18 @@ def gc_gable_end(side, floors):
     hs.append((-0.4, 0.4, ye + 0.3, ye + 1.3))
     g.wall("wall", F, -D / 2, D / 2, GC_P, ye, [h for h in hs if h[3] <= ye])
     poly_wall(g, "wall", F, [(-D / 2, ye), (D / 2, ye), (0, yr)], [hs[-1]])
-    for h in hs:
-        window(g, F, (h[0] + h[1]) / 2, h[2], h[1] - h[0], h[3] - h[2], 2 if h[1] - h[0] > 1 else 1, 1)
+    for left, right, bottom, top in hs:
+        width = right - left
+        window(g, F, (left + right) / 2, bottom, width, top - bottom,
+               cols=2 if width > 1 else 1, rows=2 if width > 1 else 1,
+               inset=0.24, reveal_slot="timber", box=bottom < 2)
+    # A continuous timber drip cap shelters the pair of street-facing windows.
+    for floor in range(floors):
+        head = GC_P + GC_FH * floor + 2.30
+        g.box("timber", -1.72, 1.72, head, head + 0.13, 0, 0.31)
+        g.box("metal", -1.77, 1.77, head + 0.13, head + 0.17, -0.01, 0.36)
+        for bracket in (-1.42, 0, 1.42):
+            g.box("timber", bracket - 0.06, bracket + 0.06, head - 0.18, head, 0, 0.19)
     plinth_strip(g, F, -D / 2, D / 2, GC_P)
     # verge: the wing's roof continued over the gable; outer side has the eave overhang
     o = GC_OH
@@ -523,6 +533,9 @@ def build_gc():
     railing(g, FRONT, -1.95, 1.95, -0.3, dz - 0.16, 1.0, 0.14, slot="timber", post=0.05, top=0.08)
     g.box("timber", -2.0, 2.0, 2.52, 2.7, dz - 0.25, dz - 0.07)
     pot_plant(g, 1.3, -0.3, 0.55, 0.9, 12, False)
+    # Projecting rafters cast a striped shadow over the shared upper gallery.
+    for x in (-1.65, -1.1, -0.55, 0, 0.55, 1.1, 1.65):
+        g.box("timber", x - 0.055, x + 0.055, 2.56, 2.69, 0, dz + 0.18)
     reg("gc_gallery_u", g, "gc", "part", ["upper"], socket="gc_front")
 
     # patio: french doors onto a paved patio with a low wall and a fence to the neighbour
