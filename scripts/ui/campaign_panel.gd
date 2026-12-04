@@ -91,22 +91,23 @@ func _rebuild() -> void:
 	var poll: float = pol["poll"]
 	# head: the poll against the opponent, days left, campaign money
 	var head := _row(_box, 14)
-	head.add_child(UITheme.sym("vote", 34))
-	head.add_child(UITheme.label("%d%%" % roundi(poll * 100.0), 34, UITheme.GOOD if poll > 0.5 else UITheme.BAD))
-	head.add_child(UITheme.bar(poll, Color("3d6bb3"), 180, 16))
-	head.add_child(_face(int(pol["opponent"]["face"]), 40))
+	head.add_child(Tip.on(UITheme.sym("vote", 34), "Your poll"))
+	head.add_child(Tip.on(UITheme.label("%d%%" % roundi(poll * 100.0), 34, UITheme.GOOD if poll > 0.5 else UITheme.BAD), "Your poll: over 50% wins"))
+	head.add_child(Tip.on(UITheme.bar(poll, Color("3d6bb3"), 180, 16), "You vs opponent", [["vote", "You", "%d%%" % roundi(poll * 100.0)], ["person", pol["opponent"]["name"], "%d%%" % roundi((1.0 - poll) * 100.0)]]))
+	head.add_child(Tip.on(_face(int(pol["opponent"]["face"]), 40), "Your opponent"))
 	var ov := VBoxContainer.new()
 	ov.add_theme_constant_override("separation", 0)
 	head.add_child(ov)
 	ov.add_child(UITheme.label(pol["opponent"]["name"], 16, UITheme.MUTED))
 	var plat := _row(ov, 4)
 	for i in pol["opponent"]["platform"]:
-		plat.add_child(UITheme.sym(Politics.ISSUES[i]["icon"], 18, Color("d9534f")))
+		plat.add_child(Tip.on(UITheme.sym(Politics.ISSUES[i]["icon"], 18, Color("d9534f")), "Opponent campaigns on: " + Politics.ISSUES[i]["name"]))
 	_gap(head)
-	head.add_child(UITheme.chip("clock", "%.1fd" % maxf(0.0, pol["days_left"]), 18, UITheme.WARN if pol["season"] else UITheme.MUTED))
-	head.add_child(UITheme.chip("coin", UITheme.money(pol["budget"]), 18))
+	head.add_child(Tip.on(UITheme.chip("clock", "%.1fd" % maxf(0.0, pol["days_left"]), 18, UITheme.WARN if pol["season"] else UITheme.MUTED), "Days to election" + (" (campaign season)" if pol["season"] else "")))
+	head.add_child(Tip.on(UITheme.chip("coin", UITheme.money(pol["budget"]), 18), "Campaign money"))
 	var close := UITheme.ibtn("cross", "", true)
 	close.pressed.connect(close_panel)
+	Tip.on(close, "Close (Q)")
 	head.add_child(close)
 	_box.add_child(HSeparator.new())
 	var mid := _row(_box, 22)
@@ -136,10 +137,12 @@ func _groups(parent: Control) -> void:
 		hh.alignment = BoxContainer.ALIGNMENT_CENTER
 		for i in e + 1:
 			hh.add_child(UITheme.sym("cap", 18, Color("2e3450")))
+		Tip.on(hh, "Education: " + ["basic", "skilled", "higher"][e])
 	for cls in [2, 1, 0]:
 		var ch := _row(g, 0)
 		for i in cls + 1:
 			ch.add_child(UITheme.sym("coin", 18, People.CLASS_COLOR[cls]))
+		Tip.on(ch, "Income: " + People.CLASS_NAME[cls].to_lower())
 		for e in 3:
 			g.add_child(_cell(Politics.group_id(cls, e)))
 
@@ -153,6 +156,9 @@ func _cell(gid: int) -> Control:
 		empty.add_theme_stylebox_override("panel", UITheme._box(Color(0.9, 0.92, 0.95, 0.6), 14, 6.0))
 		return empty
 	var b := Button.new()
+	Tip.on(b, "%s income, %s education: click to target" % [People.CLASS_NAME[int(gid / 3)], ["basic", "skilled", "higher"][gid % 3]], [
+		["person", "Voters", str(gr["size"])], ["vote", "For you", "%d%%" % roundi(gr["appr"] * 100.0)], ["person", "For opponent", "%d%%" % roundi(opp * 100.0)],
+		[Politics.ISSUES[gr["top"]]["icon"], "Cares most", Politics.ISSUES[gr["top"]]["name"]]])
 	b.custom_minimum_size = Vector2(104, 78)
 	b.theme_type_variation = "SoftButton"
 	b.disabled = gr["size"] == 0
@@ -202,8 +208,7 @@ func _lobbies(parent: Control) -> void:
 		var lb: Dictionary = pol["lobbies"].get(id, {"mood": 0.5})
 		var v := VBoxContainer.new()
 		v.add_theme_constant_override("separation", 2)
-		v.tooltip_text = Politics.LOBBIES[id]["name"]
-		v.mouse_filter = Control.MOUSE_FILTER_PASS
+		Tip.on(v, "%s lobby: mood %d%%" % [Politics.LOBBIES[id]["name"], roundi(float(lb["mood"]) * 100.0)])
 		r.add_child(v)
 		var top := _row(v, 4)
 		top.add_child(UITheme.sym(Politics.LOBBIES[id]["icon"], 22, Politics.LOBBIES[id]["color"]))
@@ -217,15 +222,16 @@ func _deal(parent: Control) -> void:
 	if d.is_empty():
 		return
 	var r := _row(parent, 8)
-	r.add_child(UITheme.sym("handshake", 24))
-	r.add_child(UITheme.sym(Politics.LOBBIES[d["lobby"]]["icon"], 22, Politics.LOBBIES[d["lobby"]]["color"]))
-	var what: Array = {"subsidy": ["wheat", "-" + UITheme.money(d["cost"])], "tax_break": ["tax", "-2%"], "prio_dev": ["crane", ""], "free_price": ["bolt", ""], "envelope": ["shady", ""]}[d["kind"]]
-	r.add_child(UITheme.chip(what[0], what[1], 15, UITheme.MUTED))
-	r.add_child(UITheme.sym("up", 16, UITheme.GOOD))
-	r.add_child(UITheme.chip("coin", UITheme.money(d["amount"]), 15, UITheme.GOOD))
+	r.add_child(Tip.on(UITheme.sym("handshake", 24), "A lobby offers a deal"))
+	r.add_child(Tip.on(UITheme.sym(Politics.LOBBIES[d["lobby"]]["icon"], 22, Politics.LOBBIES[d["lobby"]]["color"]), Politics.LOBBIES[d["lobby"]]["name"] + " lobby"))
+	var what: Array = {"subsidy": ["wheat", "-" + UITheme.money(d["cost"]), "They want a farm subsidy"], "tax_break": ["tax", "-2%", "They want a tax break"], "prio_dev": ["crane", "", "They want their builds first"],
+		"free_price": ["bolt", "", "They want free utility prices"], "envelope": ["shady", "", "A shady envelope: risky"]}[d["kind"]]
+	r.add_child(Tip.on(UITheme.chip(what[0], what[1], 15, UITheme.MUTED), what[2]))
+	r.add_child(Tip.on(UITheme.sym("up", 16, UITheme.GOOD), "In return"))
+	r.add_child(Tip.on(UITheme.chip("coin", UITheme.money(d["amount"]), 15, UITheme.GOOD), "Campaign money they give"))
 	_gap(r)
-	_btn(r, "check", "", {"type": "deal", "yes": true}, true, UITheme.GOOD)
-	_btn(r, "cross", "", {"type": "deal", "yes": false}, true, UITheme.BAD)
+	Tip.on(_btn(r, "check", "", {"type": "deal", "yes": true}, true, UITheme.GOOD), "Accept")
+	Tip.on(_btn(r, "cross", "", {"type": "deal", "yes": false}, true, UITheme.BAD), "Refuse")
 
 
 ## The staffer's two or three ideas: tap to do it.
@@ -234,9 +240,10 @@ func _staff(parent: Control) -> void:
 	r.add_theme_constant_override("h_separation", 8)
 	r.add_theme_constant_override("v_separation", 8)
 	parent.add_child(r)
-	r.add_child(UITheme.sym("person", 22, Color("3d6bb3")))
+	r.add_child(Tip.on(UITheme.sym("person", 22, Color("3d6bb3")), "Your campaign staff suggests"))
 	for s in pol.get("suggest", []):
 		var b := UITheme.ibtn(s["icon"], s["label"], true, true, 15)
+		Tip.on(b, "Staff idea: click to do it")
 		var a: Dictionary = s["a"]
 		if a.has("ui"):
 			b.pressed.connect(func(): open_ui.emit(a["ui"]))
@@ -252,27 +259,26 @@ func _campaign() -> void:
 		var c: Dictionary = Politics.CAMPAIGN[kind]
 		var ok: bool = bud >= c["cost"] and (c["all"] or _sel >= 0)
 		var b := _btn(r, c["icon"], UITheme.money(c["cost"]), {"type": "campaign", "kind": kind, "g": _sel}, ok)
-		b.tooltip_text = kind.capitalize()
+		Tip.on(b, {"rally": "Rally: all voters", "ads": "Ads: all voters", "flyers": "Flyers: the picked group"}[kind] + ("" if c["all"] or _sel >= 0 else " (pick a group first)"), [["up", "Poll boost", "+%d%%" % roundi(c["boost"] * 100.0)]])
 	var dd := UITheme.chip("house", str(pol.get("doors", []).size()), 16, UITheme.MUTED)
-	dd.tooltip_text = "Doors"
+	Tip.on(dd, "Doors knocked: walk up to houses and press E")
 	r.add_child(dd)
 	_gap(r)
-	_btn(r, "coin", "+500", {"type": "campaign_fund"})
+	Tip.on(_btn(r, "coin", "+500", {"type": "campaign_fund"}), "Move $500 from the town to the campaign")
 	if pol.get("mayors", {}).size() > 1:
 		var tog: bool = pol["ticket"] == "together"
-		_btn(r, "handshake" if tog else "person", "", {"type": "ticket", "ticket": "separate" if tog else "together"})
+		Tip.on(_btn(r, "handshake" if tog else "person", "", {"type": "ticket", "ticket": "separate" if tog else "together"}), "Running together with the other mayors" if tog else "Running alone")
 
 
 func _promises() -> void:
 	var r := _row(_box, 8)
-	r.add_child(UITheme.sym("check", 20, UITheme.MUTED))
+	r.add_child(Tip.on(UITheme.sym("check", 20, UITheme.MUTED), "Promises: checked on election day"))
 	for p in pol.get("promises", []):
 		var ch := UITheme.chip(Politics.PROMISES[p["kind"]]["icon"], "%d" % int(p["g"] / 3 + 1), 15, UITheme.MUTED)
-		ch.tooltip_text = "%s · day %d" % [p["by"], p["due"]]
-		ch.mouse_filter = Control.MOUSE_FILTER_PASS
+		Tip.on(ch, "Promise on %s by %s, due day %d" % [Politics.ISSUES[Politics.PROMISES[p["kind"]]["issue"]]["name"].to_lower(), p["by"], p["due"]])
 		r.add_child(ch)
 	if _sel >= 0:
 		_gap(r)
-		r.add_child(UITheme.sym("handshake", 20))
+		r.add_child(Tip.on(UITheme.sym("handshake", 20), "Promise the picked group"))
 		for k in Politics.PROMISES:
-			_btn(r, Politics.PROMISES[k]["icon"], "", {"type": "promise", "kind": k, "g": _sel})
+			Tip.on(_btn(r, Politics.PROMISES[k]["icon"], "", {"type": "promise", "kind": k, "g": _sel}), "Promise: " + Politics.ISSUES[Politics.PROMISES[k]["issue"]]["name"])

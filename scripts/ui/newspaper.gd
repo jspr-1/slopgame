@@ -83,14 +83,14 @@ func _rebuild() -> void:
 	top.add_child(close)
 	if paper.is_empty():
 		_rule()
-		_box.add_child(UITheme.chip("clock", "%02d:00" % Council.PAPER_HOUR, 22, UITheme.MUTED))
+		_box.add_child(Tip.on(UITheme.chip("clock", "%02d:00" % Council.PAPER_HOUR, 22, UITheme.MUTED), "First paper comes out at this hour"))
 		return
 	_seen = maxi(_seen, int(paper["n"]))
 	var sub := HBoxContainer.new()
 	sub.add_theme_constant_override("separation", 18)
 	_box.add_child(sub)
 	sub.add_child(UITheme.label("Day %d" % paper["day"], 17, UITheme.MUTED))
-	sub.add_child(UITheme.chip("star", Council.stage_name(paper.get("stage", 0)), 17, UITheme.MUTED))
+	sub.add_child(Tip.on(UITheme.chip("star", Council.stage_name(paper.get("stage", 0)), 17, UITheme.MUTED), "Village stage"))
 	_rule()
 	var lead := HBoxContainer.new()
 	lead.add_theme_constant_override("separation", 16)
@@ -108,14 +108,15 @@ func _rebuild() -> void:
 	nums.alignment = BoxContainer.ALIGNMENT_CENTER
 	_box.add_child(nums)
 	for n in paper["numbers"]:
-		nums.add_child(UITheme.chip(n["icon"], n["v"], 24, UITheme.GOOD if n["good"] else UITheme.BAD, 30))
+		nums.add_child(Tip.on(UITheme.chip(n["icon"], n["v"], 24, UITheme.GOOD if n["good"] else UITheme.BAD, 30),
+			{"cart": "Shop prices since the last paper", "people": "Villagers since the last paper", "coin": "Town money since the last paper", "smile": "Average mood"}.get(n["icon"], "")))
 	var dec: Dictionary = state.get("council", {}).get("decision", {})
 	if not dec.is_empty():
 		_rule()
 		var dh := HBoxContainer.new()
 		dh.add_theme_constant_override("separation", 12)
 		_box.add_child(dh)
-		dh.add_child(UITheme.chip("warn", dec["text"] + "?", 22, UITheme.INK, 30))
+		dh.add_child(Tip.on(UITheme.chip("warn", dec["text"] + "?", 22, UITheme.INK, 30), "Pick one: you sign it with a stamp"))
 		var sp := Control.new()
 		sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		dh.add_child(sp)

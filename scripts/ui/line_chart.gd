@@ -20,6 +20,28 @@ func setup(t: String, s: Array, u := "") -> LineChart:
 	return self
 
 
+## Hover tip: the values at the hour under the mouse.
+func tip_at(p: Vector2) -> Array:
+	var plot := Rect2(54, 38, size.x - 68, size.y - 56)
+	var n := 0
+	for s in series:
+		n = maxi(n, s["values"].size())
+	if n < 2 or p.x < plot.position.x - 6.0 or p.x > plot.end.x + 6.0:
+		return []
+	var i := clampi(roundi((p.x - plot.position.x) / plot.size.x * (n - 1)), 0, n - 1)
+	var ago := n - 1 - i
+	var rows := []
+	for s in series:
+		var vals: Array = s["values"]
+		var j: int = i - (n - vals.size())
+		if j < 0 or j >= vals.size():
+			continue
+		var v: float = vals[j]
+		var txt := UITheme.money(v) if s["label"] == "$" else (("%d%%" % roundi(v * 100.0)) if absf(v) <= 1.0 and s["label"] in ["mood"] else ("%.2f" % v if absf(v) < 20 else str(int(v))))
+		rows.append(["", {"$": "Money", "pop": "Villagers", "mood": "Mood"}.get(s["label"], s["label"]), txt])
+	return ["Now" if ago == 0 else "%dh ago" % ago, rows]
+
+
 func _draw() -> void:
 	var bg := StyleBoxFlat.new()
 	bg.bg_color = Color.WHITE

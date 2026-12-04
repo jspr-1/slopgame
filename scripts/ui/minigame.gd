@@ -48,13 +48,13 @@ func _ready() -> void:
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 12)
 	v.add_child(h)
-	h.add_child(UITheme.sym("coin", 28))
+	h.add_child(Tip.on(UITheme.sym("coin", 28), "Your wage offer per day"))
 	_slider = HSlider.new()
 	_slider.custom_minimum_size = Vector2(320, 28)
 	_slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_slider.step = 1.0
 	_slider.value_changed.connect(func(x): _offer = x; _offer_l.text = UITheme.money(x) + "/d"; _deal.disabled = Council.offer_mood(cand, _offer) < 0.0; _canvas.queue_redraw())
-	h.add_child(_slider)
+	h.add_child(Tip.on(_slider, "Drag to change the offer"))
 	_offer_l = UITheme.label("", 22)
 	_offer_l.custom_minimum_size.x = 90
 	h.add_child(_offer_l)
@@ -64,9 +64,11 @@ func _ready() -> void:
 	v.add_child(bh)
 	var no := UITheme.ibtn("cross", "", true)
 	no.pressed.connect(close_game)
+	Tip.on(no, "Walk away")
 	bh.add_child(no)
 	_deal = UITheme.ibtn("hand", "Deal", false, true, 18)
 	_deal.pressed.connect(_talk_deal)
+	Tip.on(_deal, "Offer this wage")
 	bh.add_child(_deal)
 
 

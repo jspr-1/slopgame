@@ -53,7 +53,7 @@ func _ready() -> void:
 
 	_paper = PanelContainer.new()
 	_paper.theme_type_variation = "Hud"
-	_paper.add_child(UITheme.chip("paper", "N", 18, UITheme.INK, 30))
+	_paper.add_child(Tip.on(UITheme.chip("paper", "N", 18, UITheme.INK, 30), "New newspaper: press N"))
 	_paper.visible = false
 	add_child(_paper)
 	_paper.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 20)
@@ -113,7 +113,7 @@ func set_carry(icon: String, text: String) -> void:
 	for c in _carry_box.get_children():
 		c.queue_free()
 	if text != "":
-		_carry_box.add_child(UITheme.chip(icon, text, 17))
+		_carry_box.add_child(Tip.on(UITheme.chip(icon, text, 17), "Carrying: G to drop"))
 	_carry.reset_size()
 	_carry.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 200)
 
@@ -155,12 +155,12 @@ func set_politics(pol: Dictionary, in_office: bool) -> void:
 	r4.add_theme_constant_override("separation", 10)
 	_stats.add_child(r4)
 	var poll: float = pol["poll"]
-	r4.add_child(UITheme.chip("vote", "%d%%" % roundi(poll * 100.0), 17, UITheme.GOOD if poll > 0.5 else UITheme.BAD))
-	r4.add_child(UITheme.chip("clock", "%dd" % maxi(0, int(ceil(float(pol["days_left"])))), 16, UITheme.WARN if pol["season"] else UITheme.MUTED))
+	r4.add_child(Tip.on(UITheme.chip("vote", "%d%%" % roundi(poll * 100.0), 17, UITheme.GOOD if poll > 0.5 else UITheme.BAD), "Your poll: over 50% wins", [["person", pol.get("opponent", {}).get("name", "Opponent"), "%d%%" % roundi((1.0 - poll) * 100.0)]]))
+	r4.add_child(Tip.on(UITheme.chip("clock", "%dd" % maxi(0, int(ceil(float(pol["days_left"])))), 16, UITheme.WARN if pol["season"] else UITheme.MUTED), "Days to election" + (" (campaign season)" if pol["season"] else "")))
 	if pol.get("protest", false):
-		r4.add_child(UITheme.sym("fist", 20, UITheme.BAD))
+		r4.add_child(Tip.on(UITheme.sym("fist", 20, UITheme.BAD), "Protest in the streets"))
 	if not pol.get("strikes", []).is_empty():
-		r4.add_child(UITheme.chip("fist", str(pol["strikes"].size()), 16, UITheme.WARN))
+		r4.add_child(Tip.on(UITheme.chip("fist", str(pol["strikes"].size()), 16, UITheme.WARN), "Businesses on strike"))
 	var res: Dictionary = pol.get("result", {})
 	var n := int(res.get("n", 0))
 	if _result_n < 0:
@@ -216,8 +216,8 @@ func _show_result(res: Dictionary) -> void:
 	pr.add_theme_constant_override("separation", 14)
 	pr.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_child(pr)
-	pr.add_child(UITheme.chip("check", str(res.get("kept", 0)), 18, UITheme.GOOD))
-	pr.add_child(UITheme.chip("cross", str(res.get("broken", 0)), 18, UITheme.BAD))
+	pr.add_child(Tip.on(UITheme.chip("check", str(res.get("kept", 0)), 18, UITheme.GOOD), "Promises kept"))
+	pr.add_child(Tip.on(UITheme.chip("cross", str(res.get("broken", 0)), 18, UITheme.BAD), "Promises broken"))
 	add_child(_result)
 	_result.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
 	_result.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -232,10 +232,10 @@ func update_state(s: Dictionary) -> void:
 	var r1 := HBoxContainer.new()
 	r1.add_theme_constant_override("separation", 10)
 	_stats.add_child(r1)
-	r1.add_child(UITheme.chip("clock", s["clock"].substr(s["clock"].find(" ", 4) + 1), 20))
-	r1.add_child(UITheme.label("D%d" % s["day"], 17, UITheme.MUTED))
+	r1.add_child(Tip.on(UITheme.chip("clock", s["clock"].substr(s["clock"].find(" ", 4) + 1), 20), "Time of day"))
+	r1.add_child(Tip.on(UITheme.label("D%d" % s["day"], 17, UITheme.MUTED), "Day %d" % s["day"]))
 	if s["speed"] > 1.0:
-		r1.add_child(UITheme.chip("play", "x%d" % int(s["speed"]), 16, UITheme.ACCENT))
+		r1.add_child(Tip.on(UITheme.chip("play", "x%d" % int(s["speed"]), 16, UITheme.ACCENT), "Game speed (F2)"))
 	var b: Dictionary = s["budget_today"]
 	var net := 0.0
 	for k in ["income_tax", "sales_tax", "business_tax", "dividends", "utility_bills", "grants"]:
@@ -245,18 +245,21 @@ func update_state(s: Dictionary) -> void:
 	var r2 := HBoxContainer.new()
 	r2.add_theme_constant_override("separation", 8)
 	_stats.add_child(r2)
-	r2.add_child(UITheme.chip("coin", UITheme.money(s["treasury"]), 18, UITheme.GOOD if s["treasury"] >= 0 else UITheme.BAD))
-	r2.add_child(UITheme.label(("+" if net >= 0 else "-") + UITheme.money(absf(net)), 15, UITheme.GOOD if net >= 0 else UITheme.BAD))
+	r2.add_child(Tip.on(UITheme.chip("coin", UITheme.money(s["treasury"]), 18, UITheme.GOOD if s["treasury"] >= 0 else UITheme.BAD), "Town money"))
+	r2.add_child(Tip.on(UITheme.label(("+" if net >= 0 else "-") + UITheme.money(absf(net)), 15, UITheme.GOOD if net >= 0 else UITheme.BAD), "Today so far", Tip.budget_rows(b)))
 	var r3 := HBoxContainer.new()
 	r3.add_theme_constant_override("separation", 14)
 	_stats.add_child(r3)
-	r3.add_child(UITheme.chip("people", "%d/%d" % [s["pop"], s["cap"]], 17))
+	r3.add_child(Tip.on(UITheme.chip("people", "%d/%d" % [s["pop"], s["cap"]], 17), "Villagers / homes", [["briefcase", "Working", str(s["employed"])], ["house", "Free homes", str(maxi(0, s["cap"] - s["pop"]))]]))
 	var h: float = s["happiness"]
-	r3.add_child(UITheme.chip("smile" if h >= 0.5 else "frown", "%d%%" % int(h * 100), 17, UITheme.GOOD if h > 0.55 else (UITheme.WARN if h > 0.35 else UITheme.BAD)))
+	r3.add_child(Tip.on(UITheme.chip("smile" if h >= 0.5 else "frown", "%d%%" % int(h * 100), 17, UITheme.GOOD if h > 0.55 else (UITheme.WARN if h > 0.35 else UITheme.BAD)), "Average mood: low mood makes people leave"))
 	var ships: Array = s.get("region", {}).get("ships", [])
 	var late := ships.filter(func(x): return x["status"] != "ok").size()
-	r3.add_child(UITheme.chip("truck", "%d%s" % [ships.size(), (" (%d!)" % late) if late > 0 else ""], 17, UITheme.WARN if late > 0 else UITheme.INK))
-	r3.add_child(UITheme.chip("star", Council.stage_name(s.get("council", {}).get("stage", 0)), 16, UITheme.MUTED))
+	r3.add_child(Tip.on(UITheme.chip("truck", "%d%s" % [ships.size(), (" (%d!)" % late) if late > 0 else ""], 17, UITheme.WARN if late > 0 else UITheme.INK), "Trade trucks on the road" + (" (! = delayed)" if late > 0 else "") + ": M for map"))
+	var goals := []
+	for gl in s.get("council", {}).get("goals", []):
+		goals.append(["check" if gl["done"] else "clock", gl["text"], ""])
+	r3.add_child(Tip.on(UITheme.chip("star", Council.stage_name(s.get("council", {}).get("stage", 0)), 16, UITheme.MUTED), "Village stage: meet every wish to grow", goals))
 	var ev: Array = s["events"]
 	if _first_state:
 		_first_state = false
