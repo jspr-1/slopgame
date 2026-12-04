@@ -173,6 +173,7 @@ func _make_pads(entry: Dictionary, t: Transform3D, pads: Array, parking: bool) -
 		var c: Vector3 = p["p"]
 		var sz: Vector2 = p["size"]
 		k.box(Vector3(sz.x, 0.04, sz.y), c + Vector3(0, 0.02, 0), PAD, Kit.MATTE, 0.0)
+		Props.add_at("truck bay", t.origin, def_rot(t), c, Vector3(sz.x, 3.5, sz.y), root)
 		var hx := sz.x / 2 - 0.08
 		var hz := sz.y / 2 - 0.08
 		var n: int = p["slots"]
@@ -196,6 +197,10 @@ func _make_pads(entry: Dictionary, t: Transform3D, pads: Array, parking: bool) -
 				j += 1.4
 	for mi in k.commit(root, "Bays"):
 		(mi as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+static func def_rot(t: Transform3D) -> float:
+	return t.basis.get_euler().y
 
 
 ## A loading zone painted on the road at the kerb.

@@ -217,7 +217,7 @@ static func is_base(id: String, kind: String) -> bool:
 static func pads(id: String, kind: String) -> Array:
 	match kind:
 		"warehouse":
-			return [{"p": Vector3(0, 0, 9.3), "size": Vector2(6.4, 4.6), "slots": 1, "yaw": 0.0}]
+			return [{"p": Vector3(0, 0, 9.3), "size": Vector2(5.6, 4.6), "slots": 1, "yaw": 0.0}]
 		"store":
 			return [{"p": Vector3(5.2, 0, 9.9), "size": Vector2(6.6, 3.0), "slots": 1, "yaw": 0.0}]
 		"farm":
