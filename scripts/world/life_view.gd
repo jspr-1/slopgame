@@ -80,7 +80,9 @@ func _make_biz(id: String, type: String) -> Dictionary:
 		return {}
 	var d := {"type": type}
 	var side := 3.4 if type != "store" else 6.4
-	var root := _node_at(f["door"] + f["t"] * side + f["n"] * 0.4, f["yaw"])
+	var sign_at := Props.find_free(f["door"] + f["t"] * side + f["n"] * 0.4, Vector3(1.5, 2.9, 0.2), f["t"], f["yaw"])
+	var root := _node_at(sign_at, f["yaw"])
+	Props.add("business sign", sign_at, Vector3(1.5, 2.9, 0.2), f["yaw"], root)
 	d["root"] = root
 	Build.box(root, Vector3(0.12, 1.96, 0.12), Vector3(0, 0.98, 0), Color("6b5a4e"), false)   # ends under the board
 	Build.box(root, Vector3(1.5, 0.9, 0.08), Vector3(0, 2.4, 0), Color("fbfbf7"), false)
@@ -117,8 +119,9 @@ func _make_biz(id: String, type: String) -> Dictionary:
 	d["lively"] = lively
 	# strategy A-frame by the door
 	if type in Council.HAS_STRATEGY:
-		var sp: Vector3 = f["door"] - f["t"] * (2.4 if type != "store" else 4.0) + f["n"] * 0.2
+		var sp: Vector3 = Props.find_free(f["door"] - f["t"] * (2.4 if type != "store" else 4.0) + f["n"] * 0.2, Vector3(0.95, 1.2, 0.55), f["t"], f["yaw"])
 		var st := _node_at(sp, f["yaw"])
+		Props.add("a-frame", sp, Vector3(0.95, 1.2, 0.55), f["yaw"], st)
 		Build.box(st, Vector3(0.9, 1.1, 0.06), Vector3(0, 0.55, 0.18), Color("2c3e50"), false, Vector3(-0.3, 0, 0))
 		Build.box(st, Vector3(0.9, 1.1, 0.06), Vector3(0, 0.55, -0.18), Color("2c3e50"), false, Vector3(0.3, 0, 0))
 		# printed on the front board of the A-frame, flush with its tilted face
@@ -130,10 +133,11 @@ func _make_biz(id: String, type: String) -> Dictionary:
 		d["strat_it"] = it
 	# producers: a spot to lend a hand
 	if type in ["farm", "greenhouse", "bakery"]:
-		var hp: Vector3 = f["door"] + f["t"] * -4.2
+		var hp: Vector3 = Props.find_free(f["door"] + f["t"] * -4.2, Vector3(2.1, 1.0, 0.7), f["t"], f["yaw"])
 		var it2 := world._add_interact(hp + Vector3(0, 1.0, 0), "help", "help:" + id, "", 2.2)
 		it2["biz"] = id
 		var crate := _node_at(hp, f["yaw"])
+		Props.add("produce crates", hp, Vector3(2.1, 1.0, 0.7), f["yaw"], crate)
 		match type:
 			"farm":
 				for k in 3:

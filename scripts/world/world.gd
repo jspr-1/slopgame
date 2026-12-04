@@ -45,6 +45,7 @@ var _builder_tier := 0
 
 func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	Props.clear()
 	window_mat = StandardMaterial3D.new()
 	window_mat.albedo_color = Color("9fc2d0")
 	window_mat.roughness = 0.08
@@ -94,6 +95,21 @@ func _ready() -> void:
 	politics_view = PoliticsView.new(self)
 	add_child(politics_view)
 	set_time(7.0)
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--audit-props"):   # --audit-props[=SECONDS]
+			var wait := arg.get_slice("=", 1).to_float() if "=" in arg else 4.0
+			get_tree().create_timer(wait, true, false, true).timeout.connect(_audit_props)
+
+
+## Debug: turn every street decoration on, then list any two props that stand in each other.
+func _audit_props() -> void:
+	for p in Layout.PARCELS:
+		for u in Infra.UTILS:
+			infra_view._set_decor(p["id"], u, true)
+	var hits := Props.overlaps()
+	print("PROPS %d footprints, %d overlaps" % [Props.count(), hits.size()])
+	for h in hits:
+		print("PROPS overlap: ", h)
 
 
 # ---------------------------------------------------------------- helpers
@@ -427,11 +443,19 @@ func _make_office() -> void:
 		light.light_color = Color(1.0, 0.95, 0.85)
 		b.add_child(light)
 	# the paper box outside
-	var px := Vector3(-8.0, 0, front + 3.0)
+	var px := Vector3(-3.6, 0, front + 2.6)   # by the entrance, clear of the street-corner utilities
 	Build.box(b, Vector3(0.7, 1.1, 0.5), px + Vector3(0, 0.55, 0), Color("2f6fb0"), true)
 	Build.box(b, Vector3(0.6, 0.3, 0.06), px + Vector3(0, 0.85, 0.26), Color("f6f1e4"), false, Vector3.ZERO, false)
 	Build.label(b, "NEWS", Vector3(px.x, 0.45, px.z + 0.256), 64, Color.WHITE, Color(0, 0, 0, 0), Vector3.ZERO, Vector2(0.55, 0.2))
 	_add_interact(_g(d, px + Vector3(0, 1.0, 0.6)), "paper", "paperbox", "The Village Times", 1.8)
+	var o3 := Layout.to3(d["pos"])
+	Props.add_at("town hall", o3, d["rot"], Vector3.ZERO, Vector3(s.x, s.y, s.z))
+	Props.add_at("town hall portal", o3, d["rot"], Vector3(0, 0, front + 0.5), Vector3(5.0, 6.0, 1.0))
+	for x in [-6.2, 6.2]:
+		Props.add_at("planter", o3, d["rot"], Vector3(x, 0, front + 2.2), Vector3(1.4, 2.6, 1.4))
+	for i in 3:
+		Props.add_at("flagpole", o3, d["rot"], Vector3(5.2 + i * 1.6, 0, front + 3.6), Vector3(0.2, 9.0, 0.2))
+	Props.add_at("news box", o3, d["rot"], px, Vector3(0.7, 1.1, 0.5))
 
 
 ## The name board over an office door: a wooden header across the gap at rail height, with the
@@ -527,6 +551,10 @@ func _make_store() -> void:
 		for j in 6:
 			k.sphere(0.11, cp + Vector3(-0.3 + (j % 3) * 0.3, 0.55, -0.12 + int(j / 3) * 0.24), [Color("e04f3f"), Color("f2a33a"), Color("6cc24a")][i], Kit.SATIN, 1)
 	k.commit(b, "Grocery")
+	var o3 := Layout.to3(d["pos"])
+	Props.add_at("grocery", o3, d["rot"], Vector3.ZERO, Vector3(s.x, s.y, s.z))
+	Props.add_at("produce crates", o3, d["rot"], Vector3(-6.8, 0, front + 0.8), Vector3(2.9, 0.7, 0.7))
+	Props.add_at("wheelie bins", o3, d["rot"], Vector3(-s.x / 2 - 0.62, 0, -0.15), Vector3(0.75, 1.1, 2.4))
 	Models.text(b, "GROCERY", Vector3(0, s.y + 0.53, front + 0.3), 0.62, Models.NAVY, false, 0.06, 0.0, 8.0)
 	for gi in RETAIL.size():
 		var good: String = RETAIL[gi]
@@ -597,6 +625,12 @@ func _make_warehouse() -> void:
 	Models.depot(k, b, s)
 	k.commit(b, "Depot")
 	Models.text(b, "DEPOT", Vector3(0, 6.65, front + 0.18), 0.75, Models.NAVY, false, 0.06, 0.0, 6.6)
+	var o3 := Layout.to3(d["pos"])
+	Props.add_at("depot", o3, d["rot"], Vector3.ZERO, Vector3(s.x, s.y, s.z))
+	Props.add_at("loading dock", o3, d["rot"], Vector3(6.5, 0, front + 1.5), Vector3(5.2, 1.2, 3.0))
+	Props.add_at("crate stack", o3, d["rot"], Vector3(-6.8, 0, front + 1.2), Vector3(4.6, 3.0, 1.0))
+	for x in [-3.6, 3.6]:
+		Props.add_at("bollard", o3, d["rot"], Vector3(x, 0, front + 0.6), Vector3(0.3, 1.2, 0.3))
 	var crate := _crate_mesh()
 	for i in 12:
 		var cx := -8.5 + (i % 4) * 1.15
@@ -637,6 +671,9 @@ func _make_farm() -> void:
 	var kb := Kit.new()
 	Models.barn(kb, b, s)
 	kb.commit(b, "Barn")
+	var o3 := Layout.to3(d["pos"])
+	Props.add_at("barn", o3, d["rot"], Vector3.ZERO, Vector3(s.x, 7.0, s.z))
+	Props.add_at("silo", o3, d["rot"], Vector3(-9.5, 0, -1.0), Vector3(4.6, 11.0, 4.6))
 	Models.text(b, "GREENFIELD FARM", Vector3(0, 4.45, front + 0.12), 0.4, Color("b8473a"), false, 0.04, 0.0, 4.0)
 	_add_interact(_g(d, Vector3(0, 1.0, front + 1.8)), "business", "farm", "Farm", 2.8)
 	# fields with crop rows
@@ -713,6 +750,13 @@ func _make_house(def: Dictionary, idx: int) -> StaticBody3D:
 	Models.house(k, style, s)
 	k.commit(b, "House")
 	Build.add_box_shape(b, Vector3(s.x, 6.0, s.z), Vector3(0, 3.0, 0))
+	var o3 := Layout.to3(def["pos"])
+	var fz := s.z / 2
+	Props.add_at("house", o3, def["rot"], Vector3.ZERO, Vector3(s.x, 6.0, s.z), b)
+	Props.add_at("house steps", o3, def["rot"], Vector3(0, 0, fz + 0.5), Vector3(1.9, 0.6, 1.0), b)
+	Props.add_at("mailbox", o3, def["rot"], Vector3(1.5, 0, fz + 2.9), Vector3(0.35, 1.3, 0.5), b)
+	for x in [-3.2, 3.2]:
+		Props.add_at("hedge", o3, def["rot"], Vector3(x, 0, fz + 2.6), Vector3(1.6, 0.7, 0.6), b)
 	return b
 
 
@@ -813,6 +857,7 @@ func _set_lot_visual(def: Dictionary, kind: String, progress: float, extra := {}
 		var pv := PlantView.new().setup(self, def, kind)
 		add_child(pv)
 		plant_views[id] = pv
+		Props.add_at("utility plant", Layout.to3(def["pos"]), def["rot"], Vector3.ZERO, Layout.PLANT_SIZE + Vector3(0.6, 3.0, 0.6), pv)
 		lot_nodes[id] = {"node": pv, "kind": kind, "progress": progress}
 		return
 	match kind:
@@ -842,7 +887,42 @@ func _set_lot_visual(def: Dictionary, kind: String, progress: float, extra := {}
 			_add_interact(_g(def, Vector3(0, 1.0, depth)), "business", id, "Transport Hub", 2.8)
 		_:
 			node = _make_empty_lot(def)
+	_lot_props(def, kind, node)
 	lot_nodes[id] = {"node": node, "kind": kind, "progress": progress, "ekey": ekey}
+
+
+## Footprints for whatever stands on a lot, so street props and signs keep clear of it.
+func _lot_props(def: Dictionary, kind: String, node: Node) -> void:
+	var o3 := Layout.to3(def["pos"])
+	var rot: float = def["rot"]
+	var large: bool = def.get("size", "small") == "large"
+	match kind:
+		"", "construction":
+			if kind == "":
+				var sz: Vector2 = Layout.LARGE_LOT if large else Vector2(8.5, 8.5)
+				Props.add_at("lot sign", o3, rot, Vector3(0, 0, sz.y / 2 + 0.3), Vector3(2.4, 2.2, 0.3), node)
+			else:
+				var hx := 8.2 if large else 4.2
+				var hz := 6.2 if large else 4.2
+				Props.add_at("building site", o3, rot, Vector3(0, 0, 0.6), Vector3(hx * 2 + 0.2, 8.0, hz * 2 + 2.6), node)
+		"house":
+			pass   # _make_house records its own
+		_:
+			# body plus the yard, awning or forecourt each model puts in front of its door
+			var body: Vector3 = {"bakery": Vector3(9, 4.5, 8), "greenhouse": Vector3(9, 3.2, 8), "school": Vector3(9, 7, 8),
+				"apartments": Vector3(8, 9, 8), "transport_hub": Vector3(14, 5.5, 10) if large else Vector3(8.5, 4.5, 7.5)}.get(kind, Vector3(8, 5, 8))
+			var yard: float = {"bakery": 1.9, "school": 4.3, "apartments": 2.4, "transport_hub": 0.3}.get(kind, 0.3)
+			Props.add_at(kind, o3, rot, Vector3.ZERO, body, node)
+			if kind == "apartments":
+				# entrance steps, a planter, the bike rack and the balconies overhead
+				var fz := body.z / 2
+				Props.add_at("apartment steps", o3, rot, Vector3(-2.0, 0, fz + 0.6), Vector3(1.9, 0.8, 1.0), node)
+				Props.add_at("planter", o3, rot, Vector3(-3.4, 0, fz + 0.7), Vector3(0.7, 2.0, 0.7), node)
+				Props.add_at("bike rack", o3, rot, Vector3(1.3, 0, fz + 1.4), Vector3(2.0, 0.8, 0.4), node)
+				for bx in [-2.4, 2.4]:
+					Props.add_at("balconies", o3, rot, Vector3(bx, 3.0, fz + 0.5), Vector3(2.2, body.y - 3.0, 1.0), node)
+			else:
+				Props.add_at(kind + " forecourt", o3, rot, Vector3(0, 0, body.z / 2 + yard / 2), Vector3(body.x, 3.6, yard), node)
 
 
 # ---------------------------------------------------------------- park, lamps, trees, scenery
@@ -942,6 +1022,7 @@ func _make_lamps() -> void:
 		mi.rotation.y = yaw
 		b.add_child(mi)
 		Build.add_cyl_shape(b, 0.15, 4.4, pp + Vector3(0, 2.2, 0))
+		Props.add("street lamp", pp, Vector3(0.4, 4.4, 0.4))
 		var l := OmniLight3D.new()
 		l.position = pp + Basis(Vector3.UP, yaw) * Vector3(0, 4.7, 1.35)
 		l.omni_range = 13.0
@@ -1048,6 +1129,12 @@ func _make_trees() -> void:
 
 ## Street trees, benches, bins, bollards and a few parked cars along the paved streets.
 func _make_street_details() -> void:
+	# zone signs and the spots where utility poles and boxes appear come later: keep them clear
+	for pc in Layout.PARCELS:
+		var sp: Vector2 = pc["sign"]
+		Props.reserve(Vector3(sp.x, 0, sp.y), Vector3(2.6, 2.7, 0.6))
+		for dp in pc["decor"]:
+			Props.reserve(Vector3(dp.x, 0, dp.y), Vector3(0.6, 5.7, 0.6))
 	var root := StaticBody3D.new()
 	root.name = "StreetDetails"
 	add_child(root)
@@ -1063,6 +1150,8 @@ func _make_street_details() -> void:
 				continue
 			if absf(x - 47.0) < 9.0 and side > 0:
 				continue
+			if not Props.is_free(p, Vector3(1.3, 4.4, 1.3)):
+				continue
 			k.push(p)
 			k.box(Vector3(1.3, 0.12, 1.3), Vector3(0, 0.06, 0), Color("cfcdc7"), Kit.MATTE, 0.03)
 			k.box(Vector3(1.1, 0.05, 1.1), Vector3(0, 0.1, 0), Color("6e5a48"), Kit.MATTE, 0.0)
@@ -1073,23 +1162,30 @@ func _make_street_details() -> void:
 				k.tube(Vector3(cos(ang) * 0.5, 0.1, sin(ang) * 0.5), Vector3(0, 1.4, 0), 0.025, Models.WOOD.darkened(0.1), Kit.MATTE, 6)
 			k.pop()
 			Build.add_cyl_shape(root, 0.2, 2.4, p + Vector3(0, 1.2, 0))
+			Props.add("street tree", p, Vector3(1.3, 4.4, 1.3))
 			n += 1
 		x += 15.0
 	# benches and bins facing the street
 	for spot in [Vector3(-46.0, 0, 6.9), Vector3(16.0, 0, -6.9), Vector3(-16.0, 0, 6.9), Vector3(56.0, 0, -6.9)]:
-		var sp: Vector3 = spot
+		# bench and bin move together, to the nearest spot with room for both
+		var mid := Vector3(0.36, 0, 0)
+		var sp: Vector3 = Props.find_free(spot + mid, Vector3(2.65, 1.0, 0.7), Vector3.RIGHT) - mid
 		k.push(sp, PI if sp.z > 0 else 0.0)
 		Models.bench(k)
 		k.pop()
-		Models.bin(k, sp + Vector3(1.4, 0, 0))
+		Props.add("bench", sp, Vector3(1.9, 1.0, 0.7))
+		var bp := sp + Vector3(1.4, 0, 0)
+		Models.bin(k, bp)
+		Props.add("bin", bp, Vector3(0.55, 1.0, 0.55))
 		Build.add_box_shape(root, Vector3(1.9, 0.9, 0.6), sp + Vector3(0, 0.45, 0))
 	# bollards at the Town Hall forecourt
 	for bx in [-7.0, -5.0, 5.0, 7.0]:
 		Models.bollard(k, Vector3(bx, 0, -6.1))
+		Props.add("bollard", Vector3(bx, 0, -6.1), Vector3(0.3, 1.0, 0.3))
 	# parked cars on driveways beside houses
-	var cars := [[Vector3(-11.6, 0, -8.6), 0.0, 0], [Vector3(22.4, 0, 8.8), PI, 1], [Vector3(-46.0, 0, -9.5), 0.0, 2]]
+	var cars := [[Vector3(-22.4, 0, -8.6), 0.0, 0], [Vector3(22.4, 0, 8.8), PI, 1], [Vector3(-46.0, 0, -9.5), 0.0, 2]]
 	for c in cars:
-		var cp: Vector3 = c[0]
+		var cp: Vector3 = Props.find_free(c[0], Vector3(2.0, 1.5, 4.2), Basis(Vector3.UP, c[1]) * Vector3.BACK, c[1])
 		k.box(Vector3(2.8, 0.05, 5.6), cp + Vector3(0, 0.025, 0), Color("cfcdc7"), Kit.MATTE, 0.02)
 		k.push(cp, c[1])
 		match int(c[2]):
@@ -1101,6 +1197,7 @@ func _make_street_details() -> void:
 				Models.hatchback(k, Color("e9d7a0"))
 		k.pop()
 		Build.add_box_shape(root, Vector3(1.9, 1.4, 4.0), cp + Vector3(0, 0.7, 0), Vector3(0, c[1], 0))
+		Props.add("parked car", cp, Vector3(2.0, 1.5, 4.2), c[1])
 	k.commit(root, "Street")
 
 
