@@ -447,6 +447,25 @@ def gc_rounded_timber(g, x0, x1, y0, y1, z0, z1, radius):
     g.poly("timber", top[::-1])
 
 
+def gc_canopy(g, width, height, depth):
+    """Barrel-shaped painted hood. Its back edge seats against the facade."""
+    profile = []
+    for i in range(17):
+        angle = math.pi * i / 32
+        profile.append((height + 0.30 * math.cos(angle), depth * math.sin(angle)))
+    profile.extend((y - 0.065, z) for y, z in reversed(profile.copy()))
+    left = [V(-width / 2, y, z) for y, z in profile]
+    right = [V(width / 2, y, z) for y, z in profile]
+    for i in range(len(profile)):
+        j = (i + 1) % len(profile)
+        g.quad("fabric", left[i], left[j], right[j], right[i])
+    # End caps are narrow strips, including the front lip, so triangulation is stable.
+    for i in range(16):
+        j = len(profile) - 1 - i
+        g.quad("fabric", left[i], left[j], left[j-1], left[i+1])
+        g.quad("fabric", right[i+1], right[j-1], right[j], right[i])
+
+
 def gc_gable_end(side, floors):
     """Street end of a wing: end wall with windows and the gable, closing the wing roof.
     Local frame: facade at z = 0 facing +z, the wing runs back to -z. The wing's court side
@@ -474,7 +493,7 @@ def gc_gable_end(side, floors):
     for floor in range(floors):
         head = GC_P + GC_FH * floor + 2.30
         gc_rounded_timber(g, -1.72, 1.72, head, head + 0.13, 0, 0.31, 0.10)
-        g.box("metal", -1.77, 1.77, head + 0.13, head + 0.17, -0.01, 0.36)
+        gc_canopy(g, 3.56, head + 0.18, 0.46)
         for bracket in (-1.42, 0, 1.42):
             g.box("timber", bracket - 0.06, bracket + 0.06, head - 0.18, head, 0, 0.19)
     plinth_strip(g, F, -D / 2, D / 2, GC_P)
@@ -493,7 +512,7 @@ def gc_gable_end(side, floors):
     g.merge(sub, rot)
     # Close the slab at the same plane as the verge, on both roof slopes.
     for sign in (-1, 1):
-        overhang = o if sign == -side else 0.0
+        overhang = o if sign == side else 0.0
         eave = (D / 2 + overhang) * sign
         height = ye - overhang * k
         face = [V(eave, height - 0.04, verge), V(0, yr - 0.04, verge),
@@ -540,6 +559,24 @@ def build_gc():
         gc_rounded_timber(g, x - 0.09, x + 0.09, -GC_P, 2.5, dz - 0.25, dz - 0.07, 0.045)
     g.box("timber", -2.0, 2.0, 2.5, 2.7, 0.0, dz)                       # deck
     g.box("timber", -2.0, 2.0, 2.3, 2.5, dz - 0.25, dz - 0.07)           # beam
+    # Curved timber knees span from the inner post faces to the beam soffit.
+    for side in (-1, 1):
+        for i in range(10):
+            strip = []
+            for j in (i, i + 1):
+                angle = math.pi * j / 20
+                x = side * (1.76 - 0.62 * (1 - math.cos(angle)))
+                low = 2.30 - 0.44 * (1 - math.sin(angle))
+                strip.append((x, low))
+            if side > 0:
+                strip.reverse()
+            (a, ya), (b, yb) = strip
+            near, far = dz - 0.22, dz - 0.10
+            front = [V(a, ya, far), V(b, yb, far), V(b, 2.30, far), V(a, 2.30, far)]
+            back = [V(p.x, p.y, near) for p in front]
+            g.poly("timber", front)
+            g.poly("timber", back[::-1])
+            g.quad("timber", back[0], back[1], front[1], front[0])
     g.box("paving", -2.0, 2.0, -GC_P, -0.27, 0.0, dz)
     lamp(g, FRONT, -0.0, 1.9, 0.0)
     pot_plant(g, 1.5, -0.27, 0.45, 1.0, 11)
@@ -551,6 +588,7 @@ def build_gc():
     railing(g, FRONT, -1.95, 1.95, -0.3, dz - 0.16, 1.0, 0.14, slot="timber", post=0.05, top=0.08)
     g.box("timber", -2.0, 2.0, 2.52, 2.7, dz - 0.25, dz - 0.07)
     pot_plant(g, 1.3, -0.3, 0.55, 0.9, 12, False)
+
     # Projecting rafters cast a striped shadow over the shared upper gallery.
     for x in (-1.65, -1.1, -0.55, 0, 0.55, 1.1, 1.65):
         gc_rounded_timber(g, x - 0.055, x + 0.055, 2.56, 2.69, 0, dz + 0.18, 0.045)
@@ -559,6 +597,7 @@ def build_gc():
     # patio: french doors onto a paved patio with a low wall and a fence to the neighbour
     g = Geo()
     doors_infill(g, [(-0.35, 1.6, 2.2, "french"), (1.15, 0.6, 1.3, "win")])
+    gc_canopy(g, 3.12, 2.34, 0.64)
     pd = 1.95
     g.box("paving", -1.98, 1.98, -GC_P, -0.0, 0.0, pd)
     for a, b in ((-1.98, -1.05), (0.35, 1.98)):           # low wall with a gap to step through
@@ -595,7 +634,7 @@ def build_gc():
     RF = front_at(-rd)
     doors_infill(g, [(-0.5, 1.5, 2.2, "french"), (1.05, 0.7, 1.3, "win")], F=RF)
     # Round the two upper corners continuously from the facade to the back wall.
-    radius = 0.16
+    radius = 0.34
     g.reveal("wall", FRONT, -w / 2, w / 2, 0, h - radius, rd, 0.0, "lr")
     g.reveal("wall", FRONT, -w / 2 + radius, w / 2 - radius, 0, h, rd, 0.0, "t")
     for side in (-1, 1):

@@ -124,6 +124,21 @@ static func set_night(f: float) -> void:
 
 ## Material for a slot of a building with the given wall finish, roof and door colour.
 static func material(slot: String, finish: String, roof: String, door_col: Color) -> Material:
+	if finish.begins_with("gc_"):
+		var paint := Color.TRANSPARENT
+		match slot:
+			"wall":
+				paint = {"gc_render_white": Color("f5e6ca"), "gc_render_yellow": Color("edc57d"), "gc_timber_grey": Color("a4c7b5")}.get(finish, Color("f5e6ca"))
+			"timber": paint = Color("bd8259")
+			"trim": paint = Color("ebd5a7")
+			"frame", "metal": paint = Color("364853")
+			"fabric", "pot": paint = Color("d87c61")
+			"roof": paint = Color("586d78")
+			"leaf": paint = Color("75a46d")
+		if paint.a > 0.0:
+			var mat := _flat("gc_paint|" + paint.to_html(), paint, 0.88)
+			mat.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
+			return mat
 	match slot:
 		"wall":
 			return _tex_mat("w|" + finish, finish, 0.88)
