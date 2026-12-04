@@ -10,6 +10,7 @@ var sim: Simulation
 var player: Player
 var hud: HUD
 var panel: MayorPanel
+var planning: PlanningTable
 var menu: Menu
 var ui: CanvasLayer
 var state := {}
@@ -29,6 +30,11 @@ var _pose := []
 var _start_hour := -1.0
 var _shot_panel := ""
 var _scale_i := 0
+var _hold_timer := 0.0
+var _held_kind := ""
+var _held_node: Node3D
+var _shot_planning := false
+var _test_script := ""
 
 
 func _ready() -> void:
@@ -80,6 +86,10 @@ func _parse_args() -> void:
 			_start_speed = a.substr(8).to_float()
 		elif a.begins_with("--autotest="):
 			_autotest = a.substr(11).to_float()
+		elif a == "--planning":
+			_shot_planning = true
+		elif a.begins_with("--script="):
+			_test_script = a.substr(9)
 	if host:
 		_host(Net.player_name, port)
 	elif join_ip != "":
@@ -139,11 +149,17 @@ func _on_net_ready(is_host: bool) -> void:
 	_ui_root().add_child(panel)
 	panel.action.connect(send_action)
 	panel.closed.connect(_on_panel_closed)
+	planning = PlanningTable.new()
+	_ui_root().add_child(planning)
+	planning.action.connect(send_action)
+	planning.closed.connect(_on_panel_closed)
 	if is_host:
 		hud.set_host_info(Net.lan_addresses(), port)
 		print("Hosting on ", Net.lan_addresses(), " port ", port)
 	else:
 		print("Connected to host as ", Net.player_name)
+	if _shot_path != "":
+		hud.toggle_help()
 	if _pose.size() >= 5:
 		player.global_position = Vector3(_pose[0], _pose[1], _pose[2])
 		player.yaw = deg_to_rad(_pose[3])
@@ -153,7 +169,7 @@ func _on_net_ready(is_host: bool) -> void:
 
 
 func _back_to_menu(msg: String) -> void:
-	for n in [world, sim, player, hud, panel]:
+	for n in [world, sim, player, hud, panel, planning]:
 		if is_instance_valid(n):
 			n.queue_free()
 	world = null
@@ -161,6 +177,8 @@ func _back_to_menu(msg: String) -> void:
 	player = null
 	hud = null
 	panel = null
+	planning = null
+	_held_kind = ""
 	state = {}
 	_show_menu()
 	menu.set_status(msg)
@@ -178,6 +196,9 @@ func _process(delta: float) -> void:
 		return
 	if _shot_path != "":
 		_shot_at -= delta
+		if _shot_planning and _shot_at < 1.0 and not state.is_empty():
+			_shot_planning = false
+			_open_planning()
 		if _shot_panel != "" and _shot_at < 1.0 and not state.is_empty():
 			var parts := _shot_panel.split(":")
 			_open_panel(parts[0], parts[1] if parts.size() > 1 else "", parts[2] if parts.size() > 2 else "")
@@ -214,39 +235,106 @@ func _process(delta: float) -> void:
 			_send_timer = 0.05
 			_rx_player.rpc(player.global_position, player.yaw, Net.player_name)
 		_update_interaction()
+		_update_hold(delta)
+		_update_carry()
+	if _test_script != "" and not state.is_empty():
+		_run_test_script()
+
+
+func _ui_open() -> bool:
+	return panel.visible or planning.visible
 
 
 func _update_interaction() -> void:
-	if panel.visible:
+	if _ui_open():
 		hud.set_prompt("")
 		_interact_target = null
 		return
 	var p := player.global_position
+	var eye := player.eye_pos()
+	var look := player.look_dir()
 	var best = null
-	var best_d := 1e9
+	var best_score := 1e9
 	for it in world.interactables:
 		var ip: Vector3 = it["pos"]
 		var d := Vector2(p.x - ip.x, p.z - ip.z).length()
-		if d < it["radius"] and absf(p.y + 1.0 - ip.y) < 3.0 and d < best_d:
+		if d >= it["radius"] or absf(p.y + 1.0 - ip.y) >= 3.0:
+			continue
+		var ang := rad_to_deg(look.angle_to(ip - eye))
+		var score := d * 8.0 + ang * 0.3
+		if it.get("aim", false):
+			if ang > 30.0:
+				continue
+			score = ang + d * 4.0
+		if score < best_score:
 			best = it
-			best_d = d
+			best_score = score
 	_interact_target = best
-	hud.set_prompt(("[E]  " + best["text"]) if best != null else "")
+	var prompt := ""
+	if best != null:
+		prompt = ("[E] / [Q]  " if best.get("act", "") == "throttle" else "[E]  ") + best["text"]
+	hud.set_prompt(prompt)
+
+
+## Holding E (or Q) on a valve or a work site keeps working it.
+func _update_hold(delta: float) -> void:
+	_hold_timer -= delta
+	if _interact_target == null or _ui_open() or _hold_timer > 0.0:
+		return
+	var it: Dictionary = _interact_target
+	var e := Input.is_action_pressed("interact")
+	var q := Input.is_action_pressed("interact_alt")
+	if it["kind"] == "worksite" and e:
+		_hold_timer = 0.25
+		send_action({"type": "work", "work": it["work"]})
+	elif it.get("act", "") == "throttle" and (e or q):
+		_hold_timer = 0.12
+		send_action({"type": "plant_throttle", "lot": it["lot"], "delta": 0.02 if e else -0.02})
+
+
+func my_carry() -> Dictionary:
+	return state.get("carry", {}).get(str(multiplayer.get_unique_id()), {})
+
+
+## Show what you carry in your hands.
+func _update_carry() -> void:
+	var c := my_carry()
+	var k: String = c.get("item", "")
+	if k == _held_kind:
+		return
+	_held_kind = k
+	if is_instance_valid(_held_node):
+		_held_node.queue_free()
+	hud.set_carry("" if k == "" else "Carrying %s.  [G] put it back" % c.get("what", k))
+	if k == "":
+		return
+	_held_node = Node3D.new()
+	_held_node.position = Vector3(0.32, -0.32, -0.62)
+	player.cam.add_child(_held_node)
+	if k == "feed":
+		Build.put(_held_node, Build.capsule_mesh(0.14, 0.45), Vector3.ZERO, Build.mat(Color("c9a479")), Vector3(PI / 2, 0.3, 0), false)
+	else:
+		Build.box(_held_node, Vector3(0.22, 0.16, 0.2), Vector3.ZERO, Color("4f7fc4"), false, Vector3(0.2, 0.4, 0), false)
+		Build.put(_held_node, Build.cyl_mesh(0.07, 0.07, 0.1), Vector3(0, 0.12, 0), Build.mat(Color("c9ccd6"), 0.3), Vector3.ZERO, false)
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if world == null:
 		return
 	if event.is_action_pressed("ui_cancel"):
-		if panel.visible:
+		if planning.visible:
+			planning.close_panel()
+		elif panel.visible:
 			panel.close_panel()
 		elif Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		get_viewport().set_input_as_handled()
-	elif event is InputEventMouseButton and event.pressed and not panel.visible and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+	elif event is InputEventMouseButton and event.pressed and not _ui_open() and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	elif event.is_action_pressed("interact") and not panel.visible and _interact_target != null:
+	elif event.is_action_pressed("interact") and not _ui_open() and _interact_target != null:
 		_interact(_interact_target)
+	elif event.is_action_pressed("drop") and not _ui_open() and not my_carry().is_empty():
+		send_action({"type": "drop"})
 	elif event.is_action_pressed("help"):
 		hud.toggle_help()
 	elif event.is_action_pressed("render_scale"):
@@ -265,8 +353,75 @@ func _interact(it: Dictionary) -> void:
 			_open_panel("Businesses", it["id"])
 		"lot":
 			_open_panel("Build", "", it["id"])
+		"planning":
+			_open_planning()
+		"plant_office":
+			_open_panel("Businesses", it["lot"])
+		"zone_sign":
+			_read_zone_sign(it["parcel"])
+		"worksite":
+			_hold_timer = 0.25
+			send_action({"type": "work", "work": it["work"]})
+		"pctrl":
+			_plant_control(it)
 		_:
 			hud.toast(it["text"], 4.0)
+
+
+func _plant_control(it: Dictionary) -> void:
+	var held: String = my_carry().get("item", "")
+	match it["act"]:
+		"district":
+			send_action({"type": "plant_district", "lot": it["lot"], "district": it["district"]})
+		"part":
+			if held == "spare":
+				send_action({"type": "plant_use", "lot": it["lot"], "target": "part", "idx": it["idx"]})
+			else:
+				hud.toast(it["text"] + ". Spare parts are on the shelf by the right wall.", 4.0)
+		"hopper":
+			if held == "feed":
+				send_action({"type": "plant_use", "lot": it["lot"], "target": "hopper"})
+			else:
+				hud.toast(it["text"], 4.0)
+		"pile":
+			if held == "" or held == "feed":
+				send_action({"type": "plant_take", "lot": it["lot"], "item": "feed"})
+			else:
+				hud.toast("Your hands are full. Press G to put the spare part back.", 3.0)
+		"shelf":
+			if held == "" or held == "spare":
+				send_action({"type": "plant_take", "lot": it["lot"], "item": "spare"})
+			else:
+				hud.toast("Your hands are full. Press G to put the sack back.", 3.0)
+		"throttle":
+			_hold_timer = 0.12
+			send_action({"type": "plant_throttle", "lot": it["lot"], "delta": 0.02})
+
+
+func _read_zone_sign(pid: String) -> void:
+	if state.is_empty():
+		return
+	var pc: Dictionary = state["parcels"][pid]
+	var parts := []
+	for u in Infra.UTILS:
+		if pc["hook"][u]:
+			parts.append("%s %d%%" % [Infra.UTIL_NAME[u].to_lower(), int(pc["served"][u] * 100)])
+	var zone: String = pc["zone"]
+	var txt := "%s: %s. " % [pc["name"], "not zoned" if zone == "" else "%s zone (%s)" % [zone, "mixed use" if pc["mixed"] else "strict"]]
+	txt += ("Utilities: " + ", ".join(parts) + ".") if not parts.is_empty() else "No utility hookups yet."
+	if pc["released"]:
+		txt += " Empty plots are open to NPC developers."
+	hud.toast(txt + " Change it at the planning table in the Town Hall.", 8.0)
+
+
+func _open_planning() -> void:
+	if state.is_empty():
+		hud.toast("Waiting for the village data from the host...", 3.0)
+		return
+	planning.update_state(state)
+	planning.open()
+	player.controls_enabled = false
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
 func _open_panel(tab: String, biz := "", lot := "") -> void:
@@ -280,6 +435,8 @@ func _open_panel(tab: String, biz := "", lot := "") -> void:
 
 
 func _on_panel_closed() -> void:
+	if _ui_open():
+		return
 	player.controls_enabled = true
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
@@ -291,12 +448,13 @@ func _apply_state(s: Dictionary) -> void:
 	world.apply_state(s)
 	hud.update_state(s)
 	panel.update_state(s)
+	planning.update_state(s)
 
 
 func send_action(a: Dictionary) -> void:
 	if multiplayer.is_server():
 		if sim:
-			sim.apply_action(a, Net.player_name)
+			sim.apply_action(a, Net.player_name, 1)
 	else:
 		_rx_action.rpc_id(1, a)
 
@@ -311,6 +469,8 @@ func _on_peer_connected(id: int) -> void:
 
 
 func _on_peer_disconnected(id: int) -> void:
+	if sim:
+		sim.infra.forget_peer(id)
 	if world:
 		world.remove_remote(id)
 	if hud:
@@ -345,7 +505,7 @@ func _rx_player(pos: Vector3, yaw: float, pname: String) -> void:
 @rpc("any_peer", "call_remote", "reliable")
 func _rx_action(a: Dictionary) -> void:
 	if multiplayer.is_server() and sim:
-		sim.apply_action(a, names.get(multiplayer.get_remote_sender_id(), "A mayor"))
+		sim.apply_action(a, names.get(multiplayer.get_remote_sender_id(), "A mayor"), multiplayer.get_remote_sender_id())
 
 
 func _print_autotest() -> void:
@@ -358,5 +518,133 @@ func _print_autotest() -> void:
 		print("AUTOTEST store cash=", int(st["cash"]), " prices=", st["prices"], " stock=", st["stock"], " sold_today=", st["sold_today"])
 		print("AUTOTEST depot stock=", state["biz"]["warehouse"]["stock"], " cash=", int(state["biz"]["warehouse"]["cash"]))
 		print("AUTOTEST farm cash=", int(state["biz"]["farm"]["cash"]), " produced=", state["biz"]["farm"]["produced_today"])
-		for e in state["events"].slice(-8):
+		for u in Infra.UTILS:
+			var ut: Dictionary = state["utils"][u]
+			print("AUTOTEST util %s demand=%.1f local=%.1f imported=%.1f short=%.1f price=%.3f" % [u, ut["demand"], ut["local"], ut["imported"], ut["unserved"], ut["price"]])
+		for b in state["biz"].values():
+			if b.has("plant"):
+				var pl: Dictionary = b["plant"]
+				print("AUTOTEST plant %s %s given=%.1f exp=%.1f hopper=%.1f pile=%.1f parts=%s broken=%s districts=%s cash=%d" % [b["id"], b["type"], pl["given"], pl["exported"], pl["hopper"], pl["pile"], pl["parts"].map(func(p): return snappedf(p["cond"], 0.01)), pl["broken"], pl["districts"], int(b["cash"])])
+		for pid in state["parcels"]:
+			var pc: Dictionary = state["parcels"][pid]
+			print("AUTOTEST parcel %s zone=%s mixed=%s served=%s" % [pid, pc["zone"], pc["mixed"], pc["served"]])
+		print("AUTOTEST roads=", state["roads"], " works=", state["works"].size(), " carry=", state["carry"])
+		for e in state["events"].slice(-14):
 			print("AUTOTEST event ", e["t"], " ", e["text"])
+
+
+## --script=NAME runs a scripted scenario on the host, for automated tests (see README).
+var _script_step := 0
+var _script_wait := 0.0
+
+func _run_test_script() -> void:
+	_script_wait -= get_process_delta_time()
+	if _script_wait > 0.0:
+		return
+	if sim == null and _test_script != "client":
+		return
+	match _test_script:
+		"client":
+			match _script_step:
+				0:
+					if not state["biz"].has("U1"):
+						_script_wait = 0.5
+						return
+					send_action({"type": "plant_take", "lot": "U1", "item": "feed"})
+					_script_wait = 1.0
+				1:
+					print("CLIENT carry after take: ", my_carry())
+					send_action({"type": "plant_use", "lot": "U1", "target": "hopper"})
+					send_action({"type": "plant_take", "lot": "U1", "item": "spare"})
+					_script_wait = 1.0
+				2:
+					print("CLIENT carry after second take: ", my_carry())
+					send_action({"type": "plant_use", "lot": "U1", "target": "part", "idx": 0})
+					send_action({"type": "plant_district", "lot": "U1", "district": "farmland"})
+					send_action({"type": "zone", "parcel": "south", "zone": "commercial"})
+					_script_wait = 1.5
+				3:
+					var pl: Dictionary = state["biz"]["U1"]["plant"]
+					print("CLIENT sees U1 hopper=", pl["hopper"], " parts=", pl["parts"], " farmland=", pl["districts"]["farmland"], " south zone=", state["parcels"]["south"]["zone"], " carry=", my_carry())
+					_test_script = ""
+					return
+			_script_step += 1
+		"showcase":
+			_showcase()
+			_test_script = ""
+			return
+		"outage":
+			send_action({"type": "util_import", "util": "water", "on": false})
+			_test_script = ""
+			return
+		"plants":
+			match _script_step:
+				0:
+					sim.treasury = 40000.0
+					send_action({"type": "build", "lot": "U1", "kind": "power_plant"})
+					send_action({"type": "build", "lot": "U3", "kind": "waterworks"})
+					send_action({"type": "build", "lot": "U2", "kind": "datacenter"})
+					send_action({"type": "hookup", "parcel": "west", "util": "internet", "mode": "crew"})
+					send_action({"type": "hookup", "parcel": "centre", "util": "internet", "mode": "hand"})
+					send_action({"type": "road", "road": "north", "mode": "crew"})
+					send_action({"type": "zone", "parcel": "north", "zone": "residential"})
+					send_action({"type": "release", "parcel": "north", "on": true})
+					send_action({"type": "util_import", "util": "power", "on": false})
+					_script_wait = 1.0
+				1:
+					for i in 30:
+						var w: Array = state["works"].filter(func(x): return x["mode"] == "hand")
+						if not w.is_empty():
+							send_action({"type": "work", "work": w[0]["id"]})
+					_script_wait = 2.0
+				2:
+					if sim.biz.has("U1"):
+						for d in ["west", "east", "centre", "farmland"]:
+							send_action({"type": "plant_district", "lot": "U1", "district": d})
+							send_action({"type": "plant_district", "lot": "U3", "district": d})
+							send_action({"type": "plant_district", "lot": "U2", "district": d})
+						send_action({"type": "plant_take", "lot": "U1", "item": "feed"})
+						send_action({"type": "plant_use", "lot": "U1", "target": "hopper"})
+						send_action({"type": "plant_take", "lot": "U1", "item": "spare"})
+						_script_step += 1
+						_script_wait = 1.0
+						return
+					_script_wait = 0.5
+					return
+				3:
+					sim.biz["U1"]["plant"]["parts"][0]["cond"] = 0.0
+					sim.biz["U1"]["plant"]["broken"] = true
+					sim.dirty = true
+					_script_wait = 1.5
+				4:
+					send_action({"type": "plant_use", "lot": "U1", "target": "part", "idx": 0})
+					_script_wait = 1.0
+				_:
+					_test_script = ""
+					return
+			_script_step += 1
+
+
+## Builds a few finished plants and hookups right away, for screenshots and quick looks.
+func _showcase() -> void:
+	sim.treasury = 30000.0
+	var kinds := {"U1": "power_plant", "U3": "waterworks", "U2": "datacenter", "U4": "gasworks"}
+	for l in sim.lots:
+		if kinds.has(l["id"]):
+			l["kind"] = kinds[l["id"]]
+			sim.biz[l["id"]] = sim.infra.make_plant(l["id"], l["kind"], false)
+	for u in ["gas", "internet"]:
+		sim.infra.parcels["west"]["hook"][u] = true
+	sim.infra.roads["north"]["built"] = true
+	sim.graph = Layout.build_graph(sim.infra.built_roads())
+	sim.infra.parcels["north"]["zone"] = "residential"
+	for d in ["west", "east", "centre"]:
+		for id in kinds:
+			sim.biz[id]["plant"]["districts"][d] = true
+	sim.biz["U1"]["plant"]["parts"][0]["cond"] = 0.18
+	sim.biz["U1"]["plant"]["throttle"] = 0.75
+	sim._assign_jobs()
+	send_action({"type": "road", "road": "south", "mode": "hand"})
+	send_action({"type": "hookup", "parcel": "north", "util": "water", "mode": "crew"})
+	sim.infra.hour_tick(8)
+	sim.dirty = true

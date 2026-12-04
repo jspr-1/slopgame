@@ -6,7 +6,7 @@ extends Control
 signal action(a: Dictionary)
 signal closed
 
-const TABS := ["Overview", "Market", "Businesses", "Build", "Town"]
+const TABS := ["Overview", "Market", "Utilities", "Businesses", "Build", "Town"]
 const GOOD_COLORS := {"vegetables": Color("4fae45"), "milk": Color("6a8fd8"), "bread": Color("d9953f"), "household": Color("9a7fe0")}
 const MODE_NAMES := {"mayor": "Town-run (you are CEO)", "coop": "Co-op with NPCs", "npc": "Private NPC owner", "town": "Town service"}
 const MODE_HELP := {
@@ -79,7 +79,8 @@ func open(tab: String, biz := "", lot := "") -> void:
 	for i in TABS.size():
 		_tabs.set_tab_hidden(i, not full_access and TABS[i] != tab)
 	_tabs.current_tab = TABS.find(tab)
-	_title.text = "Mayor's Dashboard" if full_access else ("Business Terminal" if tab == "Businesses" else "Building Lot " + lot)
+	var plant: bool = biz != "" and state.get("biz", {}).get(biz, {}).has("plant")
+	_title.text = "Mayor's Dashboard" if full_access else ("Plant Manager's Office" if plant else ("Business Terminal" if tab == "Businesses" else ("Building Lot " + lot if tab == "Build" else tab)))
 	visible = true
 	_rebuild()
 
@@ -120,6 +121,8 @@ func _rebuild() -> void:
 			_build_overview(box)
 		"Market":
 			_build_market(box)
+		"Utilities":
+			_build_utilities(box)
 		"Businesses":
 			_build_businesses(box)
 		"Build":
@@ -230,7 +233,7 @@ func _build_overview(box: VBoxContainer) -> void:
 		_cell(bg, h, 14, UITheme.MUTED)
 	var t: Dictionary = s["budget_today"]
 	var y: Dictionary = s["budget_yday"]
-	var rows := [["Income tax", "income_tax", 1], ["Sales tax", "sales_tax", 1], ["Business tax", "business_tax", 1], ["Profit from town-run / co-op businesses", "dividends", 1], ["Town Hall wages", "wages", -1], ["Upkeep (roads, lamps, parks)", "upkeep", -1], ["Construction", "building", -1], ["Investments in businesses", "funding", -1]]
+	var rows := [["Income tax", "income_tax", 1], ["Sales tax", "sales_tax", 1], ["Business tax", "business_tax", 1], ["Profit from town-run / co-op businesses", "dividends", 1], ["Utility bills for imported supply", "utility_bills", 1], ["Town Hall wages", "wages", -1], ["Upkeep (roads, lamps, parks)", "upkeep", -1], ["Construction, crews", "building", -1], ["Investments in businesses", "funding", -1], ["Utility imports", "utility_imports", -1]]
 	for r in rows:
 		var sgn: int = r[2]
 		_cell(bg, r[0])
@@ -342,6 +345,12 @@ func _biz_card(box: VBoxContainer, b: Dictionary) -> void:
 	money.add_child(_btn("Invest $500 from treasury", {"type": "fund", "biz": id, "amount": 500}, state["treasury"] >= 1.0))
 	money.add_child(_btn("Move $500 to treasury", {"type": "withdraw", "biz": id, "amount": 500}, mode != "npc" and b["cash"] >= 1.0))
 
+	if b.has("plant"):
+		_plant_controls(c, b)
+		return
+	if Infra.NEEDS_TEXT.has(b["type"]):
+		var f: float = b.get("factor", 1.0)
+		c.add_child(UITheme.label("Utilities: %s  Working at %d%%." % [Infra.NEEDS_TEXT[b["type"]], int(f * 100)], 14, UITheme.GOOD if f >= 0.99 else UITheme.WARN))
 	match b["type"]:
 		"store":
 			_store_controls(c, b)
@@ -407,6 +416,20 @@ func _depot_controls(c: VBoxContainer, b: Dictionary) -> void:
 	c.add_child(UITheme.label("Stock far above target is exported every afternoon at 15:00.", 14, UITheme.MUTED))
 
 
+func _build_problem(l: Dictionary, kind: String) -> String:
+	var def := Layout.lot_by_id(l["id"])
+	if def["road"] != "" and not state["roads"][def["road"]]["built"]:
+		return "needs %s" % Layout.PLANNED_ROADS[def["road"]]["name"]
+	var pc: Dictionary = state["parcels"].get(Layout.parcel_at(def["pos"]), {})
+	if pc.is_empty() or pc["zone"] == "":
+		return "area not zoned"
+	if not kind in Infra.allowed_kinds(pc["zone"], pc["mixed"]):
+		return "not allowed in this zone"
+	if Infra.is_plant(kind) and def["size"] != "large":
+		return "needs a large lot"
+	return ""
+
+
 func _build_lots(box: VBoxContainer) -> void:
 	var costs: Dictionary = state["build_costs"]
 	var treasury: float = state["treasury"]
@@ -415,25 +438,35 @@ func _build_lots(box: VBoxContainer) -> void:
 		"bakery": "Bakery: 3 jobs, turns local wheat into bread, so less bread is imported",
 		"greenhouse": "Greenhouse: 2 jobs, grows vegetables all day",
 	}
+	for k in Infra.PLANTS:
+		info[k] = "%s: %s" % [Infra.PLANTS[k]["name"], Infra.PLANTS[k]["blurb"]]
+	box.add_child(UITheme.label("What may be built depends on the zone (planning table in the Town Hall). Utility plants need a large lot.", 15, UITheme.MUTED))
 	for l in state["lots"]:
 		if focus_lot != "" and not full_access and l["id"] != focus_lot:
 			continue
+		var def := Layout.lot_by_id(l["id"])
+		var pc: Dictionary = state["parcels"].get(Layout.parcel_at(def["pos"]), {})
 		var c := _card(box)
 		var kind: String = l["kind"]
 		var status := "Empty, ready to build"
 		if kind == "construction":
-			status = "Building a %s: %d%%" % [l["build_kind"], int(l["progress"] * 100)]
+			status = "Building a %s: %d%%" % [Infra.kind_name(l["build_kind"]).to_lower(), int(l["progress"] * 100)]
 		elif kind != "":
-			status = "Built: " + kind
-		c.add_child(UITheme.label("Lot %s   ·   %s" % [l["id"], status], 20))
+			status = "Built: " + Infra.kind_name(kind).to_lower()
+		var zone_txt: String = "not zoned" if pc.get("zone", "") == "" else "%s%s" % [pc["zone"], ", mixed" if pc["mixed"] else ""]
+		c.add_child(UITheme.label("Lot %s%s   ·   %s   ·   %s (%s)" % [l["id"], " (large)" if def["size"] == "large" else "", status, pc.get("name", ""), zone_txt], 20))
 		if kind == "":
-			for k in ["house", "bakery", "greenhouse"]:
+			var kinds := ["house", "bakery", "greenhouse"]
+			if def["size"] == "large":
+				kinds += Infra.PLANTS.keys()
+			for k in kinds:
+				var why := _build_problem(l, k)
 				var r := _row(c, 10)
 				var cost: float = costs[k]
-				var b := _btn("Build %s  (%s)" % [k, UITheme.money(cost)], {"type": "build", "lot": l["id"], "kind": k}, treasury >= cost)
-				b.custom_minimum_size.x = 280
+				var b := _btn("Build %s  (%s)" % [Infra.kind_name(k).to_lower(), UITheme.money(cost)], {"type": "build", "lot": l["id"], "kind": k}, treasury >= cost and why == "")
+				b.custom_minimum_size.x = 300
 				r.add_child(b)
-				r.add_child(UITheme.label(info[k], 15, UITheme.MUTED))
+				r.add_child(UITheme.label(info[k] + ("" if why == "" else "  (" + why + ")"), 15, UITheme.MUTED if why == "" else UITheme.WARN))
 
 
 func _build_town(box: VBoxContainer) -> void:
@@ -466,3 +499,133 @@ func _build_town(box: VBoxContainer) -> void:
 	var r3 := _row(sc, 8)
 	for spd in [1, 2, 5, 10]:
 		r3.add_child(_btn(" %dx " % spd, {"type": "speed", "value": spd}, int(state["speed"]) != spd, true))
+
+
+# ---------------------------------------------------------------- utilities
+
+func _build_utilities(box: VBoxContainer) -> void:
+	var utils: Dictionary = state["utils"]
+	var intro := UITheme.label("Each network is fed by local plants first and imports second. An area only gets a utility once it is hooked up (planning table). Long water or power outages make people move out. Prices are set by the operators unless you fix them.", 15, UITheme.MUTED)
+	intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(intro)
+	var c := _card(box)
+	var g := _grid(c, 11)
+	for h in ["Utility", "Demand /h", "Local", "Imported", "Short", "Price /unit", "", "", "Set by", "Import", "Import price"]:
+		_cell(g, h, 14, UITheme.MUTED)
+	for u in Infra.UTILS:
+		var ut: Dictionary = utils[u]
+		var fair: float = Infra.FAIR_PRICE[u]
+		_cell(g, Infra.UTIL_NAME[u], 17, Infra.UTIL_COLOR[u].darkened(0.25))
+		_cell(g, "%.1f" % ut["demand"])
+		_cell(g, "%.1f" % ut["local"], 16, UITheme.GOOD if ut["local"] > 0.0 else UITheme.MUTED)
+		_cell(g, "%.1f" % ut["imported"])
+		_cell(g, "%.1f" % ut["unserved"], 16, UITheme.BAD if ut["unserved"] > 0.05 else UITheme.MUTED)
+		_cell(g, "$%.3f" % ut["price"], 16, UITheme.BAD if ut["price"] > fair * 1.25 else (UITheme.GOOD if ut["price"] < fair else UITheme.INK))
+		g.add_child(_btn(" - ", {"type": "util_price", "util": u, "delta": -0.005}, true, true))
+		g.add_child(_btn(" + ", {"type": "util_price", "util": u, "delta": 0.005}, true, true))
+		if ut["mayor_price"]:
+			var hb := HBoxContainer.new()
+			hb.add_child(UITheme.label("Mayor ", 15))
+			hb.add_child(_btn("let operators", {"type": "util_price_auto", "util": u}, true, true))
+			g.add_child(hb)
+		else:
+			_cell(g, "Operators", 15, UITheme.MUTED)
+		var out: int = ut["import_out"]
+		g.add_child(_btn(("On" if ut["import_on"] else "Off") + (" (cut %dh)" % out if out > 0 and ut["import_on"] else ""), {"type": "util_import", "util": u, "on": not ut["import_on"]}, true, true))
+		_cell(g, "$%.3f" % ut["import_price"], 15, UITheme.MUTED)
+	var fair_txt := []
+	for u in Infra.UTILS:
+		fair_txt.append("%s $%.2f" % [Infra.UTIL_NAME[u].to_lower(), Infra.FAIR_PRICE[u]])
+	c.add_child(UITheme.label("Fair prices residents expect: " + ", ".join(fair_txt) + ". Imports cost the town the difference.", 14, UITheme.MUTED))
+	var bc := _card(box)
+	bc.add_child(UITheme.label("Bills and import costs", 20))
+	var bg := _grid(bc, 5)
+	for h in ["Utility", "Bills today", "Imports today", "Bills yesterday", "Imports yesterday"]:
+		_cell(bg, h, 14, UITheme.MUTED)
+	for u in Infra.UTILS:
+		var ut2: Dictionary = utils[u]
+		_cell(bg, Infra.UTIL_NAME[u])
+		_cell(bg, UITheme.money(ut2["bills_today"]), 16, UITheme.GOOD)
+		_cell(bg, UITheme.money(ut2["import_cost_today"]), 16, UITheme.BAD)
+		_cell(bg, UITheme.money(ut2["bills_yday"]), 16, UITheme.MUTED)
+		_cell(bg, UITheme.money(ut2["import_cost_yday"]), 16, UITheme.MUTED)
+	var ac := _card(box)
+	ac.add_child(UITheme.label("Coverage by area", 20))
+	var ag := _grid(ac, 6)
+	_cell(ag, "Area", 14, UITheme.MUTED)
+	for u in Infra.UTILS:
+		_cell(ag, Infra.UTIL_NAME[u], 14, UITheme.MUTED)
+	for p in Layout.PARCELS:
+		var pc: Dictionary = state["parcels"][p["id"]]
+		if p["id"] == "works":
+			continue
+		_cell(ag, pc["name"])
+		for u in Infra.UTILS:
+			if not pc["hook"][u]:
+				_cell(ag, "no hookup", 15, UITheme.MUTED)
+			else:
+				var sv: float = pc["served"][u]
+				_cell(ag, "%d%%" % int(sv * 100), 15, UITheme.GOOD if sv > 0.95 else UITheme.BAD)
+	var pc2 := _card(box)
+	pc2.add_child(UITheme.label("Plants", 20))
+	var any := false
+	for b in state["biz"].values():
+		if b.has("plant"):
+			any = true
+			var pl: Dictionary = b["plant"]
+			pc2.add_child(UITheme.label("%s (lot %s, %s): %s, delivering %.1f/h, exporting %.1f/h" % [b["name"], b["id"], MODE_NAMES.get(b["mode"], b["mode"]), "BROKEN" if pl["broken"] else "running", pl["given"], pl["exported"]], 16, UITheme.BAD if pl["broken"] else UITheme.INK))
+	if not any:
+		pc2.add_child(UITheme.label("No local plants yet. Zone an area for utilities and build one on a large lot (Build tab).", 15, UITheme.MUTED))
+
+
+func _plant_controls(c: VBoxContainer, b: Dictionary) -> void:
+	var id: String = b["id"]
+	var pl: Dictionary = b["plant"]
+	var info: Dictionary = Infra.PLANTS[b["type"]]
+	var u: String = pl["util"]
+	var npc: bool = b["mode"] == "npc"
+	var blurb := UITheme.label(info["blurb"] + " The hands-on work happens on the plant floor: open the %s, fit spare parts, keep the hopper full, set the %s." % [info["board"].to_lower(), info["control"].to_lower()], 14, UITheme.MUTED)
+	blurb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	c.add_child(blurb)
+	var g := _grid(c, 4)
+	g.add_theme_constant_override("h_separation", 12)
+	var maxo: float = info["capacity"] * (1.0 + 0.25 * pl["upgrades"])
+	var worst := 1.0
+	for p in pl["parts"]:
+		worst = minf(worst, p["cond"])
+	_tile(g, "Status", "BROKEN" if pl["broken"] else ("running" if pl["given"] + pl["exported"] > 0.0 else "idle"), UITheme.BAD if pl["broken"] else UITheme.GOOD)
+	_tile(g, "Delivering", "%.1f / %.0f per h" % [pl["given"], maxo])
+	_tile(g, "Exporting", "%.1f per h" % pl["exported"])
+	_tile(g, "Efficiency", _pct(0.5 + 0.5 * worst), UITheme.GOOD if worst > 0.5 else UITheme.WARN)
+	for ch in g.get_children():
+		(ch as Control).custom_minimum_size.x = 200
+	var parts := []
+	for p in pl["parts"]:
+		parts.append("%s %d%%" % [p["name"], int(p["cond"] * 100)])
+	c.add_child(UITheme.label("Parts: " + ",  ".join(parts) + "    Spares on the shelf: %d" % pl["spares"], 16))
+	var r := _row(c, 8)
+	r.add_child(_btn("Buy a spare part (%s)" % UITheme.money(Infra.SPARE_PRICE), {"type": "plant_buy_spare", "lot": id}, b["cash"] >= Infra.SPARE_PRICE))
+	if info["feed_rate"] > 0.0:
+		r.add_child(UITheme.label("   Hopper %d / %d %s,  pile %d" % [int(pl["hopper"]), int(Infra.HOPPER_SIZE), info["feed"], int(pl["pile"])], 16))
+		r.add_child(_btn("Order %d %s (%s)" % [int(Infra.FEED_ORDER), info["feed"], UITheme.money(Infra.FEED_ORDER * info["feed_price"] + 20.0)], {"type": "plant_order_feed", "lot": id}, b["cash"] >= Infra.FEED_ORDER * info["feed_price"] + 20.0))
+	var m := _row(c, 8)
+	m.add_child(UITheme.label("Maintenance:", 16))
+	for i in 3:
+		m.add_child(_btn("%s (%s/day)" % [Infra.MAINT_NAME[i], UITheme.money(Infra.MAINT_COST[i])], {"type": "plant_maint", "lot": id, "level": i}, not npc and pl["maint"] != i, true))
+	m.add_child(UITheme.label("  slows wear", 14, UITheme.MUTED))
+	var up := _row(c, 8)
+	up.add_child(_btn("Upgrade +25%% capacity (%s)  [%d/3]" % [UITheme.money(Infra.UPGRADE_PRICE), pl["upgrades"]], {"type": "plant_upgrade", "lot": id}, not npc and pl["upgrades"] < 3 and b["cash"] >= Infra.UPGRADE_PRICE))
+	up.add_child(_btn("Sell surplus to the region: " + ("on" if pl["export"] else "off"), {"type": "plant_export", "lot": id, "on": not pl["export"]}, not npc, true))
+	var fed := []
+	for pid in pl["districts"]:
+		if pl["districts"][pid]:
+			fed.append(state["parcels"][pid]["name"] + ("" if state["parcels"][pid]["hook"][u] else " (no hookup)"))
+	c.add_child(UITheme.label("Connected districts: " + (", ".join(fed) if not fed.is_empty() else "none yet: switch them on at the %s on the plant floor" % info["board"].to_lower()), 15, UITheme.INK if not fed.is_empty() else UITheme.WARN))
+	c.add_child(UITheme.label("Output setting: %d%% (%s on the plant floor)" % [int(pl["throttle"] * 100), info["control"].to_lower()], 15))
+	var ut: Dictionary = state["utils"][u]
+	var pr := _row(c, 8)
+	pr.add_child(UITheme.label("%s price residents pay: $%.3f per unit (%s)" % [Infra.UTIL_NAME[u], ut["price"], "fixed by the mayor" if ut["mayor_price"] else "set by the operators"], 16))
+	pr.add_child(_btn(" - ", {"type": "util_price", "util": u, "delta": -0.005}, true, true))
+	pr.add_child(_btn(" + ", {"type": "util_price", "util": u, "delta": 0.005}, true, true))
+	if ut["mayor_price"]:
+		pr.add_child(_btn("Let operators set it", {"type": "util_price_auto", "util": u}, true, true))

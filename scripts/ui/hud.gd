@@ -11,10 +11,12 @@ var _prompt_label: Label
 var _toasts: VBoxContainer
 var _help: PanelContainer
 var _host_info: Label
+var _carry: PanelContainer
+var _carry_label: Label
 var _seen_events := 0
 var _first_state := true
 
-const HELP := "WASD  walk      Shift  run      Space  jump\nE  use / interact      Esc  free the mouse / close\nF1  this help      F2  render scale (faster)\n\nTown Hall desk: mayor's dashboard (stats, taxes, building)\nShop counter, depot door, farm barn: run that business"
+const HELP := "WASD  walk      Shift  run      Space  jump\nE  use / interact (hold on valves and work sites)\nQ  close a valve      G  put down what you carry\nEsc  free the mouse / close      F1  this help\nF2  render scale (faster)\n\nTown Hall desk: mayor's dashboard (stats, taxes, utilities, building)\nTown Hall table: planning table (zones, roads, hookups)\nShop counter, depot door, farm barn: run that business\nUtility plants: walk in and run the machines by hand"
 
 
 func _ready() -> void:
@@ -47,6 +49,13 @@ func _ready() -> void:
 	_prompt.visible = false
 	add_child(_prompt)
 	_prompt.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 140)
+
+	_carry = PanelContainer.new()
+	_carry.theme_type_variation = "Hud"
+	_carry_label = UITheme.label("", 17, UITheme.INK)
+	_carry.add_child(_carry_label)
+	_carry.visible = false
+	add_child(_carry)
 
 	_toasts = VBoxContainer.new()
 	_toasts.alignment = BoxContainer.ALIGNMENT_END
@@ -83,6 +92,13 @@ func set_prompt(text: String) -> void:
 		_prompt_label.text = text
 		_prompt.reset_size()
 		_prompt.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 140)
+
+
+func set_carry(text: String) -> void:
+	_carry.visible = text != ""
+	_carry_label.text = text
+	_carry.reset_size()
+	_carry.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 200)
 
 
 func toast(text: String, seconds := 7.0) -> void:
