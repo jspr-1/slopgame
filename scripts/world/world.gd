@@ -41,6 +41,7 @@ var life: LifeView
 var politics_view: PoliticsView
 var build_view: BuildView
 var _builder_tier := 0
+var entrances: EntranceView
 
 
 func _ready() -> void:
@@ -59,6 +60,8 @@ func _ready() -> void:
 	lamp_mat.emission_enabled = true
 	lamp_mat.emission = Color(1.0, 0.86, 0.6)
 	lamp_mat.emission_energy_multiplier = 0.0
+	entrances = EntranceView.new(self)
+	add_child(entrances)
 	_make_environment()
 	_make_ground()
 	_make_roads()
@@ -68,6 +71,10 @@ func _ready() -> void:
 	_make_farm()
 	for i in Layout.HOUSES.size():
 		_make_house(Layout.HOUSES[i], i)
+	for id in ["store", "warehouse", "farm", Builder.ID]:
+		entrances.set_place(id, id)
+	for h in Layout.HOUSES:
+		entrances.set_place(h["id"], "house")
 	_make_park()
 	_make_lamps()
 	_make_trees()
@@ -268,6 +275,13 @@ func _process(delta: float) -> void:
 	for v in truck_views.values():
 		var n: Node3D = v["node"]
 		var t: Vector3 = v["target"]
+		if n is CargoVehicle:
+			var cv := n as CargoVehicle
+			var p := t if n.position.distance_to(t) > 20.0 else n.position.lerp(t, k)
+			var ty: float = v.get("tyaw", v["yaw"])
+			v["ty"] = lerp_angle(v.get("ty", ty), ty, k)
+			cv.follow(p, lerp_angle(n.rotation.y, v["yaw"], k), v["ty"])
+			continue
 		n.position = t if n.position.distance_to(t) > 20.0 else n.position.lerp(t, k)
 		n.rotation.y = lerp_angle(n.rotation.y, v["yaw"], k)
 	for c in clouds:
@@ -793,12 +807,22 @@ func _make_hub(def: Dictionary) -> StaticBody3D:
 	k.commit(b, "Hub")
 	var front := s.z / 2 - 0.5
 	Models.text(b, "TRANSPORT HUB", Vector3(0, s.y - 0.6, front + 0.13), 0.5 if large else 0.4, Color("7d5fc4"), false, 0.05, 0.0, s.x * 0.6 - 0.5)
-	# a parked truck by the door
-	var t := _make_truck(3)
-	t.reparent(b, false)
-	t.position = Vector3(s.x / 2 - 1.8, 0, front + 3.2) if large else Vector3(2.2, 0, front + 3.4)
-	t.rotation.y = PI / 2
-	t.scale = Vector3.ONE * (1.0 if large else 0.7)
+	return b
+
+
+const CARGO_HUBS := ["res://scenes/cargo/hub_l1.tscn", "res://scenes/cargo/hub_l2.tscn", "res://scenes/cargo/hub_l3.tscn",
+	"res://scenes/cargo/hub_l4.tscn", "res://scenes/cargo/hub_l5.tscn"]
+
+
+## The cargo company at its current level, anchored at the office entrance (see Cargo.xf).
+func _make_cargo_hub(def: Dictionary) -> StaticBody3D:
+	var b := StaticBody3D.new()
+	b.name = "CargoHub_" + String(def["id"])
+	add_child(b)
+	var lv := Cargo.level_of(def["id"])
+	var hub: Node3D = (load(CARGO_HUBS[lv - 1]) as PackedScene).instantiate()
+	hub.transform = Cargo.xf(def["id"])
+	b.add_child(hub)
 	return b
 
 
@@ -841,10 +865,11 @@ func _make_empty_lot(def: Dictionary) -> StaticBody3D:
 
 func _set_lot_visual(def: Dictionary, kind: String, progress: float, extra := {}) -> void:
 	var id: String = def["id"]
-	var ekey := "%s|%s|%d|%s" % [extra.get("active", false), extra.get("waiting", false), _builder_tier, Builder.stage_of(progress)]
+	var ekey := "%s|%s|%d|%s|%d" % [extra.get("active", false), extra.get("waiting", false), _builder_tier, Builder.stage_of(progress), int(extra.get("level", 0))]
 	if lot_nodes.has(id):
 		var cur: Dictionary = lot_nodes[id]
-		if cur["kind"] == kind and (kind != "construction" or (absf(cur["progress"] - progress) < 0.1 and cur.get("ekey", "") == ekey)):
+		var same_hub: bool = kind != "transport_hub" or cur.get("ekey", "") == ekey
+		if cur["kind"] == kind and same_hub and (kind != "construction" or (absf(cur["progress"] - progress) < 0.1 and cur.get("ekey", "") == ekey)):
 			return
 		(cur["node"] as Node).queue_free()
 	var node: StaticBody3D
@@ -859,6 +884,7 @@ func _set_lot_visual(def: Dictionary, kind: String, progress: float, extra := {}
 		plant_views[id] = pv
 		Props.add_at("utility plant", Layout.to3(def["pos"]), def["rot"], Vector3.ZERO, Layout.PLANT_SIZE + Vector3(0.6, 3.0, 0.6), pv)
 		lot_nodes[id] = {"node": pv, "kind": kind, "progress": progress}
+		entrances.set_place(id, kind, true)
 		return
 	match kind:
 		"":
@@ -881,14 +907,22 @@ func _set_lot_visual(def: Dictionary, kind: String, progress: float, extra := {}
 		"greenhouse":
 			node = _make_greenhouse(def)
 			_add_interact(_g(def, door_local), "business", id, "Greenhouse", 2.6)
+		"reserved":
+			node = StaticBody3D.new()
+			add_child(node)
 		"transport_hub":
-			node = _make_hub(def)
-			var depth: float = (Layout.LARGE_LOT.y if def.get("size", "small") == "large" else 8.0) / 2 + 1.0
-			_add_interact(_g(def, Vector3(0, 1.0, depth)), "business", id, "Transport Hub", 2.8)
+			if def.get("size", "small") == "large":
+				node = _make_cargo_hub(def)
+				_add_interact(Cargo.interact_point(id), "business", id, "Cargo", 1.6)
+			else:
+				node = _make_hub(def)
+				_add_interact(_g(def, Vector3(0, 1.0, 5.0)), "business", id, "Transport Hub", 2.8)
 		_:
 			node = _make_empty_lot(def)
-	_lot_props(def, kind, node)
+	if kind != "transport_hub" and kind != "reserved":
+		_lot_props(def, kind, node)
 	lot_nodes[id] = {"node": node, "kind": kind, "progress": progress, "ekey": ekey}
+	entrances.set_place(id, kind, kind in ["construction", "bakery", "greenhouse"])
 
 
 ## Footprints for whatever stands on a lot, so street props and signs keep clear of it.
@@ -994,7 +1028,8 @@ func _make_lamps() -> void:
 	var spots := []
 	var i := 0
 	for x in [-52.5, -37.5, -22.5, -7.5, 7.5, 22.5, 37.5, 52.5]:
-		spots.append(Vector3(x, 0, 5.9 if i % 2 == 0 else -5.9))
+		# the lamp by the grocery stands clear of the delivery approach to its forecourt bay
+		spots.append(Vector3(13.0 if x == 7.5 else x, 0, 5.9 if i % 2 == 0 else -5.9))
 		i += 1
 	for x in [-30.0, 30.0]:
 		for z in [-24.0, 22.0]:
@@ -1082,6 +1117,16 @@ func _make_trees() -> void:
 	rng.seed = 1337
 	var placed: Array[Vector2] = []
 	var feet := Layout.footprints()
+	# keep trees off the ground a cargo company could grow onto (its largest level per large lot)
+	var empty_lots := Layout.LOTS.map(func(l): return {"id": l["id"], "kind": ""})
+	for l in Layout.LOTS:
+		if l.get("size", "small") != "large":
+			continue
+		for lv in range(Cargo.MAX_LEVEL, 1, -1):
+			if Cargo.check_room(l["id"], lv, empty_lots)["ok"]:
+				var r := Cargo.footprint(l["id"], lv).grow(3.0)
+				feet.append([r.get_center(), r.size / 2])
+				break
 	var tries := 0
 	while placed.size() < 150 and tries < 4000:
 		tries += 1
@@ -1352,7 +1397,14 @@ func apply_npcs(ids: PackedInt32Array, pos: PackedVector3Array, yaw: PackedFloat
 var _truck_meshes := {}
 
 
+const CARGO_VEHICLES := {5: "res://scenes/cargo/van.tscn", 6: "res://scenes/cargo/box_truck.tscn", 7: "res://scenes/cargo/curtain_truck.tscn", 8: "res://scenes/cargo/semi.tscn"}
+
+
 func _make_truck(kind: int) -> Node3D:
+	if CARGO_VEHICLES.has(kind):
+		var v: Node3D = (load(CARGO_VEHICLES[kind]) as PackedScene).instantiate()
+		truck_root.add_child(v)
+		return v
 	var n := Node3D.new()
 	truck_root.add_child(n)
 	var kk := clampi(kind, 0, 4)
@@ -1369,7 +1421,7 @@ func _make_truck(kind: int) -> Node3D:
 	return n
 
 
-func apply_trucks(ids: PackedInt32Array, pos: PackedVector3Array, yaw: PackedFloat32Array, kind: PackedByteArray) -> void:
+func apply_trucks(ids: PackedInt32Array, pos: PackedVector3Array, yaw: PackedFloat32Array, kind: PackedByteArray, aux := PackedFloat32Array()) -> void:
 	var seen := {}
 	for i in ids.size():
 		var id := ids[i]
@@ -1381,6 +1433,7 @@ func apply_trucks(ids: PackedInt32Array, pos: PackedVector3Array, yaw: PackedFlo
 			truck_views[id] = {"node": n, "target": pos[i], "yaw": yaw[i], "kind": kind[i]}
 		truck_views[id]["target"] = pos[i]
 		truck_views[id]["yaw"] = yaw[i]
+		truck_views[id]["tyaw"] = aux[i] if i < aux.size() else yaw[i]
 	for id in truck_views.keys():
 		if not seen.has(id):
 			(truck_views[id]["node"] as Node).queue_free()
@@ -1454,7 +1507,9 @@ func apply_state(s: Dictionary) -> void:
 		var def := Layout.lot_by_id(l["id"])
 		if not def.is_empty():
 			var pr: Dictionary = on_lot.get(l["id"], {})
-			_set_lot_visual(def, l["kind"], float(l.get("progress", 0.0)), {"active": pr.get("state", "") == "active", "waiting": pr.get("waiting", false), "build": l.get("build_kind", "")})
+			if l.has("level"):
+				Cargo.levels[l["id"]] = int(l["level"])
+			_set_lot_visual(def, l["kind"], float(l.get("progress", 0.0)), {"active": pr.get("state", "") == "active", "waiting": pr.get("waiting", false), "build": l.get("build_kind", ""), "level": int(l.get("level", 0))})
 	build_view.apply(s)
 	politics_view.apply(s)
 	infra_view.apply(s)

@@ -1,0 +1,10 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/cargo_vehicle.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/vehicles/cargo/box_truck.glb" id="2"]
+
+[node name="box_truck" type="Node3D"]
+script = ExtResource("1")
+asset = "box_truck"
+
+[node name="Model" parent="." instance=ExtResource("2")]
