@@ -1,0 +1,2455 @@
+{
+ "families": {
+  "bm": {
+   "finishes": {
+    "bm_brick_brown": "earth",
+    "bm_brick_red": "classic",
+    "bm_brick_yellow": "warm"
+   },
+   "name": "Brick Market Streets",
+   "roof": "roof_clay",
+   "zones": [
+    "inner"
+   ]
+  },
+  "dt": {
+   "finishes": {
+    "dt_metal_grey": "classic",
+    "dt_panel_cream": "warm",
+    "dt_tile_olive": "earth"
+   },
+   "name": "Downtown Terrace Blocks",
+   "roof": "roof_flat",
+   "zones": [
+    "inner"
+   ]
+  },
+  "gc": {
+   "finishes": {
+    "gc_render_white": "classic",
+    "gc_render_yellow": "warm",
+    "gc_timber_grey": "earth"
+   },
+   "name": "Garden Courts",
+   "roof": "roof_seam",
+   "zones": [
+    "outer",
+    "inner"
+   ]
+  },
+  "ng": {
+   "finishes": {
+    "ng_batten_green": "earth",
+    "ng_clap_ochre": "warm",
+    "ng_shingle_blue": "classic"
+   },
+   "name": "Nordic Gables",
+   "roof": "roof_clay",
+   "zones": [
+    "outer"
+   ]
+  },
+  "vf": {
+   "finishes": {
+    "vf_barn_red": "classic",
+    "vf_stone_cream": "warm",
+    "vf_timber_black": "earth"
+   },
+   "name": "Village Farmsteads",
+   "roof": "roof_slate_moss",
+   "zones": [
+    "country"
+   ]
+  }
+ },
+ "front": "+z",
+ "modules": {
+  "bench": {
+   "aabb": [
+    -0.8,
+    0.0,
+    -0.24,
+    0.8,
+    0.85,
+    0.22
+   ],
+   "family": "props",
+   "file": "res_props.glb",
+   "kind": "prop",
+   "placement": "site"
+  },
+  "bm_door": {
+   "aabb": [
+    -1.6,
+    -0.9,
+    -0.14,
+    1.6,
+    2.55,
+    1.65
+   ],
+   "family": "bm",
+   "file": "res_bm.glb",
+   "kind": "part",
+   "placement": [
+    "ground"
+   ],
+   "socket": "bm_bay"
+  },
+  "bm_door_grand": {
+   "aabb": [
+    -1.93,
+    -0.9,
+    -0.34,
+    1.908,
+    2.6,
+    1.4
+   ],
+   "family": "bm",
+   "file": "res_bm.glb",
+   "kind": "part",
+   "placement": [
+    "ground"
+   ],
+   "socket": "bm_bay"
+  },
+  "bm_door_shared": {
+   "aabb": [
+    -1.6,
+    -0.9,
+    -0.94,
+    1.6,
+    2.5,
+    0.9
+   ],
+   "family": "bm",
+   "file": "res_bm.glb",
+   "kind": "part",
+   "placement": [
+    "ground"
+   ],
+   "socket": "bm_bay"
+  },
+  "bm_end_L": {
+   "aabb": [
+    -0.12,
+    0.0,
+    -8.35,
+    0.82,
+    12.002,
+    0.35
+   ],
+   "family": "bm",
+   "file": "res_bm.glb",
+   "kind": "end",
+   "placement": "ground",
+   "size": [
+    0,
+    6.6,
+    8.0
+   ]
+  },
+  "bm_end_R": {
+   "aabb": [
+    -0.82,
+    0.0,
+    -8.35,
+    0.12,
+    12.002,
+    0.35
+   ],
+   "family": "bm",
+   "file": "res_bm.glb",
+   "kind": "end",
+   "placement": "ground",
+   "size": [
+    0,
+    6.6,
+    8.0
+   ]
+  },
+  "bm_end_flat_L": {
+   "aabb": [
+    -0.13,
+    0.0,
+    -8.13,
+    0.34,
+    7.72,
+    0.13
+   ],
+   "family": "bm",
+   "file": "res_bm.glb",
+   "kind": "end",
+   "placement": "ground",
+   "size": [
+    0,
+    6.6,
+    8.0
+   ]
+  },
+  "bm_end_flat_R": {
+   "aabb": [
+    -0.34,
+    0.0,
+    -8.13,
+    0.13,
+    7.72,
+    0.13
+   ],
+   "family": "bm",
+   "file": "res_bm.glb",
+   "kind": "end",
+   "placement": "ground",
+   "size": [
+    0,
+    6.6,
+    8.0
+   ]
+  },
+  "bm_oriel": {
+   "aabb": [
+    -1.6,
+    -0.35,
+    -0.1,
+    1.6,
+    2.55,
+    0.925
+   ],
+   "family": "bm",
+   "file": "res_bm.glb",
+   "kind": "part",
+   "placement": [
+    "ground",
+    "upper"
+   ],
+   "socket": "bm_bay"
+  },
+  "bm_party_stack": {
+   "aabb": [
+    -0.52,
+    3.162,
+    -4.62,
+    0.52,
+    5.512,
+    -3.38
+   ],
+   "family": "bm",
+   "file": "res_bm.glb",
+   "kind": "roofend",
+   "placement": "roof"
+  },
+  "bm_roof": {
+   "aabb": [
+    -2.0,
+    -0.28,
+    -8.3,
+    2.0,
+    3.762,
+    0.3
+   ],
+   "family": "bm",
+   "file": "res_bm.glb",
+   "kind": "roof",
+   "placement": "roof",
+   "size": [
+    4,
+    0,
+    8.0
+   ]
+  },
+  "bm_roof_dormer": {
+   "aabb": [
+    -2.0,
+    -0.28,
+    -8.3,
+    2.0,
+    3.762,
+    0.3
+   ],
+   "family": "bm",
+   "file": "res_bm.glb",
+   "kind": "roof",
+   "placement": "roof",
+   "size": [
+    4,
+    0,
+    8.0
+   ]
+  },
+  "bm_roof_flat": {
+   "aabb": [
+    -2.0,
+    -0.3,
+    -8.12,
+    2.0,
+    1.1,
+    0.12
+   ],
+   "family": "bm",
+   "file": "res_bm.glb",
+   "kind": "roof",
+   "placement": "roof",
+   "size": [
+    4,
+    0,
+    8.0
+   ]
+  },
+  "bm_sash": {
+   "aabb": [
+    -1.6,
+    0.0,
+    -0.14,
+    1.6,
+    2.4,
+    0.07
+   ],
+   "family": "bm",
+   "file": "res_bm.glb",
+   "kind": "part",
+   "placement": [
+    "ground",
+    "upper"
+   ],
+   "socket": "bm_bay"
+  },
+  "bm_sash_box": {
+   "aabb": [
+    -1.6,
+    -0.02,
+    -0.14,
+    1.6,
+    2.4,
+    0.242
+   ],
+   "family": "bm",
+   "file": "res_bm.glb",
+   "kind": "part",
+   "placement": [
+    "ground",
+    "upper"
+   ],
+   "socket": "bm_bay"
+  },
+  "bm_shell_g": {
+   "aabb": [
+    -2.0,
+    0.0,
+    -8.07,
+    2.0,
+    3.6,
+    0.06
+   ],
+   "family": "bm",
+   "file": "res_bm.glb",
+   "kind": "shell",
+   "placement": "ground",
+   "size": [
+    4,
+    3.6,
+    8.0
+   ],
+   "sockets": [
+    {
+     "placement": "ground",
+     "pos": [
+      0,
+      0.8999999999999999,
+      0.0
+     ],
+     "type": "bm_bay"
+    }
+   ]
+  },
+  "bm_shell_u": {
+   "aabb": [
+    -2.0,
+    0.0,
+    -8.07,
+    2.0,
+    3.0,
+    0.05
+   ],
+   "family": "bm",
+   "file": "res_bm.glb",
+   "kind": "shell",
+   "placement": "upper",
+   "size": [
+    4,
+    3.0,
+    8.0
+   ],
+   "sockets": [
+    {
+     "placement": "upper",
+     "pos": [
+      0,
+      0.3,
+      0.0
+     ],
+     "type": "bm_bay"
+    }
+   ]
+  },
+  "bm_shop": {
+   "aabb": [
+    -1.6,
+    -0.6,
+    -0.17,
+    1.6,
+    2.4,
+    0.5
+   ],
+   "family": "bm",
+   "file": "res_bm.glb",
+   "kind": "part",
+   "placement": [
+    "ground"
+   ],
+   "socket": "bm_bay"
+  },
+  "cartshed": {
+   "aabb": [
+    -1.5,
+    0.0,
+    -6.1,
+    1.5,
+    4.557,
+    0.1
+   ],
+   "family": "props",
+   "file": "res_props.glb",
+   "kind": "prop",
+   "placement": "site"
+  },
+  "dt_balcony": {
+   "aabb": [
+    -1.812,
+    -0.05,
+    -1.52,
+    1.812,
+    2.7,
+    0.0
+   ],
+   "family": "dt",
+   "file": "res_dt.glb",
+   "kind": "part",
+   "placement": [
+    "upper"
+   ],
+   "socket": "dt_bay"
+  },
+  "dt_cafe": {
+   "aabb": [
+    -1.9,
+    -0.15,
+    -0.14,
+    1.9,
+    2.78,
+    1.32
+   ],
+   "family": "dt",
+   "file": "res_dt.glb",
+   "kind": "part",
+   "placement": [
+    "ground"
+   ],
+   "socket": "dt_bay"
+  },
+  "dt_end10_L": {
+   "aabb": [
+    -0.03,
+    0.0,
+    -10.03,
+    0.14,
+    3.0,
+    0.03
+   ],
+   "family": "dt",
+   "file": "res_dt.glb",
+   "kind": "end",
+   "placement": "upper",
+   "size": [
+    0,
+    3.0,
+    10.0
+   ]
+  },
+  "dt_end10_R": {
+   "aabb": [
+    -0.14,
+    0.0,
+    -10.03,
+    0.03,
+    3.0,
+    0.03
+   ],
+   "family": "dt",
+   "file": "res_dt.glb",
+   "kind": "end",
+   "placement": "upper",
+   "size": [
+    0,
+    3.0,
+    10.0
+   ]
+  },
+  "dt_end12_L": {
+   "aabb": [
+    -0.03,
+    0.0,
+    -12.03,
+    0.14,
+    3.0,
+    0.03
+   ],
+   "family": "dt",
+   "file": "res_dt.glb",
+   "kind": "end",
+   "placement": "upper",
+   "size": [
+    0,
+    3.0,
+    12.0
+   ]
+  },
+  "dt_end12_R": {
+   "aabb": [
+    -0.14,
+    0.0,
+    -12.03,
+    0.03,
+    3.0,
+    0.03
+   ],
+   "family": "dt",
+   "file": "res_dt.glb",
+   "kind": "end",
+   "placement": "upper",
+   "size": [
+    0,
+    3.0,
+    12.0
+   ]
+  },
+  "dt_end8_L": {
+   "aabb": [
+    -0.03,
+    0.0,
+    -8.03,
+    0.14,
+    3.0,
+    0.03
+   ],
+   "family": "dt",
+   "file": "res_dt.glb",
+   "kind": "end",
+   "placement": "upper",
+   "size": [
+    0,
+    3.0,
+    8.0
+   ]
+  },
+  "dt_end8_R": {
+   "aabb": [
+    -0.14,
+    0.0,
+    -8.03,
+    0.03,
+    3.0,
+    0.03
+   ],
+   "family": "dt",
+   "file": "res_dt.glb",
+   "kind": "end",
+   "placement": "upper",
+   "size": [
+    0,
+    3.0,
+    8.0
+   ]
+  },
+  "dt_entry": {
+   "aabb": [
+    -1.859,
+    -0.15,
+    -1.22,
+    1.8,
+    2.7,
+    0.694
+   ],
+   "family": "dt",
+   "file": "res_dt.glb",
+   "kind": "part",
+   "placement": [
+    "ground"
+   ],
+   "socket": "dt_bay"
+  },
+  "dt_fins": {
+   "aabb": [
+    -1.8,
+    0.0,
+    -0.37,
+    1.8,
+    2.7,
+    0.22
+   ],
+   "family": "dt",
+   "file": "res_dt.glb",
+   "kind": "part",
+   "placement": [
+    "ground",
+    "upper"
+   ],
+   "socket": "dt_bay"
+  },
+  "dt_lobby": {
+   "aabb": [
+    -1.8,
+    -0.15,
+    -0.27,
+    1.8,
+    2.7,
+    0.714
+   ],
+   "family": "dt",
+   "file": "res_dt.glb",
+   "kind": "part",
+   "placement": [
+    "ground"
+   ],
+   "socket": "dt_bay"
+  },
+  "dt_penthouse": {
+   "aabb": [
+    -2.0,
+    0.0,
+    -8.06,
+    2.0,
+    2.9,
+    0.06
+   ],
+   "family": "dt",
+   "file": "res_dt.glb",
+   "kind": "shell",
+   "placement": "upper",
+   "size": [
+    4,
+    3.0,
+    8.0
+   ]
+  },
+  "dt_penthouse_end_L": {
+   "aabb": [
+    -0.06,
+    0.1,
+    -7.99,
+    0.02,
+    2.9,
+    -0.01
+   ],
+   "family": "dt",
+   "file": "res_dt.glb",
+   "kind": "end",
+   "placement": "upper",
+   "size": [
+    0,
+    3.0,
+    8.0
+   ]
+  },
+  "dt_penthouse_end_R": {
+   "aabb": [
+    -0.02,
+    0.1,
+    -7.99,
+    0.06,
+    2.9,
+    -0.01
+   ],
+   "family": "dt",
+   "file": "res_dt.glb",
+   "kind": "end",
+   "placement": "upper",
+   "size": [
+    0,
+    3.0,
+    8.0
+   ]
+  },
+  "dt_penthouse_roof": {
+   "aabb": [
+    -2.0,
+    0.0,
+    -8.6,
+    2.0,
+    0.3,
+    0.6
+   ],
+   "family": "dt",
+   "file": "res_dt.glb",
+   "kind": "roof",
+   "placement": "roof",
+   "size": [
+    4,
+    0,
+    8.0
+   ]
+  },
+  "dt_penthouse_roofend_L": {
+   "aabb": [
+    -0.6,
+    0.0,
+    -8.6,
+    0.0,
+    0.3,
+    0.6
+   ],
+   "family": "dt",
+   "file": "res_dt.glb",
+   "kind": "roofend",
+   "placement": "roof"
+  },
+  "dt_penthouse_roofend_R": {
+   "aabb": [
+    0.0,
+    0.0,
+    -8.6,
+    0.6,
+    0.3,
+    0.6
+   ],
+   "family": "dt",
+   "file": "res_dt.glb",
+   "kind": "roofend",
+   "placement": "roof"
+  },
+  "dt_punched": {
+   "aabb": [
+    -1.8,
+    0.0,
+    -0.2,
+    1.8,
+    2.7,
+    0.04
+   ],
+   "family": "dt",
+   "file": "res_dt.glb",
+   "kind": "part",
+   "placement": [
+    "ground",
+    "upper"
+   ],
+   "socket": "dt_bay"
+  },
+  "dt_roof10": {
+   "aabb": [
+    -2.015,
+    -0.05,
+    -10.03,
+    2.015,
+    1.17,
+    0.03
+   ],
+   "family": "dt",
+   "file": "res_dt.glb",
+   "kind": "roof",
+   "placement": "roof",
+   "size": [
+    4,
+    0,
+    10.0
+   ]
+  },
+  "dt_roof12": {
+   "aabb": [
+    -2.015,
+    -0.05,
+    -12.03,
+    2.015,
+    1.17,
+    0.03
+   ],
+   "family": "dt",
+   "file": "res_dt.glb",
+   "kind": "roof",
+   "placement": "roof",
+   "size": [
+    4,
+    0,
+    12.0
+   ]
+  },
+  "dt_roof8": {
+   "aabb": [
+    -2.015,
+    -0.05,
+    -8.03,
+    2.015,
+    1.17,
+    0.03
+   ],
+   "family": "dt",
+   "file": "res_dt.glb",
+   "kind": "roof",
+   "placement": "roof",
+   "size": [
+    4,
+    0,
+    8.0
+   ]
+  },
+  "dt_roofend10_L": {
+   "aabb": [
+    -0.03,
+    0.0,
+    -10.03,
+    0.28,
+    1.18,
+    0.03
+   ],
+   "family": "dt",
+   "file": "res_dt.glb",
+   "kind": "roofend",
+   "placement": "roof",
+   "size": [
+    0,
+    0,
+    10.0
+   ]
+  },
+  "dt_roofend10_R": {
+   "aabb": [
+    -0.28,
+    0.0,
+    -10.03,
+    0.03,
+    1.18,
+    0.03
+   ],
+   "family": "dt",
+   "file": "res_dt.glb",
+   "kind": "roofend",
+   "placement": "roof",
+   "size": [
+    0,
+    0,
+    10.0
+   ]
+  },
+  "dt_roofend12_L": {
+   "aabb": [
+    -0.03,
+    0.0,
+    -12.03,
+    0.28,
+    1.18,
+    0.03
+   ],
+   "family": "dt",
+   "file": "res_dt.glb",
+   "kind": "roofend",
+   "placement": "roof",
+   "size": [
+    0,
+    0,
+    12.0
+   ]
+  },
+  "dt_roofend12_R": {
+   "aabb": [
+    -0.28,
+    0.0,
+    -12.03,
+    0.03,
+    1.18,
+    0.03
+   ],
+   "family": "dt",
+   "file": "res_dt.glb",
+   "kind": "roofend",
+   "placement": "roof",
+   "size": [
+    0,
+    0,
+    12.0
+   ]
+  },
+  "dt_roofend8_L": {
+   "aabb": [
+    -0.03,
+    0.0,
+    -8.03,
+    0.28,
+    1.18,
+    0.03
+   ],
+   "family": "dt",
+   "file": "res_dt.glb",
+   "kind": "roofend",
+   "placement": "roof",
+   "size": [
+    0,
+    0,
+    8.0
+   ]
+  },
+  "dt_roofend8_R": {
+   "aabb": [
+    -0.28,
+    0.0,
+    -8.03,
+    0.03,
+    1.18,
+    0.03
+   ],
+   "family": "dt",
+   "file": "res_dt.glb",
+   "kind": "roofend",
+   "placement": "roof",
+   "size": [
+    0,
+    0,
+    8.0
+   ]
+  },
+  "dt_shell_g": {
+   "aabb": [
+    -2.0,
+    0.0,
+    -12.03,
+    2.0,
+    3.0,
+    0.03
+   ],
+   "family": "dt",
+   "file": "res_dt.glb",
+   "kind": "shell",
+   "placement": "ground",
+   "size": [
+    4,
+    3.0,
+    12.0
+   ],
+   "sockets": [
+    {
+     "placement": "ground",
+     "pos": [
+      0,
+      0.15,
+      0.0
+     ],
+     "type": "dt_bay"
+    }
+   ]
+  },
+  "dt_shell_u10": {
+   "aabb": [
+    -2.0,
+    0.0,
+    -10.03,
+    2.0,
+    3.0,
+    0.03
+   ],
+   "family": "dt",
+   "file": "res_dt.glb",
+   "kind": "shell",
+   "placement": "upper",
+   "size": [
+    4,
+    3.0,
+    10.0
+   ],
+   "sockets": [
+    {
+     "placement": "upper",
+     "pos": [
+      0,
+      0.15,
+      0.0
+     ],
+     "type": "dt_bay"
+    }
+   ]
+  },
+  "dt_shell_u12": {
+   "aabb": [
+    -2.0,
+    0.0,
+    -12.03,
+    2.0,
+    3.0,
+    0.03
+   ],
+   "family": "dt",
+   "file": "res_dt.glb",
+   "kind": "shell",
+   "placement": "upper",
+   "size": [
+    4,
+    3.0,
+    12.0
+   ],
+   "sockets": [
+    {
+     "placement": "upper",
+     "pos": [
+      0,
+      0.15,
+      0.0
+     ],
+     "type": "dt_bay"
+    }
+   ]
+  },
+  "dt_shell_u8": {
+   "aabb": [
+    -2.0,
+    0.0,
+    -8.03,
+    2.0,
+    3.0,
+    0.03
+   ],
+   "family": "dt",
+   "file": "res_dt.glb",
+   "kind": "shell",
+   "placement": "upper",
+   "size": [
+    4,
+    3.0,
+    8.0
+   ],
+   "sockets": [
+    {
+     "placement": "upper",
+     "pos": [
+      0,
+      0.15,
+      0.0
+     ],
+     "type": "dt_bay"
+    }
+   ]
+  },
+  "dt_terrace": {
+   "aabb": [
+    -2.013,
+    -0.05,
+    -2.0,
+    2.013,
+    1.12,
+    0.03
+   ],
+   "family": "dt",
+   "file": "res_dt.glb",
+   "kind": "roof",
+   "placement": "roof",
+   "size": [
+    4,
+    0,
+    2.0
+   ]
+  },
+  "dt_terrace_end_L": {
+   "aabb": [
+    -0.03,
+    0.0,
+    -2.03,
+    0.25,
+    1.12,
+    0.03
+   ],
+   "family": "dt",
+   "file": "res_dt.glb",
+   "kind": "roofend",
+   "placement": "roof",
+   "size": [
+    0,
+    0,
+    2.0
+   ]
+  },
+  "dt_terrace_end_R": {
+   "aabb": [
+    -0.25,
+    0.0,
+    -2.03,
+    0.03,
+    1.12,
+    0.03
+   ],
+   "family": "dt",
+   "file": "res_dt.glb",
+   "kind": "roofend",
+   "placement": "roof",
+   "size": [
+    0,
+    0,
+    2.0
+   ]
+  },
+  "fence_picket": {
+   "aabb": [
+    -0.05,
+    0.0,
+    -0.06,
+    2.0,
+    1.05,
+    0.04
+   ],
+   "family": "props",
+   "file": "res_props.glb",
+   "kind": "prop",
+   "placement": "site"
+  },
+  "fence_picket_1": {
+   "aabb": [
+    -0.05,
+    0.0,
+    -0.06,
+    1.0,
+    1.05,
+    0.04
+   ],
+   "family": "props",
+   "file": "res_props.glb",
+   "kind": "prop",
+   "placement": "site"
+  },
+  "fence_rail": {
+   "aabb": [
+    -0.06,
+    0.0,
+    -0.06,
+    2.0,
+    1.05,
+    0.06
+   ],
+   "family": "props",
+   "file": "res_props.glb",
+   "kind": "prop",
+   "placement": "site"
+  },
+  "gate_picket": {
+   "aabb": [
+    -0.12,
+    0.0,
+    -0.06,
+    1.12,
+    1.15,
+    0.06
+   ],
+   "family": "props",
+   "file": "res_props.glb",
+   "kind": "prop",
+   "placement": "site"
+  },
+  "gate_wood": {
+   "aabb": [
+    0.0,
+    0.0,
+    -0.04,
+    1.5,
+    1.5,
+    0.08
+   ],
+   "family": "props",
+   "file": "res_props.glb",
+   "kind": "prop",
+   "placement": "site"
+  },
+  "gc_balcony_u": {
+   "aabb": [
+    -1.92,
+    -0.18,
+    -0.16,
+    1.92,
+    2.4,
+    1.35
+   ],
+   "family": "gc",
+   "file": "res_gc.glb",
+   "kind": "part",
+   "placement": [
+    "upper"
+   ],
+   "socket": "gc_front"
+  },
+  "gc_corner_g": {
+   "aabb": [
+    -6.57,
+    0.0,
+    -6.57,
+    0.0,
+    3.3,
+    0.0
+   ],
+   "family": "gc",
+   "file": "res_gc.glb",
+   "kind": "corner",
+   "placement": "ground",
+   "size": [
+    6.5,
+    3.3,
+    6.5
+   ]
+  },
+  "gc_corner_roof": {
+   "aabb": [
+    -6.9,
+    -0.313,
+    -6.9,
+    0.0,
+    3.889,
+    0.0
+   ],
+   "family": "gc",
+   "file": "res_gc.glb",
+   "kind": "roof",
+   "placement": "roof",
+   "size": [
+    6.5,
+    0,
+    6.5
+   ]
+  },
+  "gc_corner_u": {
+   "aabb": [
+    -6.57,
+    0.0,
+    -6.57,
+    0.0,
+    3.0,
+    0.0
+   ],
+   "family": "gc",
+   "file": "res_gc.glb",
+   "kind": "corner",
+   "placement": "upper",
+   "size": [
+    6.5,
+    3.0,
+    6.5
+   ]
+  },
+  "gc_gable_L2": {
+   "aabb": [
+    -3.65,
+    0.0,
+    -0.35,
+    3.65,
+    9.029,
+    0.36
+   ],
+   "family": "gc",
+   "file": "res_gc.glb",
+   "kind": "end",
+   "placement": "ground",
+   "size": [
+    6.5,
+    0,
+    0
+   ]
+  },
+  "gc_gable_L3": {
+   "aabb": [
+    -3.65,
+    0.0,
+    -0.35,
+    3.65,
+    12.029,
+    0.36
+   ],
+   "family": "gc",
+   "file": "res_gc.glb",
+   "kind": "end",
+   "placement": "ground",
+   "size": [
+    6.5,
+    0,
+    0
+   ]
+  },
+  "gc_gable_R2": {
+   "aabb": [
+    -3.65,
+    0.0,
+    -0.14,
+    3.65,
+    9.029,
+    0.36
+   ],
+   "family": "gc",
+   "file": "res_gc.glb",
+   "kind": "end",
+   "placement": "ground",
+   "size": [
+    6.5,
+    0,
+    0
+   ]
+  },
+  "gc_gable_R3": {
+   "aabb": [
+    -3.65,
+    0.0,
+    -0.14,
+    3.65,
+    12.029,
+    0.36
+   ],
+   "family": "gc",
+   "file": "res_gc.glb",
+   "kind": "end",
+   "placement": "ground",
+   "size": [
+    6.5,
+    0,
+    0
+   ]
+  },
+  "gc_gallery_g": {
+   "aabb": [
+    -2.0,
+    -0.3,
+    -0.16,
+    2.0,
+    2.7,
+    1.6
+   ],
+   "family": "gc",
+   "file": "res_gc.glb",
+   "kind": "part",
+   "placement": [
+    "ground"
+   ],
+   "socket": "gc_front"
+  },
+  "gc_gallery_u": {
+   "aabb": [
+    -2.0,
+    -0.3,
+    -0.16,
+    2.0,
+    2.7,
+    1.53
+   ],
+   "family": "gc",
+   "file": "res_gc.glb",
+   "kind": "part",
+   "placement": [
+    "upper"
+   ],
+   "socket": "gc_front"
+  },
+  "gc_juliet_u": {
+   "aabb": [
+    -1.5,
+    0.0,
+    -0.16,
+    1.6,
+    2.4,
+    0.24
+   ],
+   "family": "gc",
+   "file": "res_gc.glb",
+   "kind": "part",
+   "placement": [
+    "upper"
+   ],
+   "socket": "gc_front"
+  },
+  "gc_link_roof": {
+   "aabb": [
+    -1.0,
+    -0.313,
+    -6.9,
+    1.0,
+    2.699,
+    0.14
+   ],
+   "family": "gc",
+   "file": "res_gc.glb",
+   "kind": "roof",
+   "placement": "roof",
+   "size": [
+    2,
+    0,
+    6.5
+   ]
+  },
+  "gc_link_shell_g": {
+   "aabb": [
+    -1.0,
+    0.0,
+    -6.57,
+    1.0,
+    3.3,
+    0.07
+   ],
+   "family": "gc",
+   "file": "res_gc.glb",
+   "kind": "shell",
+   "placement": "ground",
+   "size": [
+    2,
+    3.3,
+    6.5
+   ]
+  },
+  "gc_link_shell_u": {
+   "aabb": [
+    -1.0,
+    0.0,
+    -6.57,
+    1.0,
+    3.0,
+    0.07
+   ],
+   "family": "gc",
+   "file": "res_gc.glb",
+   "kind": "shell",
+   "placement": "upper",
+   "size": [
+    2,
+    3.0,
+    6.5
+   ]
+  },
+  "gc_loggia": {
+   "aabb": [
+    -1.513,
+    -0.02,
+    -1.56,
+    1.513,
+    2.4,
+    0.0
+   ],
+   "family": "gc",
+   "file": "res_gc.glb",
+   "kind": "part",
+   "placement": [
+    "ground",
+    "upper"
+   ],
+   "socket": "gc_front"
+  },
+  "gc_patio_g": {
+   "aabb": [
+    -1.98,
+    -0.3,
+    -0.16,
+    1.98,
+    2.4,
+    1.95
+   ],
+   "family": "gc",
+   "file": "res_gc.glb",
+   "kind": "part",
+   "placement": [
+    "ground"
+   ],
+   "socket": "gc_front"
+  },
+  "gc_roof": {
+   "aabb": [
+    -2.0,
+    -0.313,
+    -6.9,
+    2.0,
+    2.699,
+    0.14
+   ],
+   "family": "gc",
+   "file": "res_gc.glb",
+   "kind": "roof",
+   "placement": "roof",
+   "size": [
+    4,
+    0,
+    6.5
+   ]
+  },
+  "gc_roof_chimney": {
+   "aabb": [
+    -2.0,
+    -0.313,
+    -6.9,
+    2.0,
+    3.899,
+    0.14
+   ],
+   "family": "gc",
+   "file": "res_gc.glb",
+   "kind": "roof",
+   "placement": "roof",
+   "size": [
+    4,
+    0,
+    6.5
+   ]
+  },
+  "gc_shell_g": {
+   "aabb": [
+    -2.0,
+    0.0,
+    -6.57,
+    2.0,
+    3.3,
+    0.04
+   ],
+   "family": "gc",
+   "file": "res_gc.glb",
+   "kind": "shell",
+   "placement": "ground",
+   "size": [
+    4,
+    3.3,
+    6.5
+   ],
+   "sockets": [
+    {
+     "placement": "ground",
+     "pos": [
+      0,
+      0.3,
+      0.0
+     ],
+     "type": "gc_front"
+    }
+   ]
+  },
+  "gc_shell_u": {
+   "aabb": [
+    -2.0,
+    0.0,
+    -6.57,
+    2.0,
+    3.0,
+    0.0
+   ],
+   "family": "gc",
+   "file": "res_gc.glb",
+   "kind": "shell",
+   "placement": "upper",
+   "size": [
+    4,
+    3.0,
+    6.5
+   ],
+   "sockets": [
+    {
+     "placement": "upper",
+     "pos": [
+      0,
+      0.0,
+      0.0
+     ],
+     "type": "gc_front"
+    }
+   ]
+  },
+  "hedge": {
+   "aabb": [
+    -0.088,
+    0.0,
+    -0.4,
+    2.017,
+    1.15,
+    0.403
+   ],
+   "family": "props",
+   "file": "res_props.glb",
+   "kind": "prop",
+   "placement": "site"
+  },
+  "hedge_flower": {
+   "aabb": [
+    -0.088,
+    0.0,
+    -0.409,
+    2.017,
+    1.19,
+    0.447
+   ],
+   "family": "props",
+   "file": "res_props.glb",
+   "kind": "prop",
+   "placement": "site"
+  },
+  "lamp_post": {
+   "aabb": [
+    -0.18,
+    0.0,
+    -0.18,
+    0.18,
+    3.6,
+    0.18
+   ],
+   "family": "props",
+   "file": "res_props.glb",
+   "kind": "prop",
+   "placement": "site"
+  },
+  "ng_eave_L": {
+   "aabb": [
+    -0.46,
+    3.043,
+    -7.35,
+    0.0,
+    3.76,
+    0.35
+   ],
+   "family": "ng",
+   "file": "res_ng.glb",
+   "kind": "roofend",
+   "placement": "roof"
+  },
+  "ng_eave_R": {
+   "aabb": [
+    0.0,
+    3.043,
+    -7.35,
+    0.46,
+    3.76,
+    0.35
+   ],
+   "family": "ng",
+   "file": "res_ng.glb",
+   "kind": "roofend",
+   "placement": "roof"
+  },
+  "ng_end_L": {
+   "aabb": [
+    -0.07,
+    0.0,
+    -7.04,
+    0.14,
+    3.6,
+    0.04
+   ],
+   "family": "ng",
+   "file": "res_ng.glb",
+   "kind": "end",
+   "placement": "ground",
+   "size": [
+    0,
+    3.6,
+    7.0
+   ]
+  },
+  "ng_end_R": {
+   "aabb": [
+    -0.14,
+    0.0,
+    -7.04,
+    0.07,
+    3.6,
+    0.04
+   ],
+   "family": "ng",
+   "file": "res_ng.glb",
+   "kind": "end",
+   "placement": "ground",
+   "size": [
+    0,
+    3.6,
+    7.0
+   ]
+  },
+  "ng_entry_canopy": {
+   "aabb": [
+    -1.149,
+    -0.3,
+    -0.14,
+    1.05,
+    2.83,
+    1.05
+   ],
+   "family": "ng",
+   "file": "res_ng.glb",
+   "kind": "part",
+   "placement": [
+    "ground"
+   ],
+   "socket": "ng_entry"
+  },
+  "ng_entry_gable": {
+   "aabb": [
+    -1.22,
+    -0.3,
+    -0.14,
+    1.22,
+    3.624,
+    1.45
+   ],
+   "family": "ng",
+   "file": "res_ng.glb",
+   "kind": "part",
+   "placement": [
+    "ground"
+   ],
+   "socket": "ng_entry"
+  },
+  "ng_entry_recess": {
+   "aabb": [
+    -0.943,
+    -0.3,
+    -0.89,
+    0.984,
+    2.56,
+    0.58
+   ],
+   "family": "ng",
+   "file": "res_ng.glb",
+   "kind": "part",
+   "placement": [
+    "ground"
+   ],
+   "socket": "ng_entry"
+  },
+  "ng_roof": {
+   "aabb": [
+    -2.0,
+    3.54,
+    -7.35,
+    2.0,
+    7.234,
+    0.35
+   ],
+   "family": "ng",
+   "file": "res_ng.glb",
+   "kind": "roof",
+   "placement": "roof",
+   "size": [
+    4,
+    0,
+    7.0
+   ]
+  },
+  "ng_roof_wide": {
+   "aabb": [
+    -3.0,
+    3.54,
+    -7.35,
+    3.0,
+    8.425,
+    0.35
+   ],
+   "family": "ng",
+   "file": "res_ng.glb",
+   "kind": "roof",
+   "placement": "roof",
+   "size": [
+    6,
+    0,
+    7.0
+   ]
+  },
+  "ng_shell": {
+   "aabb": [
+    -2.0,
+    0.0,
+    -7.07,
+    2.0,
+    3.6,
+    0.242
+   ],
+   "family": "ng",
+   "file": "res_ng.glb",
+   "kind": "shell",
+   "placement": "ground",
+   "size": [
+    4,
+    3.6,
+    7.0
+   ],
+   "sockets": [
+    {
+     "placement": "ground",
+     "pos": [
+      -0.8,
+      0.3,
+      0.0
+     ],
+     "type": "ng_entry"
+    }
+   ]
+  },
+  "ng_shell_wide": {
+   "aabb": [
+    -3.0,
+    0.0,
+    -7.07,
+    3.0,
+    3.6,
+    0.242
+   ],
+   "family": "ng",
+   "file": "res_ng.glb",
+   "kind": "shell",
+   "placement": "ground",
+   "size": [
+    6,
+    3.6,
+    7.0
+   ],
+   "sockets": [
+    {
+     "placement": "ground",
+     "pos": [
+      -1.3,
+      0.3,
+      0.0
+     ],
+     "type": "ng_entry"
+    }
+   ]
+  },
+  "ng_wing": {
+   "aabb": [
+    -2.0,
+    0.0,
+    -7.07,
+    2.0,
+    3.0,
+    0.04
+   ],
+   "family": "ng",
+   "file": "res_ng.glb",
+   "kind": "shell",
+   "placement": "ground",
+   "size": [
+    4,
+    3.0,
+    6.0
+   ]
+  },
+  "ng_wing_eave_L": {
+   "aabb": [
+    -0.46,
+    2.64,
+    -7.35,
+    0.0,
+    3.16,
+    0.35
+   ],
+   "family": "ng",
+   "file": "res_ng.glb",
+   "kind": "roofend",
+   "placement": "roof"
+  },
+  "ng_wing_eave_R": {
+   "aabb": [
+    0.0,
+    2.64,
+    -7.35,
+    0.46,
+    3.16,
+    0.35
+   ],
+   "family": "ng",
+   "file": "res_ng.glb",
+   "kind": "roofend",
+   "placement": "roof"
+  },
+  "ng_wing_end_L": {
+   "aabb": [
+    -0.07,
+    0.0,
+    -7.04,
+    0.14,
+    3.0,
+    0.04
+   ],
+   "family": "ng",
+   "file": "res_ng.glb",
+   "kind": "end",
+   "placement": "ground",
+   "size": [
+    0,
+    3.0,
+    7.0
+   ]
+  },
+  "ng_wing_end_R": {
+   "aabb": [
+    -0.14,
+    0.0,
+    -7.04,
+    0.07,
+    3.0,
+    0.04
+   ],
+   "family": "ng",
+   "file": "res_ng.glb",
+   "kind": "end",
+   "placement": "ground",
+   "size": [
+    0,
+    3.0,
+    7.0
+   ]
+  },
+  "ng_wing_roof": {
+   "aabb": [
+    -2.0,
+    2.94,
+    -7.35,
+    2.0,
+    4.58,
+    0.35
+   ],
+   "family": "ng",
+   "file": "res_ng.glb",
+   "kind": "roof",
+   "placement": "roof",
+   "size": [
+    4,
+    0,
+    7.0
+   ]
+  },
+  "pergola": {
+   "aabb": [
+    -1.76,
+    0.0,
+    -1.6,
+    1.783,
+    2.75,
+    1.6
+   ],
+   "family": "props",
+   "file": "res_props.glb",
+   "kind": "prop",
+   "placement": "site"
+  },
+  "pillar": {
+   "aabb": [
+    -0.3,
+    0.0,
+    -0.3,
+    0.3,
+    1.98,
+    0.52
+   ],
+   "family": "props",
+   "file": "res_props.glb",
+   "kind": "prop",
+   "placement": "site"
+  },
+  "planter": {
+   "aabb": [
+    -0.013,
+    0.0,
+    -0.315,
+    1.618,
+    0.965,
+    0.325
+   ],
+   "family": "props",
+   "file": "res_props.glb",
+   "kind": "prop",
+   "placement": "site"
+  },
+  "pot": {
+   "aabb": [
+    -0.346,
+    0.0,
+    -0.313,
+    0.254,
+    0.98,
+    0.287
+   ],
+   "family": "props",
+   "file": "res_props.glb",
+   "kind": "prop",
+   "placement": "site"
+  },
+  "shrub": {
+   "aabb": [
+    -0.545,
+    -0.03,
+    -0.549,
+    0.615,
+    0.93,
+    0.678
+   ],
+   "family": "props",
+   "file": "res_props.glb",
+   "kind": "prop",
+   "placement": "site"
+  },
+  "shrub_lilac": {
+   "aabb": [
+    -0.517,
+    -0.025,
+    -0.398,
+    0.42,
+    0.775,
+    0.499
+   ],
+   "family": "props",
+   "file": "res_props.glb",
+   "kind": "prop",
+   "placement": "site"
+  },
+  "table_set": {
+   "aabb": [
+    -1.3,
+    0.0,
+    -1.3,
+    1.3,
+    2.4,
+    1.3
+   ],
+   "family": "props",
+   "file": "res_props.glb",
+   "kind": "prop",
+   "placement": "site"
+  },
+  "tree_birch_1": {
+   "aabb": [
+    -1.507,
+    0.0,
+    -1.444,
+    1.177,
+    6.85,
+    1.103
+   ],
+   "family": "props",
+   "file": "res_props.glb",
+   "kind": "prop",
+   "placement": "site"
+  },
+  "tree_birch_2": {
+   "aabb": [
+    -1.398,
+    0.0,
+    -1.254,
+    1.169,
+    6.85,
+    1.053
+   ],
+   "family": "props",
+   "file": "res_props.glb",
+   "kind": "prop",
+   "placement": "site"
+  },
+  "tree_fruit_3": {
+   "aabb": [
+    -1.763,
+    0.0,
+    -1.675,
+    1.838,
+    3.7,
+    1.759
+   ],
+   "family": "props",
+   "file": "res_props.glb",
+   "kind": "prop",
+   "placement": "site"
+  },
+  "tree_round_4": {
+   "aabb": [
+    -2.561,
+    0.0,
+    -2.823,
+    2.95,
+    6.019,
+    2.641
+   ],
+   "family": "props",
+   "file": "res_props.glb",
+   "kind": "prop",
+   "placement": "site"
+  },
+  "tree_round_5": {
+   "aabb": [
+    -2.809,
+    0.0,
+    -2.82,
+    2.757,
+    5.947,
+    2.712
+   ],
+   "family": "props",
+   "file": "res_props.glb",
+   "kind": "prop",
+   "placement": "site"
+  },
+  "veg_bed": {
+   "aabb": [
+    0.0,
+    0.0,
+    -0.6,
+    2.0,
+    0.54,
+    0.6
+   ],
+   "family": "props",
+   "file": "res_props.glb",
+   "kind": "prop",
+   "placement": "site"
+  },
+  "vf_barn": {
+   "aabb": [
+    -3.46,
+    0.0,
+    -8.45,
+    3.46,
+    6.181,
+    0.45
+   ],
+   "family": "vf",
+   "file": "res_vf.glb",
+   "kind": "shell",
+   "placement": "ground",
+   "size": [
+    6.0,
+    3.3,
+    8.0
+   ],
+   "sockets": [
+    {
+     "placement": "ground",
+     "pos": [
+      0,
+      0.15,
+      0.0
+     ],
+     "type": "vf_barn"
+    }
+   ]
+  },
+  "vf_barn_doors": {
+   "aabb": [
+    -1.9,
+    0.0,
+    -0.12,
+    1.9,
+    3.0,
+    0.13
+   ],
+   "family": "vf",
+   "file": "res_vf.glb",
+   "kind": "part",
+   "placement": [
+    "ground"
+   ],
+   "socket": "vf_barn"
+  },
+  "vf_barn_glazed": {
+   "aabb": [
+    -1.7,
+    -0.15,
+    -0.12,
+    1.7,
+    2.8,
+    0.6
+   ],
+   "family": "vf",
+   "file": "res_vf.glb",
+   "kind": "part",
+   "placement": [
+    "ground"
+   ],
+   "socket": "vf_barn"
+  },
+  "vf_barn_hayloft": {
+   "aabb": [
+    -2.15,
+    0.0,
+    -0.7,
+    2.15,
+    2.8,
+    0.06
+   ],
+   "family": "vf",
+   "file": "res_vf.glb",
+   "kind": "part",
+   "placement": [
+    "ground"
+   ],
+   "socket": "vf_barn"
+  },
+  "vf_door": {
+   "aabb": [
+    -1.538,
+    -0.3,
+    -0.14,
+    1.55,
+    2.3,
+    0.8
+   ],
+   "family": "vf",
+   "file": "res_vf.glb",
+   "kind": "part",
+   "placement": [
+    "ground"
+   ],
+   "socket": "vf_bay"
+  },
+  "vf_end_L": {
+   "aabb": [
+    -0.35,
+    -0.41,
+    -7.4,
+    0.14,
+    6.151,
+    0.4
+   ],
+   "family": "vf",
+   "file": "res_vf.glb",
+   "kind": "end",
+   "placement": "ground",
+   "size": [
+    0,
+    3.0,
+    7.0
+   ]
+  },
+  "vf_end_R": {
+   "aabb": [
+    -0.14,
+    -0.41,
+    -7.4,
+    0.35,
+    6.151,
+    0.4
+   ],
+   "family": "vf",
+   "file": "res_vf.glb",
+   "kind": "end",
+   "placement": "ground",
+   "size": [
+    0,
+    3.0,
+    7.0
+   ]
+  },
+  "vf_glazed": {
+   "aabb": [
+    -1.5,
+    -0.3,
+    -0.14,
+    1.5,
+    2.3,
+    0.5
+   ],
+   "family": "vf",
+   "file": "res_vf.glb",
+   "kind": "part",
+   "placement": [
+    "ground"
+   ],
+   "socket": "vf_bay"
+  },
+  "vf_roof": {
+   "aabb": [
+    -2.0,
+    -0.36,
+    -7.4,
+    2.0,
+    3.311,
+    0.4
+   ],
+   "family": "vf",
+   "file": "res_vf.glb",
+   "kind": "roof",
+   "placement": "roof",
+   "size": [
+    4,
+    0,
+    7.0
+   ]
+  },
+  "vf_roof_chimney": {
+   "aabb": [
+    -2.0,
+    -0.36,
+    -7.4,
+    2.0,
+    4.561,
+    0.4
+   ],
+   "family": "vf",
+   "file": "res_vf.glb",
+   "kind": "roof",
+   "placement": "roof",
+   "size": [
+    4,
+    0,
+    7.0
+   ]
+  },
+  "vf_shell": {
+   "aabb": [
+    -2.0,
+    0.0,
+    -7.07,
+    2.0,
+    3.0,
+    0.06
+   ],
+   "family": "vf",
+   "file": "res_vf.glb",
+   "kind": "shell",
+   "placement": "ground",
+   "size": [
+    4,
+    3.0,
+    7.0
+   ],
+   "sockets": [
+    {
+     "placement": "ground",
+     "pos": [
+      0,
+      0.3,
+      0.0
+     ],
+     "type": "vf_bay"
+    }
+   ]
+  },
+  "vf_windows": {
+   "aabb": [
+    -1.5,
+    0.0,
+    -0.14,
+    1.5,
+    2.3,
+    0.242
+   ],
+   "family": "vf",
+   "file": "res_vf.glb",
+   "kind": "part",
+   "placement": [
+    "ground"
+   ],
+   "socket": "vf_bay"
+  },
+  "wall_garden": {
+   "aabb": [
+    0.0,
+    0.0,
+    -0.2,
+    2.0,
+    1.33,
+    0.2
+   ],
+   "family": "props",
+   "file": "res_props.glb",
+   "kind": "prop",
+   "placement": "site"
+  },
+  "wall_low": {
+   "aabb": [
+    0.0,
+    0.0,
+    -0.2,
+    2.0,
+    0.58,
+    0.2
+   ],
+   "family": "props",
+   "file": "res_props.glb",
+   "kind": "prop",
+   "placement": "site"
+  },
+  "woodshed": {
+   "aabb": [
+    -0.2,
+    0.0,
+    -2.0,
+    2.8,
+    2.639,
+    0.3
+   ],
+   "family": "props",
+   "file": "res_props.glb",
+   "kind": "prop",
+   "placement": "site"
+  }
+ },
+ "sockets": {
+  "bm_bay": {
+   "env": [
+    -1.95,
+    1.95,
+    -0.95,
+    2.62,
+    -1.0,
+    1.8
+   ],
+   "h": 2.4,
+   "w": 3.2
+  },
+  "dt_bay": {
+   "env": [
+    -2.0,
+    2.0,
+    -0.2,
+    2.8,
+    -1.6,
+    1.45
+   ],
+   "h": 2.7,
+   "w": 3.6
+  },
+  "gc_front": {
+   "env": [
+    -2.0,
+    2.0,
+    -0.35,
+    2.7,
+    -1.6,
+    2.0
+   ],
+   "h": 2.4,
+   "w": 3.0
+  },
+  "ng_entry": {
+   "env": [
+    -1.25,
+    1.25,
+    -0.35,
+    3.65,
+    -0.95,
+    1.7
+   ],
+   "h": 2.4,
+   "w": 1.4
+  },
+  "vf_barn": {
+   "env": [
+    -2.3,
+    2.3,
+    -0.2,
+    3.3,
+    -0.8,
+    0.7
+   ],
+   "h": 2.8,
+   "w": 3.2
+  },
+  "vf_bay": {
+   "env": [
+    -1.95,
+    1.95,
+    -0.35,
+    2.32,
+    -0.7,
+    1.3
+   ],
+   "h": 2.3,
+   "w": 3.0
+  }
+ },
+ "units": "m",
+ "version": 1
+}

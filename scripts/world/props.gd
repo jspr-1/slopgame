@@ -19,6 +19,11 @@ static func add(kind: String, pos: Vector3, size: Vector3, yaw := 0.0, owner: No
 		"y0": pos.y, "y1": pos.y + size.y, "owner": owner, "owned": owner != null})
 
 
+## Drop the footprints a node recorded (before it is freed and rebuilt).
+static func forget(owner: Node) -> void:
+	_items = _items.filter(func(it): return it["owner"] != owner)
+
+
 static func _prune() -> void:
 	_items = _items.filter(func(it): return not it["owned"] or is_instance_valid(it["owner"]))
 
