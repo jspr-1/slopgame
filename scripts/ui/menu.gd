@@ -39,6 +39,11 @@ func _ready() -> void:
 	host.custom_minimum_size.y = 48
 	host.pressed.connect(func(): host_pressed.emit(_name.text.strip_edges(), _port_value()))
 	v.add_child(host)
+	var hall := Button.new()
+	hall.text = "City Hall"
+	hall.custom_minimum_size.y = 40
+	hall.pressed.connect(func(): get_tree().change_scene_to_file("res://scenes/city_hall.tscn"))
+	v.add_child(hall)
 	v.add_child(HSeparator.new())
 	v.add_child(UITheme.label("Join a friend on your network (their IP is shown on their screen)", 15, UITheme.MUTED))
 	var row := HBoxContainer.new()
