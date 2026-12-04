@@ -9,6 +9,8 @@ const GRASS := Color("86c95f")
 const ASPHALT := Color("5d6476")
 const SIDEWALK := Color("dfe1e8")
 const DIRT := Color("c9a479")
+const CAMPAIGN_RED := Color("d9534f")
+const CAMPAIGN_BLUE := Color("3d6bb3")
 const FOLIAGE := [Color("5cb85c"), Color("78c35f"), Color("47a37f"), Color("8fcf5a")]
 const GOOD_COLORS := {"vegetables": Color("5fbf4f"), "milk": Color("eef3ff"), "bread": Color("e0a85a"), "household": Color("9a7fe0")}
 const RETAIL := ["vegetables", "milk", "bread", "household"]
@@ -36,6 +38,7 @@ var _sky_timer := 0.0
 var infra_view: InfraView
 var plant_views := {}              # lot id -> PlantView
 var life: LifeView
+var politics_view: PoliticsView
 var build_view: BuildView
 var _builder_tier := 0
 
@@ -88,6 +91,8 @@ func _ready() -> void:
 	add_child(life)
 	build_view = BuildView.new(self)
 	add_child(build_view)
+	politics_view = PoliticsView.new(self)
+	add_child(politics_view)
 	set_time(7.0)
 
 
@@ -402,6 +407,7 @@ func _make_office() -> void:
 	_advisor_office(b, d, "econ", Vector3(-6.6, 0, -7.4), 0.0, Vector3(-6.6, 0, fz))
 	_advisor_office(b, d, "infra", Vector3(6.6, 0, -7.4), 0.0, Vector3(6.6, 0, fz))
 	_advisor_office(b, d, "people", Vector3(-8.2, 0, 1.2), PI / 2, Vector3(-5.0, 0, 1.25))
+	_campaign_office(b, d)
 	# the mayor's office: desk, laptop, chair, flag
 	var mz := -7.4
 	Build.box(b, Vector3(2.6, 0.85, 1.1), Vector3(0, 0.425, mz), Color("8a5a3c"), true)
@@ -465,6 +471,36 @@ func _advisor_office(b: StaticBody3D, d: Dictionary, id: String, at: Vector3, ya
 		Build.put(b, Build.sphere_mesh(0.035), fig + basis * Vector3(x, 1.78, 0.21), Build.mat(Color("1d1d26")), Vector3.ZERO, false)
 	_door_sign(b, adv["role"].to_upper(), sign_at, yaw, 1.6 if yaw == 0.0 else 1.7, col.darkened(0.35))
 	_add_interact(_g(d, at + basis * Vector3(0, 1.0, 1.6)), "advisor", "adv:" + id, "%s · %s" % [adv["name"], adv["role"]], 1.9)
+
+
+## Front left of the Town Hall: the campaign office with its staffer, the poll board and posters.
+func _campaign_office(b: StaticBody3D, d: Dictionary) -> void:
+	_partition(b, Vector2(-5.0, 4.0), Vector2(-5.0, 5.8))
+	_partition(b, Vector2(-5.0, 7.5), Vector2(-5.0, 9.6))
+	var at := Vector3(-8.2, 0, 6.65)
+	var basis := Basis(Vector3.UP, PI / 2)
+	var desk := at + basis * Vector3(0, 0, 0.4)
+	Build.box(b, Vector3(2.0, 0.85, 0.9), desk + Vector3(0, 0.425, 0), Color("e9e3d6"), true, Vector3(0, PI / 2, 0))
+	Build.box(b, Vector3(2.04, 0.12, 0.94), desk + Vector3(0, 0.79, 0), CAMPAIGN_RED, false, Vector3(0, PI / 2, 0), false)
+	# leaflet stacks and a megaphone on the desk
+	for i in 3:
+		Build.box(b, Vector3(0.3, 0.05 + i * 0.03, 0.22), desk + basis * Vector3(-0.6 + i * 0.35, 0.88, 0.1), [CAMPAIGN_RED, CAMPAIGN_BLUE, Color("f6f1e4")][i], false, Vector3(0, PI / 2 + i * 0.2, 0), false)
+	Build.put(b, Build.cyl_mesh(0.14, 0.05, 0.34), desk + basis * Vector3(0.6, 0.98, 0), Build.mat(Color("f0c419")), Vector3(0, 0, PI / 2), false)
+	var fig := at + basis * Vector3(0, 0, -0.7)
+	Build.put(b, Build.capsule_mesh(0.3, 1.2), fig + Vector3(0, 0.95, 0), Build.mat(CAMPAIGN_BLUE))
+	Build.put(b, Build.sphere_mesh(0.24), fig + Vector3(0, 1.75, 0), Build.mat(Color("c98e6a")))
+	Build.put(b, Build.sphere_mesh(0.25, 0.3), fig + Vector3(0, 1.88, 0) - basis * Vector3(0, 0, 0.03), Build.mat(Color("2b2b33")))
+	for x in [-0.08, 0.08]:
+		Build.put(b, Build.sphere_mesh(0.035), fig + basis * Vector3(x, 1.78, 0.21), Build.mat(Color("1d1d26")), Vector3.ZERO, false)
+	# a rosette on the staffer
+	Build.put(b, Build.cyl_mesh(0.08, 0.08, 0.02), fig + basis * Vector3(0.12, 1.32, 0.29), Build.mat(CAMPAIGN_RED), Vector3(PI / 2, PI / 2, 0), false)
+	# bunting along the back wall
+	for i in 9:
+		var z := 4.4 + i * 0.6
+		var cone := Build.cyl_mesh(0.0, 0.16, 0.3, 3)
+		Build.put(b, cone, Vector3(-9.3, 2.45, z), Build.mat([CAMPAIGN_RED, Color.WHITE, CAMPAIGN_BLUE][i % 3]), Vector3(PI, 0, 0), false)
+	_door_sign(b, "CAMPAIGN", Vector3(-5.0, 0, 6.65), PI / 2, 1.7, CAMPAIGN_RED.darkened(0.2))
+	_add_interact(_g(d, at + basis * Vector3(0, 1.0, 1.6)), "campaign", "campaign", "Campaign", 1.9)
 
 
 func _make_store() -> void:
@@ -1323,6 +1359,7 @@ func apply_state(s: Dictionary) -> void:
 			var pr: Dictionary = on_lot.get(l["id"], {})
 			_set_lot_visual(def, l["kind"], float(l.get("progress", 0.0)), {"active": pr.get("state", "") == "active", "waiting": pr.get("waiting", false), "build": l.get("build_kind", "")})
 	build_view.apply(s)
+	politics_view.apply(s)
 	infra_view.apply(s)
 	life.apply(s)
 	set_npc_names(s.get("people", {}).get("names", {}))

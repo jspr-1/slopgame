@@ -50,6 +50,7 @@ var region: RegionSim
 var council: CouncilSim
 var people: PeopleSim
 var builder: BuilderSim
+var politics: PoliticsSim
 
 
 func _ready() -> void:
@@ -75,6 +76,7 @@ func _ready() -> void:
 	council = CouncilSim.new(self)
 	people = PeopleSim.new(self)
 	people.populate()
+	politics = PoliticsSim.new(self)
 	people.hour_tick(int(hour()))
 	_assign_jobs()
 	_last_hour = int(hour())
@@ -270,6 +272,7 @@ func _hour_tick(h: int) -> void:
 	region.hour_tick(h)
 	council.hour_tick(h)
 	_needs_and_happiness()
+	politics.hour_tick(h)
 	_record_history()
 	for b in biz.values():
 		b["stockouts_hour"] = {}
@@ -283,6 +286,7 @@ func _day_tick() -> void:
 	council.day_tick()
 	people.day_tick()
 	builder.day_tick()
+	politics.day_tick()
 	for b in biz.values():
 		if b["type"] in TOWN_PAID:
 			continue
@@ -331,7 +335,7 @@ func _day_tick() -> void:
 # ---------------------------------------------------------------- villagers
 
 func _visible(v: Dictionary) -> bool:
-	return v["loc"] == "" or v["loc"] == "park" or v["loc"] == "store"
+	return v["loc"] in ["", "park", "store", "protest", "picket"]
 
 
 ## People with a body walk along the roads; the rest (far from every mayor) get there at once.
@@ -1013,6 +1017,10 @@ func _truck_arrived(t: Dictionary) -> void:
 # ---------------------------------------------------------------- mayor actions
 
 func apply_action(a: Dictionary, who: String, pid := 1) -> void:
+	if politics.blocked(a, pid):
+		return
+	if politics.apply_action(a, who, pid):
+		return
 	if infra.apply_action(a, who, pid):
 		return
 	if region.apply_action(a, who):
@@ -1210,4 +1218,5 @@ func public_state() -> Dictionary:
 	out.merge(council.public())
 	out.merge(people.public())
 	out.merge(builder.public())
+	out.merge(politics.public())
 	return out

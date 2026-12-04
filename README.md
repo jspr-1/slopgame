@@ -122,6 +122,26 @@ Times are in game hours (one game hour is 50 real seconds at 1x speed).
 - **Hands-on**: stamp forms, cut the ribbon on new buildings, carry crates from the depot to the shelves, hold E at help spots.
 - **The street shows it**: shop queues, shopping bags, mood bubbles, worn or lively shopfronts, signs with profit per day.
 
+### People, families and careers
+- **Hundreds of villagers**, each a person: name, age, family, home, income class, education, traits, job and career rank. Children go to school, grow up, move out, retire on a pension.
+- Only people near a mayor walk around in 3D; everyone else is simulated as data, so a big town stays smooth.
+- **Look at anyone and press E**: their profile card (portrait, family, job, mood, traits, how they will vote). Hire or fire at town-run businesses from the card.
+- **Business owners and lobby leaders** wear a suit and carry a briefcase. Talk to them for favours; they remember how you treat them.
+- Build **apartments** (30 people) and a **school** (better educated, better paid adults).
+
+### The construction company
+- Every building, road and hookup is built by the village builders (yard on East Street). Orders queue up; trucks bring crews and building materials, and sites go through foundation, frame, walls, roof, finish.
+- Upgrade the builders (van, excavator, crane, specialists), add road and utility teams, set their priority (first come, town first, developers first).
+- Help on site: hold E on the red X (or the hole to dig).
+
+### Politics: lobbies, voters and elections
+- **Elections every 7 days at 18:00** against an NPC opponent who goes after your weakest voter groups. The last 2 days are campaign season: posters go up all over town.
+- **Voter groups** are the real villagers sorted by income and education (3x3). Each group cares about different things: food prices, jobs, taxes, school and internet, clean air, growth, homes.
+- **Lobbies** (Farmers, Shops, Industry, Utilities) react to your decisions. Happy lobbies donate to the campaign. Angry ones cut investment or strike. Fed-up voters protest at the Town Hall.
+- **The campaign office** (front left in the Town Hall, press E at the desk): the poll, the voter grid, lobby moods, deals on offer, the staff's two or three ideas, and campaign actions (rally, ads, flyers for one group, promises). Knock on doors marked with a rosette.
+- Promises are checked on election day: kept ones build trust, broken ones cost it. Some lobby deals are shady and the paper may find out.
+- Co-op mayors can run on **one ticket** or **separately**. Lose and you are out of office: you can still help by hand, but you can't govern. If nobody wins, the game is over.
+
 ### Some things to try
 - The village starts out importing all of its bread, which is expensive. Build a bakery and watch bread prices drop.
 - Raise the income tax and watch happiness fall.
@@ -136,6 +156,9 @@ Times are in game hours (one game hour is 50 real seconds at 1x speed).
 - Find a good that's cheap in one place and expensive in another. Is the long trip worth it?
 - Set up a daily milk order from Lowmeadow so the store never runs dry.
 - Build a Transport Hub on U2 and compare what a trip costs with your own trucks versus a firm.
+- Walk up to someone, press E, and see whether they will vote for you. Then find what their group cares about in the campaign office.
+- Take a deal from the Shops lobby and watch the other lobbies grumble.
+- Promise lower food prices to the poorest group, then build a bakery before election day.
 
 ## Setup (first time)
 
@@ -186,7 +209,7 @@ godot --path . -- --host --script=showcase      # start with four plants already
 godot --path . -- --host --speed=10              # start at 10x speed
 godot --path . -- --host --gfx=medium            # graphics: high (desktop GPU), medium (laptops, Macs), low
 ```
-Automated checks (no window needed): `godot --headless --path . -- --host --speed=10 --autotest=100 --script=plants` builds plants, hookups and a road, repairs a broken plant by hand and prints the state. `--script=outage` switches off water imports to test people moving out. `--script=council` hires a manager, sets a tax, carries a crate, builds and opens a bakery. `--script=trade` builds a transport hub and places a few regional orders. Add `--map=1` to open the map zoomed out (or `--map=town`, `--map=1:hollin` with Hollin selected).
+Automated checks (no window needed): `godot --headless --path . -- --host --speed=10 --autotest=100 --script=plants` builds plants, hookups and a road, repairs a broken plant by hand and prints the state. `--script=outage` switches off water imports to test people moving out. `--script=council` hires a manager, sets a tax, carries a crate, builds and opens a bakery. `--script=trade` builds a transport hub and places a few regional orders. `--script=build` orders a house and helps the builders. `--script=crowd` fills the town with ~350 people. `--script=politics` campaigns, takes a deal, sets off a strike and a protest, and runs an election. `--script=season` starts the campaign season right away. Add `--map=1` to open the map zoomed out (or `--map=town`, `--map=1:hollin` with Hollin selected).
 
 ## Controls
 | Key | Action |
@@ -217,6 +240,14 @@ scripts/sim/region.gd    the country: places, roads, goods, travel times (shared
 scripts/sim/region_sim.gd regional markets, orders, shipments, transport hub, booms and busts (host only)
 scripts/sim/council.gd   strategies, managers, advisors, stages, newspaper events (shared)
 scripts/sim/council_sim.gd managers, paper, goals, advisors, hands-on jobs (host only)
+scripts/sim/people.gd    names, traits, classes, faces (shared)
+scripts/sim/people_sim.gd households, careers, school, two-tier crowd, profiles (host only)
+scripts/sim/builder.gd   construction company: tiers, teams, stages (shared)
+scripts/sim/builder_sim.gd builder orders, crews, materials, projects (host only)
+scripts/sim/politics.gd  lobbies, issues, campaign actions, promises (shared)
+scripts/sim/politics_sim.gd approval, lobbies, deals, strikes, protests, elections (host only)
+scripts/world/build_view.gd builders' yard, crews and help spots
+scripts/world/politics_view.gd poll board, posters, doors to knock on
 scripts/world/life_view.gd shop signs, queues, decor, ribbons, goals board, chatter
 scripts/world/layout.gd  map layout and road graph (shared)
 scripts/world/world.gd   builds the village from primitive shapes, day/night, villagers, trucks, other mayors
@@ -233,6 +264,8 @@ scripts/ui/town_map.gd   draws the village from above (map and planning table)
 scripts/ui/icons.gd      goods, places and trucks drawn from shapes
 scripts/ui/sym.gd        icon set for the simplified UI
 scripts/ui/minigame.gd   stamp, ribbon and hiring talk
+scripts/ui/profile_card.gd a villager's profile (E on a person)
+scripts/ui/campaign_panel.gd the campaign office
 scripts/ui/*             HUD, laptop, paper, advisors, planning table, charts, start menu, theme
 play.command             double-click on a Mac: update and play
 ```

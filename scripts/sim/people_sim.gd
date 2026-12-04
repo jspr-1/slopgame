@@ -480,6 +480,8 @@ func profile(id: int) -> Dictionary:
 				hire.append({"id": b["id"], "type": b["type"]})
 	out["hire"] = hire.slice(0, 4)
 	out["can_fire"] = v["job"] != "" and sim.biz.get(v["job"], {}).get("mode", "") in ["mayor", "town"]
+	if sim.politics != null:
+		out.merge(sim.politics.profile_extra(v))
 	return out
 
 
@@ -501,6 +503,7 @@ func apply_action(a: Dictionary, who: String) -> bool:
 			v["fired_from"] = ""
 			b["workers"] += 1
 			v["happy"] = minf(1.0, v["happy"] + 0.1)
+			sim.politics.on_hired(v)
 			sim.add_event("%s hired %s at the %s" % [who, v["name"], b["name"]], "briefcase")
 			sim.council.note("%s gets a job at the %s" % [v["name"], b["name"]], "briefcase", 2)
 		"fire_person":
@@ -516,6 +519,7 @@ func apply_action(a: Dictionary, who: String) -> bool:
 			for m in members(household_of(v)):
 				m["happy"] = maxf(0.0, m["happy"] - 0.05)
 			b2["workers"] = maxi(0, b2["workers"] - 1)
+			sim.politics.on_fired(v)
 			sim.add_event("%s fired %s" % [who, v["name"]], "frown")
 			sim.council.note("%s fires %s from the %s" % [who, v["name"], b2["name"]], "frown", 3)
 		"ask":

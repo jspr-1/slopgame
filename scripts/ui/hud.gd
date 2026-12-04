@@ -142,6 +142,90 @@ func toast(text: String, seconds := 7.0, icon := "") -> void:
 	tw.tween_callback(p.queue_free)
 
 
+var _result_n := -1
+var _result: PanelContainer
+var _out: PanelContainer
+
+
+## The election chip under the stats, the result card after a vote, and the banner when out of office.
+func set_politics(pol: Dictionary, in_office: bool) -> void:
+	if pol.is_empty():
+		return
+	var r4 := HBoxContainer.new()
+	r4.add_theme_constant_override("separation", 10)
+	_stats.add_child(r4)
+	var poll: float = pol["poll"]
+	r4.add_child(UITheme.chip("vote", "%d%%" % roundi(poll * 100.0), 17, UITheme.GOOD if poll > 0.5 else UITheme.BAD))
+	r4.add_child(UITheme.chip("clock", "%dd" % maxi(0, int(ceil(float(pol["days_left"])))), 16, UITheme.WARN if pol["season"] else UITheme.MUTED))
+	if pol.get("protest", false):
+		r4.add_child(UITheme.sym("fist", 20, UITheme.BAD))
+	if not pol.get("strikes", []).is_empty():
+		r4.add_child(UITheme.chip("fist", str(pol["strikes"].size()), 16, UITheme.WARN))
+	var res: Dictionary = pol.get("result", {})
+	var n := int(res.get("n", 0))
+	if _result_n < 0:
+		_result_n = n
+	elif n != _result_n:
+		_result_n = n
+		_show_result(res)
+	var out: bool = pol.get("game_over", false) or not in_office
+	if out and not is_instance_valid(_out):
+		_out = PanelContainer.new()
+		_out.theme_type_variation = "Toast"
+		var h := HBoxContainer.new()
+		h.add_theme_constant_override("separation", 10)
+		h.add_child(UITheme.sym("vote", 30, Color.WHITE))
+		h.add_child(UITheme.sym("cross", 26, UITheme.BAD))
+		h.add_child(UITheme.label(pol["opponent"]["name"] if pol.get("game_over", false) else "", 20, Color.WHITE))
+		_out.add_child(h)
+		add_child(_out)
+		_out.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE, 20)
+	elif not out and is_instance_valid(_out):
+		_out.queue_free()
+
+
+func _show_result(res: Dictionary) -> void:
+	if is_instance_valid(_result):
+		_result.queue_free()
+	_result = PanelContainer.new()
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 10)
+	_result.add_child(v)
+	var won := false
+	for m in res.get("mayors", []):
+		won = won or m["won"]
+	if res.get("mayors", []).is_empty():
+		won = float(res.get("share", 0.0)) > 0.5
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 12)
+	head.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_child(head)
+	head.add_child(UITheme.sym("vote", 48))
+	head.add_child(UITheme.label("%d%%" % roundi(float(res.get("share", 0.0)) * 100.0), 46, UITheme.GOOD if won else UITheme.BAD))
+	head.add_child(UITheme.sym("check" if won else "cross", 40, UITheme.GOOD if won else UITheme.BAD))
+	v.add_child(UITheme.bar(float(res.get("share", 0.0)), Color("3d6bb3"), 320, 18))
+	for m in res.get("mayors", []):
+		var r := HBoxContainer.new()
+		r.add_theme_constant_override("separation", 10)
+		v.add_child(r)
+		r.add_child(UITheme.sym("person", 22))
+		r.add_child(UITheme.label(m["name"], 18))
+		r.add_child(UITheme.label("%d%%" % roundi(m["share"] * 100.0), 18, UITheme.MUTED))
+		r.add_child(UITheme.sym("check" if m["won"] else "cross", 20, UITheme.GOOD if m["won"] else UITheme.BAD))
+	var pr := HBoxContainer.new()
+	pr.add_theme_constant_override("separation", 14)
+	pr.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_child(pr)
+	pr.add_child(UITheme.chip("check", str(res.get("kept", 0)), 18, UITheme.GOOD))
+	pr.add_child(UITheme.chip("cross", str(res.get("broken", 0)), 18, UITheme.BAD))
+	add_child(_result)
+	_result.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
+	_result.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_result.grow_vertical = Control.GROW_DIRECTION_BOTH
+	var node := _result
+	get_tree().create_timer(9.0).timeout.connect(func(): if is_instance_valid(node): node.queue_free())
+
+
 func update_state(s: Dictionary) -> void:
 	for c in _stats.get_children():
 		c.queue_free()

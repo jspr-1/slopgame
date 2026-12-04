@@ -161,8 +161,24 @@ func _rebuild() -> void:
 
 
 ## Rows added by later systems.
-func _extra_rows(_p: Dictionary) -> void:
-	pass
+func _extra_rows(p: Dictionary) -> void:
+	if not p.has("vote") and p.get("lobby", "") == "":
+		return
+	var r := _row(10)
+	if p.has("vote"):
+		var vt: float = p["vote"]
+		r.add_child(UITheme.sym("vote", 24))
+		r.add_child(UITheme.bar(vt, UITheme.GOOD if vt >= 0.55 else (UITheme.BAD if vt < 0.4 else UITheme.WARN), 120, 12))
+		r.add_child(UITheme.sym("check" if vt >= 0.55 else ("cross" if vt < 0.4 else "meh"), 20, UITheme.GOOD if vt >= 0.55 else (UITheme.BAD if vt < 0.4 else UITheme.WARN)))
+		var top := Politics.top_issue(int(p.get("group", 0)))
+		r.add_child(UITheme.sym(Politics.ISSUES[top]["icon"], 22))
+	if p.get("lobby", "") != "" and Politics.LOBBIES.has(p["lobby"]):
+		var lb: Dictionary = Politics.LOBBIES[p["lobby"]]
+		var sp := Control.new()
+		sp.custom_minimum_size = Vector2(12, 1)
+		r.add_child(sp)
+		r.add_child(UITheme.sym("handshake", 22))
+		r.add_child(UITheme.chip(lb["icon"], lb["name"], 16, lb["color"]))
 
 
 func _actions(p: Dictionary) -> void:
