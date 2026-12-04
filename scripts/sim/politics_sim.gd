@@ -213,7 +213,7 @@ func _ensure_leader(id: String) -> void:
 	# the owner of the sector's biggest private business leads; otherwise a well-off villager
 	var pick := {}
 	for b in _sector_biz(id):
-		var o := sim.people.owner_of(b["id"])
+		var o: Dictionary = sim.people.owner_of(b["id"])
 		if not o.is_empty() and o.get("lobby", "") == "":
 			pick = o
 			break

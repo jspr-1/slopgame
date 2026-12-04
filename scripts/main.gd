@@ -838,7 +838,7 @@ func _print_autotest() -> void:
 		print("AUTOTEST owners=", pp["keys"].map(func(k): return "%s:%s rel=%s" % [k["name"], k["owns"], k["rel"]]))
 		if sim:
 			for v in sim.villagers.slice(0, 6):
-				var pr := sim.people.profile(v["id"])
+				var pr: Dictionary = sim.people.profile(v["id"])
 				print("AUTOTEST profile %s age=%d cls=%d edu=%d job=%s/%s rank=%d study=%s home=%s fam=%s traits=%s hire=%s" % [pr["name"], pr["age"], pr["cls"], pr["edu"], pr["job"], pr["owns"], pr["rank"], pr["study"], pr["home"], pr["fam"].map(func(m): return "%s %d" % [m["name"], m["age"]]), pr["traits"], pr["hire"].map(func(h): return h["id"])])
 		var st: Dictionary = state["biz"]["store"]
 		print("AUTOTEST store cash=", int(st["cash"]), " prices=", st["prices"], " stock=", st["stock"], " sold_today=", st["sold_today"])
@@ -1084,7 +1084,7 @@ func _run_test_script() -> void:
 					_crowd()
 					_script_wait = 6.0
 				1:
-					var bodies := sim.people.body_count()
+					var bodies: int = sim.people.body_count()
 					var t0 := Time.get_ticks_usec()
 					for i in 20:
 						sim._process(0.05)
