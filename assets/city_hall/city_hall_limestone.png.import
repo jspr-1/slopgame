@@ -3,22 +3,23 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://blegjstwsnewf"
-path="res://.godot/imported/city_hall_limestone.png-f2331c94c5f2217f6bd7765a33b9ce59.ctex"
+path.s3tc="res://.godot/imported/city_hall_limestone.png-f2331c94c5f2217f6bd7765a33b9ce59.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
-"md5": "5ff3984e7404662691927ee13a1d5e84"
+"md5": "1dd73f0ea322891824d932e7549f911b"
 }
 
 [deps]
 
 source_file="res://assets/city_hall/city_hall_limestone.png"
-dest_files=["res://.godot/imported/city_hall_limestone.png-f2331c94c5f2217f6bd7765a33b9ce59.ctex"]
+dest_files=["res://.godot/imported/city_hall_limestone.png-f2331c94c5f2217f6bd7765a33b9ce59.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -40,4 +41,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

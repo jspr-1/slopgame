@@ -3,22 +3,23 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://o4ski13a2fue"
-path="res://.godot/imported/city_hall_grass.png-5888a5463a51d86a2bff0c2f7da0172a.ctex"
+path.s3tc="res://.godot/imported/city_hall_grass.png-5888a5463a51d86a2bff0c2f7da0172a.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
-"md5": "7900222778cc0cc12d258709ffe56052"
+"md5": "f91a126c280b0d2af35e5fcb0c5797f8"
 }
 
 [deps]
 
 source_file="res://assets/city_hall/city_hall_grass.png"
-dest_files=["res://.godot/imported/city_hall_grass.png-5888a5463a51d86a2bff0c2f7da0172a.ctex"]
+dest_files=["res://.godot/imported/city_hall_grass.png-5888a5463a51d86a2bff0c2f7da0172a.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -40,4 +41,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

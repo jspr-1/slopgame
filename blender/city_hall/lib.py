@@ -109,6 +109,7 @@ class Acc:
 
 
 ACCS = {}
+BEVEL_SCALE = 2.5
 GROUPS = ('S123', 'S1', 'S12', 'S2', 'S23', 'S3')
 CUR = {'grp': 'T12345'}
 
@@ -119,6 +120,8 @@ def group(g):
 
 def acc(cls='col', sh=0.02, grp=None, name=None):
     grp = grp or CUR['grp']
+    if isinstance(sh, float) and 0 < sh < 0.03:
+        sh = round(sh * BEVEL_SCALE, 4)   # cartoon restyle: the old hairline bevels become soft round ones
     if name is None:
         tag = 'flat' if sh == 0 else ('smooth' if sh == 'smooth' else 'b%03d' % int(round(sh * 1000)))
         name = '%s__%s__%s' % (grp, cls, tag)
@@ -197,7 +200,7 @@ def sector(cx, cz, r0, r1, a0, a1, y0, y1, mat, n=24, cls='col', sh=0.02, grp=No
     prism(poly, y0, y1, mat, cls, sh, grp, a)
 
 
-def cyl(c, r, h, mat, n=24, r_top=None, cls='col', sh=0.0, grp=None, a=None):
+def cyl(c, r, h, mat, n=24, r_top=None, cls='col', sh='smooth', grp=None, a=None):
     """Vertical cylinder / cone frustum, c = centre of the bottom."""
     rt = r if r_top is None else r_top
     ring0 = [(c[0] + r * math.cos(2 * math.pi * i / n), c[1], c[2] + r * math.sin(2 * math.pi * i / n)) for i in range(n)]
@@ -205,7 +208,7 @@ def cyl(c, r, h, mat, n=24, r_top=None, cls='col', sh=0.0, grp=None, a=None):
     loft([ring0, ring1], mat, cls, sh, grp, a=a)
 
 
-def rod(p0, p1, r, mat, n=12, cls='nc', sh=0.0, grp=None, a=None):
+def rod(p0, p1, r, mat, n=12, cls='nc', sh='smooth', grp=None, a=None):
     """Cylinder between two points (any direction)."""
     p0 = Vector(p0); p1 = Vector(p1)
     d = (p1 - p0).normalized()
@@ -299,6 +302,85 @@ def text(txt, c, size, depth, mat, yaw=0.0, cls='nc', grp=None, spacing=1.0, a=N
     (a or acc(cls, 0, grp)).add(_xf(v, c, yaw), f, mat)
 
 
+def extrude(poly, axis, t0, t1, mat, cls='col', sh=0.02, grp=None, a=None):
+    """Extrude a 2D outline [(u, y), ...] drawn on a wall plane through the wall thickness t0..t1.
+    axis 'x': the plane runs along x (u = x, t = z); axis 'z': u = z, t = x."""
+    def P(u, y, t):
+        return (u, y, t) if axis == 'x' else (t, y, u)
+    rings = [[P(u, y, t0) for (u, y) in poly], [P(u, y, t1) for (u, y) in poly]]
+    loft(rings, mat, cls, sh, grp, a=a)
+
+
+def frame(x0, x1, z0, z1, inset, y0, y1, mat, cls='nc', sh=0.05, grp=None, a=None):
+    """A closed rectangular ring (cornice, coping, kerb ring): outline x0..x1 / z0..z1, band `inset` wide."""
+    o = [(x0, z0), (x1, z0), (x1, z1), (x0, z1)]
+    i = [(x0 + inset, z0 + inset), (x1 - inset, z0 + inset), (x1 - inset, z1 - inset), (x0 + inset, z1 - inset)]
+    verts = [(x, y0, z) for (x, z) in o] + [(x, y1, z) for (x, z) in o] + [(x, y0, z) for (x, z) in i] + [(x, y1, z) for (x, z) in i]
+    faces = []
+    for k in range(4):
+        k2 = (k + 1) % 4
+        faces.append((k, k2, 4 + k2, 4 + k))                 # outer side
+        faces.append((8 + k, 12 + k, 12 + k2, 8 + k2))       # inner side
+        faces.append((4 + k, 4 + k2, 12 + k2, 12 + k))       # top
+        faces.append((k, 8 + k, 8 + k2, k2))                 # bottom
+    (a or acc(cls, sh, grp)).add(verts, faces, mat)
+
+
+def slab_wall(axis, t0, t1, u0, u1, y0, y1, openings, mat, inner=None, inner_side=None, cls='col', sh=0.05, grp=None, a=None):
+    """One closed wall mesh with rectangular holes (ua, ub, ya, yb, ...), so a soft bevel rounds only the real
+    edges (wall ends, top, and every opening's reveal) and never leaves seams between pieces.
+    inner: material of the face on inner_side (+1 = the t1 face, -1 = the t0 face)."""
+    us = sorted(set([u0, u1] + [min(max(o[0], u0), u1) for o in openings] + [min(max(o[1], u0), u1) for o in openings]))
+    ys = sorted(set([y0, y1] + [min(max(o[2], y0), y1) for o in openings] + [min(max(o[3], y0), y1) for o in openings]))
+    nu, ny = len(us) - 1, len(ys) - 1
+
+    def solid(i, j):
+        if i < 0 or j < 0 or i >= nu or j >= ny:
+            return False
+        um, ym = (us[i] + us[i + 1]) / 2, (ys[j] + ys[j + 1]) / 2
+        return not any(o[0] < um < o[1] and o[2] < ym < o[3] for o in openings)
+
+    def P(u, y, t):
+        return (u, y, t) if axis == 'x' else (t, y, u)
+    verts, index = [], {}
+
+    def V(i, j, side):
+        k = (i, j, side)
+        if k not in index:
+            index[k] = len(verts)
+            verts.append(P(us[i], ys[j], t1 if side else t0))
+        return index[k]
+    A = a or acc(cls, sh, grp)
+    faces = {mat: [], (inner or mat): []}
+    m_in = inner or mat
+    m_t1 = m_in if (inner and inner_side == 1) else mat
+    m_t0 = m_in if (inner and inner_side == -1) else mat
+    for i in range(nu):
+        for j in range(ny):
+            if not solid(i, j):
+                continue
+            faces[m_t1].append((V(i, j, 1), V(i + 1, j, 1), V(i + 1, j + 1, 1), V(i, j + 1, 1)))
+            faces[m_t0].append((V(i, j, 0), V(i, j + 1, 0), V(i + 1, j + 1, 0), V(i + 1, j, 0)))
+            if not solid(i - 1, j):
+                faces[mat].append((V(i, j, 0), V(i, j, 1), V(i, j + 1, 1), V(i, j + 1, 0)))
+            if not solid(i + 1, j):
+                faces[mat].append((V(i + 1, j, 0), V(i + 1, j + 1, 0), V(i + 1, j + 1, 1), V(i + 1, j, 1)))
+            if not solid(i, j - 1):
+                faces[mat].append((V(i, j, 0), V(i + 1, j, 0), V(i + 1, j, 1), V(i, j, 1)))
+            if not solid(i, j + 1):
+                faces[mat].append((V(i, j + 1, 0), V(i, j + 1, 1), V(i + 1, j + 1, 1), V(i + 1, j + 1, 0)))
+    base = len(A.verts)
+    A.verts.extend(verts)
+    for m, fl in faces.items():
+        if not fl:
+            continue
+        mi = A.mat_index(m)
+        for f in fl:
+            A.faces.append(tuple(base + k for k in f))
+            A.fmat.append(mi)
+            A.uv.append(None)
+
+
 # ------------------------------------------------------------------ build objects
 
 def _uv_for(vg, mat):
@@ -360,11 +442,13 @@ def build_objects(empties):
         bm.to_mesh(me)
         bm.free()
         if isinstance(A.sh, float) and A.sh > 0:
+            # cartoon restyle: every hard edge becomes a soft, round, chunky bevel
             md = ob.modifiers.new('bevel', 'BEVEL')
             md.width = A.sh
-            md.segments = 2
+            md.segments = 2 if A.sh < 0.045 else (3 if A.sh < 0.1 else 4)
+            md.profile = 0.5
             md.limit_method = 'ANGLE'
-            md.angle_limit = math.radians(40)
+            md.angle_limit = math.radians(35)
             md.harden_normals = True
             md.miter_outer = 'MITER_ARC'
             md.use_clamp_overlap = True
@@ -427,3 +511,87 @@ def get_empty(g):
 
 def make_group_empties():
     return EMPTIES
+
+
+# ------------------------------------------------------------------ cartoon roofs
+
+def gable_roof(axis, u0, u1, t0, t1, ye, yr, mat, ov=0.5, ov_t=0.4, th=0.3, courses=8, lip=0.08,
+               barge='trim', ridge_mat=None, grp=None, sh=0.035, front_only_barge=False):
+    """Thick gable roof with stepped tile courses, fat bargeboards and a round ridge roll.
+    axis: the ridge direction ('x' or 'z'). The profile spans u0..u1 across the ridge (u = z for an x ridge,
+    u = x for a z ridge); the roof runs t0..t1 along the ridge. ye: eave (wall top), yr: ridge height.
+    Returns y_at(u), the height of the roof's base slope over u."""
+    def P(u, y, t):
+        return (t, y, u) if axis == 'x' else (u, y, t)
+    uc, half = (u0 + u1) / 2, (u1 - u0) / 2
+    s = (yr - ye) / half
+    L = math.sqrt(1 + s * s)
+    nf = (-s / L, 1 / L)          # outward normal of the u0 slope (u, y)
+    ue0, ye0 = u0 - ov, ye - s * ov
+
+    def Bf(tau):
+        return (ue0 + tau * (uc - ue0), ye0 + tau * (yr - ye0))
+
+    def mirror(p):
+        return (2 * uc - p[0], p[1])
+    front = []
+    for k in range(courses):
+        a = Bf(k / courses)
+        b = Bf((k + 1) / courses)
+        front.append((a[0] + nf[0] * lip, a[1] + nf[1] * lip))
+        front.append(b)
+    top = (uc, yr + lip * 0.6)
+    under_f = (ue0 - nf[0] * th, ye0 - nf[1] * th)
+    apex_in = (uc, yr - th * L)
+    poly = [under_f] + front + [top] + [mirror(p) for p in reversed(front)] + [mirror(under_f), apex_in]
+    ta, tb = t0 - ov_t, t1 + ov_t
+    rings = [[P(u, y, ta) for (u, y) in poly], [P(u, y, tb) for (u, y) in poly]]
+    loft(rings, mat, 'col', sh, grp)
+    # bargeboards on both gable ends
+    outer, inner = [], []
+    for k in range(13):
+        tau = k / 12
+        b = Bf(tau)
+        outer.append((b[0] + nf[0] * (lip + 0.08), b[1] + nf[1] * (lip + 0.08)))
+        inner.append((b[0] - nf[0] * (th + 0.06), b[1] - nf[1] * (th + 0.06)))
+    band = outer + [mirror(p) for p in reversed(outer[:-1])] + [mirror(p) for p in inner[:-1]] + list(reversed(inner))
+    ends = (tb,) if front_only_barge else (ta, tb)
+    for te in ends:
+        d = 0.16 if te == tb else -0.16
+        rings = [[P(u, y, te - d * 0.25) for (u, y) in band], [P(u, y, te + d) for (u, y) in band]]
+        loft(rings, barge, 'nc', 0.05, grp)
+    # ridge roll
+    rod(P(uc, yr + lip * 0.7, ta - 0.08), P(uc, yr + lip * 0.7, tb + 0.08), 0.15, ridge_mat or mat, 16, 'nc', grp=grp)
+
+    def y_at(u):
+        return yr - s * abs(u - uc)
+    return y_at
+
+
+def hip_roof(x0, x1, z0, z1, ye, yr, mat, ov=0.5, th=0.3, courses=7, lip=0.08, ridge_mat=None, grp=None, sh=0.035):
+    """Hipped roof with stepped tile courses all the way round (the courses wrap the hips)."""
+    cx, cz = (x0 + x1) / 2, (z0 + z1) / 2
+    hx0, hz0 = (x1 - x0) / 2 + ov, (z1 - z0) / 2 + ov
+    hz_half = (z1 - z0) / 2
+    s = (yr - ye) / hz_half
+    ye0 = ye - s * ov
+    hxr = max(0.05, hx0 - hz0)
+    hzr = 0.04
+
+    def ring(tau, grow=0.0, lift=0.0):
+        hx = hx0 + (hxr - hx0) * tau + grow
+        hz = hz0 + (hzr - hz0) * tau + grow
+        y = ye0 + (yr - ye0) * tau + lift
+        return [(cx - hx, y, cz - hz), (cx + hx, y, cz - hz), (cx + hx, y, cz + hz), (cx - hx, y, cz + hz)]
+    L = math.sqrt(1 + s * s)
+    g, l = lip / L * s, lip / L          # outward growth and lift for a course lip
+    rings = [ring(0.0, -th * s / L, -th / L)]
+    for k in range(courses):
+        rings.append(ring(k / courses, g, l))
+        rings.append(ring((k + 1) / courses * 0.999))
+    rings.append(ring(1.0, 0.0, lip * 0.5))
+    loft(rings, mat, 'col', sh, grp)
+    rod((cx - hxr, yr + lip * 0.7, cz), (cx + hxr, yr + lip * 0.7, cz), 0.15, ridge_mat or mat, 16, 'nc', grp=grp)
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            rod((cx + sx * hxr, yr + lip * 0.6, cz), (cx + sx * (hx0 - 0.05), ye0 + 0.12, cz + sz * (hz0 - 0.05)), 0.12, ridge_mat or mat, 12, 'nc', grp=grp)

@@ -17,7 +17,8 @@ var groups := {}            # "T345" -> Node3D
 var doors := {}             # id -> {"leaves": [[node, closed_pos, open_offset]], "center": Vector3, "t": float, "grp": Node3D}
 var sun: DirectionalLight3D
 var env: Environment
-var sky_mat: ProceduralSkyMaterial
+var sky_mat: ShaderMaterial
+var _night_shaders: Array[ShaderMaterial] = []
 var lamps: Array[Light3D] = []
 var _hud: CityHallHud
 var _shot := ""
@@ -79,19 +80,23 @@ func _setup_world() -> void:
 	env = Environment.new()
 	env.background_mode = Environment.BG_SKY
 	var sky := Sky.new()
-	sky_mat = ProceduralSkyMaterial.new()
+	sky_mat = ShaderMaterial.new()
+	sky_mat.shader = load("res://shaders/toon_sky.gdshader")
 	sky.sky_material = sky_mat
+	sky.radiance_size = Sky.RADIANCE_SIZE_128
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_sky_contribution = 0.55
-	env.ambient_light_color = Color(1.0, 0.87, 0.7)
+	env.ambient_light_sky_contribution = 0.5
+	env.ambient_light_color = Color(1.0, 0.9, 0.78)
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
-	env.tonemap_mode = Environment.TONE_MAPPER_AGX
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_white = 7.0
 	env.tonemap_exposure = 1.0
 	env.ssao_enabled = true
-	env.ssao_radius = 1.2
-	env.ssao_intensity = 1.6
-	env.ssao_power = 1.4
+	env.ssao_radius = 1.4
+	env.ssao_intensity = 2.0
+	env.ssao_power = 1.5
+	env.ssao_light_affect = 0.15
 	env.ssil_enabled = true
 	env.ssil_intensity = 0.8
 	env.sdfgi_enabled = true
@@ -100,17 +105,17 @@ func _setup_world() -> void:
 	env.sdfgi_min_cell_size = 0.15
 	env.sdfgi_energy = 1.0
 	env.glow_enabled = true
-	env.glow_intensity = 0.55
-	env.glow_bloom = 0.04
+	env.glow_intensity = 0.5
+	env.glow_bloom = 0.06
 	env.glow_hdr_threshold = 1.1
 	env.adjustment_enabled = true
-	env.adjustment_saturation = 1.14
-	env.adjustment_contrast = 1.03
+	env.adjustment_saturation = 1.22
+	env.adjustment_contrast = 1.04
 	env.fog_enabled = true
 	env.fog_mode = Environment.FOG_MODE_DEPTH
-	env.fog_depth_begin = 60.0
-	env.fog_depth_end = 220.0
-	env.fog_density = 0.6
+	env.fog_depth_begin = 70.0
+	env.fog_depth_end = 240.0
+	env.fog_density = 0.3
 	env.fog_sky_affect = 0.12
 	we.environment = env
 	add_child(we)
@@ -118,8 +123,8 @@ func _setup_world() -> void:
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 90.0
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
-	sun.shadow_blur = 1.5
-	sun.light_angular_distance = 0.8
+	sun.shadow_blur = 1.8
+	sun.light_angular_distance = 1.2
 	add_child(sun)
 
 
@@ -137,21 +142,19 @@ func _apply_time(instant := false) -> void:
 
 func _set_night_amount(t: float) -> void:
 	_night_t = t
-	# golden hour from the south-west: the low sun rakes the limestone front and warms the soffits
-	var day_rot := Vector3(deg_to_rad(-24), deg_to_rad(-42), 0)
+	# warm late-afternoon sun from the south-west under a clean cartoon sky with puffy clouds
+	var day_rot := Vector3(deg_to_rad(-34), deg_to_rad(-62), 0)
 	var night_rot := Vector3(deg_to_rad(-48), deg_to_rad(150), 0)
 	sun.rotation = day_rot.lerp(night_rot, t)
-	sun.light_color = Color(1.0, 0.83, 0.62).lerp(Color(0.62, 0.72, 1.0), t)
-	sun.light_energy = lerpf(1.9, 0.14, t)
-	sky_mat.sky_top_color = Color(0.3, 0.52, 0.82).lerp(Color(0.03, 0.05, 0.12), t)
-	sky_mat.sky_horizon_color = Color(0.98, 0.84, 0.66).lerp(Color(0.16, 0.15, 0.24), t)
-	sky_mat.ground_horizon_color = Color(0.86, 0.84, 0.72).lerp(Color(0.08, 0.09, 0.12), t)
-	sky_mat.ground_bottom_color = Color(0.42, 0.5, 0.32).lerp(Color(0.02, 0.02, 0.03), t)
-	sky_mat.sky_energy_multiplier = lerpf(1.0, 0.35, t)
-	sky_mat.sun_angle_max = 30.0
-	env.ambient_light_energy = lerpf(0.9, 0.45, t)
-	env.tonemap_exposure = lerpf(1.0, 1.35, t)
-	env.fog_light_color = Color(0.95, 0.85, 0.72).lerp(Color(0.05, 0.06, 0.1), t)
+	sun.light_color = Color(1.0, 0.89, 0.74).lerp(Color(0.62, 0.72, 1.0), t)
+	sun.light_energy = lerpf(1.75, 0.14, t)
+	sky_mat.set_shader_parameter("night", t)
+	sky_mat.set_shader_parameter("energy", lerpf(1.0, 0.6, t))
+	env.ambient_light_energy = lerpf(0.75, 0.35, t)
+	env.tonemap_exposure = lerpf(0.95, 1.25, t)
+	env.fog_light_color = Color(0.84, 0.89, 0.96).lerp(Color(0.05, 0.06, 0.1), t)
+	for sm in _night_shaders:
+		sm.set_shader_parameter("night", t)
 	for l in lamps:
 		l.light_energy = l.get_meta("e") * lerpf(l.get_meta("day"), 1.0, t)
 	for m in _glow_mats:
@@ -287,12 +290,14 @@ func _restyle(m: Material) -> Material:
 	sm.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	match name:
 		"glass":
-			sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-			sm.albedo_color = Color(0.78, 0.88, 0.9, 0.16)
-			sm.roughness = 0.04
-			sm.metallic = 0.15
-			sm.metallic_specular = 0.9
-			sm.cull_mode = BaseMaterial3D.CULL_DISABLED
+			var g := ShaderMaterial.new()
+			g.shader = load("res://shaders/toon_glass.gdshader")
+			return g
+		"win_house":
+			var w := ShaderMaterial.new()
+			w.shader = load("res://shaders/toon_window.gdshader")
+			_night_shaders.append(w)
+			return w
 		"glass_frosted":
 			sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 			sm.albedo_color = Color(0.94, 0.96, 0.95, 0.7)

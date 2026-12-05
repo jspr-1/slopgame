@@ -3,22 +3,23 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://m5x40wrs8sd1"
-path="res://.godot/imported/city_hall_gravel.png-f692bc80b77987bf98022afdada02401.ctex"
+path.s3tc="res://.godot/imported/city_hall_gravel.png-f692bc80b77987bf98022afdada02401.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
-"md5": "6427355023908738b5fcdfde4c0510a6"
+"md5": "6cf2151758e00fbb5e2e0e6919984b13"
 }
 
 [deps]
 
 source_file="res://assets/city_hall/city_hall_gravel.png"
-dest_files=["res://.godot/imported/city_hall_gravel.png-f692bc80b77987bf98022afdada02401.ctex"]
+dest_files=["res://.godot/imported/city_hall_gravel.png-f692bc80b77987bf98022afdada02401.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -40,4 +41,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

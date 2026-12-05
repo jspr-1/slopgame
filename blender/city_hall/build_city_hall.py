@@ -1,4 +1,9 @@
-"""Village Mayors - City Hall, modelled from script (Blender, headless).
+"""Village Mayors - City Hall, modelled from script (Blender, headless), in the rounded cartoon style.
+
+Cartoon restyle: every edge carries a soft round bevel (lib.BEVEL_SCALE lifts the old hairline ones), walls
+are single slabs with holes so only real edges round over, openings get fat cream surrounds with keystones,
+corners get quoins, parapets get chunky cornices, and textures are big pillowed blocks (make_toon_textures.py,
+run after make_textures.py). Across the road stand three houses in the same language (see "neighbours").
 
     python3 build_city_hall.py -- <out.glb> <texture_dir>
     (or: blender -b -P build_city_hall.py -- <out.glb> <texture_dir>)
@@ -38,46 +43,51 @@ TEX = os.path.abspath(args[1])
 bpy.ops.wm.read_factory_settings(use_empty=True)
 
 lib.define_materials({
-    'limestone': dict(tex='limestone.png', tile=2.4, rough=0.75),
-    'limestone_plain': dict(col='#e7d2b8', rough=0.75),
+    'limestone': dict(tex='limestone.png', tile=2.4, rough=0.7),
+    'limestone_plain': dict(col='#f4e3c6', rough=0.7),
+    'trim': dict(col='#fcf3e3', rough=0.55),
     'oak': dict(tex='oak.png', tile=1.0, rough=0.55),
-    'oak_dark': dict(col='#7a5638', rough=0.7),
+    'oak_dark': dict(col='#80583a', rough=0.65),
     'plaster': dict(tex='plaster.png', tile=2.5, rough=0.92),
     'ivory': dict(col='#f2e9da', rough=0.45),
     'cream_floor': dict(tex='stone_floor.png', tile=1.6, rough=0.55),
     'terrazzo': dict(tex='terrazzo.png', tile=2.0, rough=0.5),
     'sage_marble': dict(tex='sage_marble.png', tile=3.0, rough=0.3),
-    'sage': dict(col='#93a98c', rough=0.6),
+    'sage': dict(col='#8fb08a', rough=0.6),
     'marble': dict(tex='marble.png', tile=3.2, rough=0.22),
-    'paving': dict(tex='paving.png', tile=2.0, rough=0.85),
+    'paving': dict(tex='paving.png', tile=3.2, rough=0.85),
     'gravel': dict(tex='gravel.png', tile=1.5, rough=1.0),
-    'grass': dict(tex='grass.png', tile=7.0, rough=1.0),
-    'hedge': dict(col='#6f8a45', rough=0.95),
+    'grass': dict(tex='grass.png', tile=9.0, rough=1.0),
+    'sidewalk': dict(tex='sidewalk.png', tile=2.0, rough=0.85),
+    'brick': dict(tex='brick.png', tile=1.2, rough=0.85),
+    'hedge': dict(col='#6e9e45', rough=0.95),
     'fabric_sage': dict(tex='fabric.png', tile=0.6, rough=0.95),
     'fabric_cream': dict(col='#efe5d3', rough=0.95),
     'fabric_beige': dict(col='#d9c7ae', rough=0.9),
     'metal_dark': dict(col='#3a3631', rough=0.45, metal=0.4),
-    'bronze': dict(col='#8c6a45', rough=0.38, metal=0.9),
-    'bronze_light': dict(col='#b38c5c', rough=0.32, metal=1.0),
+    'bronze': dict(col='#7d5537', rough=0.42, metal=0.45),
+    'bronze_light': dict(col='#c08a54', rough=0.35, metal=0.6),
     'steel': dict(col='#bdb8b0', rough=0.3, metal=1.0),
-    'glass': dict(col='#cfdcd8', alpha=0.2, rough=0.04),
+    'glass': dict(col='#bfe3ee', alpha=0.2, rough=0.04),
     'glass_frosted': dict(col='#f3efe6', alpha=0.78, rough=0.35),
     'light_warm': dict(col='#fff3dc', emit='#ffd9a6', strength=4.0),
     'screen': dict(col='#20262b', emit='#cfe2e6', strength=0.9),
     'displays': dict(tex='displays.png', tile=1.0, rough=0.8),
-    'asphalt': dict(col='#77746f', rough=0.9),
-    'kerb': dict(col='#cfc6b8', rough=0.8),
-    'bark': dict(col='#6b5644', rough=0.9),
-    'leaf_a': dict(col='#9aaa52', rough=0.9),
-    'leaf_b': dict(col='#b4b85e', rough=0.9),
-    'leaf_c': dict(col='#7d9147', rough=0.9),
-    'leaf_olive': dict(col='#93a271', rough=0.85),
+    'asphalt': dict(col='#5a5f6e', rough=0.85),
+    'road_line': dict(col='#f6f2e6', rough=0.7),
+    'kerb': dict(col='#dedbe0', rough=0.7),
+    'bark': dict(col='#7d5a40', rough=0.9),
+    'leaf_a': dict(col='#8cbd4c', rough=0.9),
+    'leaf_b': dict(col='#a9cc58', rough=0.9),
+    'leaf_c': dict(col='#6aa040', rough=0.9),
+    'leaf_olive': dict(col='#8db766', rough=0.85),
     'leaf_plant': dict(col='#5f8a50', rough=0.8),
-    'lavender': dict(col='#9b8bc4', rough=0.9),
+    'lavender': dict(col='#a78fe0', rough=0.9),
     'flower_white': dict(col='#f4f1e6', rough=0.9),
     'flower_cream': dict(col='#efe0b0', rough=0.9),
     'soil': dict(col='#5b4636', rough=1.0),
-    'drystone': dict(col='#b9ab95', rough=0.95),
+    'drystone': dict(col='#d2c2a6', rough=0.9),
+    'hill': dict(col='#7fae55', rough=1.0),
     'paper': dict(col='#f7f3ea', rough=0.9),
     'binder': dict(col='#efe8da', rough=0.7),
     'f_sage': dict(col='#8aa385', rough=0.6),
@@ -95,6 +105,29 @@ lib.define_materials({
     'cloth_cream': dict(col='#eadfcd', rough=0.85),
     'cloth_rust': dict(col='#b07050', rough=0.85),
     'cloth_ochre': dict(col='#c8a050', rough=0.85),
+    # neighbouring houses (cartoon palette that sits next to the limestone)
+    'plaster_cream': dict(col='#f7e6c4', rough=0.8),
+    'plaster_ochre': dict(col='#f2c66e', rough=0.8),
+    'plaster_rose': dict(col='#efb39b', rough=0.8),
+    'plaster_blue': dict(col='#bcd3e0', rough=0.8),
+    'roof_terra': dict(col='#cf6a42', rough=0.65),
+    'roof_terra_dark': dict(col='#b3573a', rough=0.65),
+    'roof_slate': dict(col='#5f6f8a', rough=0.55),
+    'roof_slate_dark': dict(col='#52607a', rough=0.55),
+    'shutter_sage': dict(col='#79a378', rough=0.6),
+    'shutter_blue': dict(col='#5b88b0', rough=0.6),
+    'shutter_red': dict(col='#b9564a', rough=0.6),
+    'door_red': dict(col='#bd4a3c', rough=0.55),
+    'door_teal': dict(col='#3e8580', rough=0.55),
+    'door_navy': dict(col='#3f5578', rough=0.55),
+    'win_house': dict(col='#4f6f86', rough=0.15),
+    'curtain': dict(col='#f6e7c6', rough=0.9),
+    'flower_red': dict(col='#e9564b', rough=0.85),
+    'flower_pink': dict(col='#f39ac0', rough=0.85),
+    'flower_yellow': dict(col='#f7d24c', rough=0.85),
+    'fence_white': dict(col='#fbf6ee', rough=0.6),
+    'awning_a': dict(col='#4f8d66', rough=0.85),
+    'mailbox': dict(col='#d9a640', rough=0.5),
 }, TEX)
 
 FL = 0.6        # ground floor level
@@ -120,45 +153,96 @@ def B3(axis, ua, ub, ya, yb, ta, tb, m, cls='col', s=0.0, grp=None, a=None):
 
 
 def window(axis, ua, ub, ya, yb, t0, t1, frame='bronze', panes=2, grp=None, sill=True, transom=None):
-    """Glazed opening filler: bronze frame, mullions, glass in the middle of the wall."""
+    """Glazed opening filler, cartoon proportions: fat rounded bronze frame and mullions, glass in the middle."""
     if yb - ya < 0.05:
         return
     tm = (t0 + t1) / 2
-    f = 0.06
-    B3(axis, ua, ub, yb - f, yb, tm - 0.05, tm + 0.05, frame, 'nc', 0, grp)
-    B3(axis, ua, ub, ya, ya + f, tm - 0.05, tm + 0.05, frame, 'nc', 0, grp)
-    B3(axis, ua, ua + f, ya, yb, tm - 0.05, tm + 0.05, frame, 'nc', 0, grp)
-    B3(axis, ub - f, ub, ya, yb, tm - 0.05, tm + 0.05, frame, 'nc', 0, grp)
+    f = 0.1
+    fr = acc('nc', 0.03, grp)
+    B3(axis, ua, ub, yb - f, yb, tm - 0.08, tm + 0.08, frame, a=fr)
+    B3(axis, ua, ub, ya, ya + f, tm - 0.08, tm + 0.08, frame, a=fr)
+    B3(axis, ua, ua + f, ya, yb, tm - 0.08, tm + 0.08, frame, a=fr)
+    B3(axis, ub - f, ub, ya, yb, tm - 0.08, tm + 0.08, frame, a=fr)
     for i in range(1, panes):
         u = ua + (ub - ua) * i / panes
-        B3(axis, u - 0.025, u + 0.025, ya, yb, tm - 0.04, tm + 0.04, frame, 'nc', 0, grp)
+        B3(axis, u - 0.04, u + 0.04, ya, yb, tm - 0.065, tm + 0.065, frame, a=fr)
     if transom:
-        B3(axis, ua, ub, transom - 0.025, transom + 0.025, tm - 0.04, tm + 0.04, frame, 'nc', 0, grp)
+        B3(axis, ua, ub, transom - 0.04, transom + 0.04, tm - 0.065, tm + 0.065, frame, a=fr)
     B3(axis, ua + f, ub - f, ya + f, yb - f, tm - 0.012, tm + 0.012, 'glass', 'col', 0, grp)
     if sill:
-        B3(axis, ua - 0.05, ub + 0.05, ya - 0.06, ya, min(t0, t1) - 0.06, max(t0, t1) + 0.06, 'limestone_plain', 'nc', 0.01, grp)
+        B3(axis, ua - 0.12, ub + 0.12, ya - 0.16, ya, min(t0, t1) - 0.16, max(t0, t1) + 0.16, 'trim', 'nc', 0.05, grp)
 
 
-def wall(axis, t0, t1, u0, u1, y0, y1, openings=(), mat='limestone', grp=None, sh=0.012, inner=None, inner_side=None):
-    """Straight wall with rectangular openings (ua, ub, ya, yb, kind[, panes]). kind: win | open.
-    inner: interior finish (a thin skin) on the inner_side (+1 / -1) face."""
+def surround(axis, ua, ub, ya, yb, tf, out, grp=None, sill=True, key=True, bw=0.2, pr=0.09):
+    """Chunky cartoon trim around an opening on the wall face at t = tf whose outside is +out:
+    jambs, a fat head with a keystone, and a deep rounded sill."""
+    tA, tB = sorted((tf - out * 0.03, tf + out * pr))
+    a = acc('nc', 0.045, grp)
+    B3(axis, ua - bw, ua, ya, yb, tA, tB, 'trim', a=a)
+    B3(axis, ub, ub + bw, ya, yb, tA, tB, 'trim', a=a)
+    hA, hB = sorted((tf - out * 0.03, tf + out * (pr + 0.05)))
+    B3(axis, ua - bw - 0.08, ub + bw + 0.08, yb, yb + 0.28, hA, hB, 'trim', a=acc('nc', 0.06, grp))
+    if key:
+        um = (ua + ub) / 2
+        kw0, kw1 = 0.15, 0.21
+        kA, kB = sorted((tf - out * 0.03, tf + out * (pr + 0.12)))
+        lib.extrude([(um - kw0, yb - 0.08), (um + kw0, yb - 0.08), (um + kw1, yb + 0.38), (um - kw1, yb + 0.38)],
+                    axis, kA, kB, 'trim', 'nc', 0.045, grp)
+    if sill:
+        sA, sB = sorted((tf - out * 0.03, tf + out * 0.24))
+        B3(axis, ua - bw - 0.06, ub + bw + 0.06, ya - 0.22, ya, sA, sB, 'trim', a=acc('nc', 0.06, grp))
+
+
+def wall(axis, t0, t1, u0, u1, y0, y1, openings=(), mat='limestone', grp=None, sh=0.05, inner=None, inner_side=None, trim=True):
+    """One rounded wall slab with rectangular openings (ua, ub, ya, yb, kind[, panes]). kind: win | open.
+    inner: interior finish on the inner_side (+1 = the t1 face, -1 = the t0 face). Exterior walls (those with
+    an inner side) get chunky trim around every opening."""
     ops = sorted(openings)
-    cuts = sorted(set([u0, u1] + [o[0] for o in ops] + [o[1] for o in ops]))
-    for i in range(len(cuts) - 1):
-        a, b = cuts[i], cuts[i + 1]
-        if b - a < 1e-4:
-            continue
-        mid = (a + b) / 2
-        o = next((o for o in ops if o[0] <= mid <= o[1]), None)
-        spans = [(y0, y1)] if o is None else [s for s in ((y0, o[2]), (o[3], y1)) if s[1] - s[0] > 1e-4]
-        for (ya, yb) in spans:
-            B3(axis, a, b, ya, yb, t0, t1, mat, 'col', sh, grp)
-            if inner:
-                ti = (t1, t1 + 0.012) if inner_side > 0 else (t0 - 0.012, t0)
-                B3(axis, a, b, ya, yb, ti[0], ti[1], inner, 'nc', 0, grp)
+    lib.slab_wall(axis, t0, t1, u0, u1, y0, y1, ops, mat, inner, inner_side, 'col', sh, grp)
     for o in ops:
         if o[4] == 'win':
-            window(axis, o[0], o[1], o[2], o[3], t0, t1, grp=grp, panes=o[5] if len(o) > 5 else 2)
+            window(axis, o[0], o[1], o[2], o[3], t0, t1, grp=grp, panes=o[5] if len(o) > 5 else 2, sill=False)
+        if inner_side is not None and trim:
+            out = -inner_side
+            tf = t1 if out > 0 else t0
+            door = o[2] <= y0 + 0.05
+            surround(axis, o[0], o[1], o[2], o[3], tf, out, grp, sill=not door, key=(o[1] - o[0]) < 4.5)
+
+
+def quoins(cx, cz, sx, sz, y0, y1, grp=None, la=0.95, lb=0.55, h=0.5, gap=0.07, pr=0.08, depth=0.4, mat='trim'):
+    """Alternating corner stones on the building corner (cx, cz) whose two faces look toward +sx (x) and +sz (z)."""
+    a = acc('nc', 0.05, grp)
+    k = 0
+    y = y0
+    while y + h * 0.6 < y1:
+        yt = min(y1, y + h - gap)
+        lx, lz = (la, lb) if k % 2 == 0 else (lb, la)
+        bx(min(cx - sx * lx, cx + sx * pr), max(cx - sx * lx, cx + sx * pr), y, yt,
+           min(cz - sz * depth, cz + sz * pr), max(cz - sz * depth, cz + sz * pr), mat, a=a)
+        bx(min(cx - sx * depth, cx + sx * pr), max(cx - sx * depth, cx + sx * pr), y, yt,
+           min(cz - sz * lz, cz + sz * pr), max(cz - sz * lz, cz + sz * pr), mat, a=a)
+        y += h
+        k += 1
+
+
+def cornice(x0, x1, z0, z1, y, grp=None, big=1.0, inset=1.0):
+    """Chunky rounded cornice on a parapet top: a soft bed moulding and a fat overhanging cap."""
+    o1, o2 = 0.16 * big, 0.36 * big
+    lib.frame(x0 - o1, x1 + o1, z0 - o1, z1 + o1, inset + o1, y - 0.22 * big, y + 0.06, 'trim', 'nc', 0.07, grp)
+    lib.frame(x0 - o2, x1 + o2, z0 - o2, z1 + o2, inset + o2, y + 0.06, y + 0.34 * big, 'trim', 'col', 0.1, grp)
+
+
+def base_course(x0, x1, z0, z1, y1=0.75, grp=None, out=0.14, skip=()):
+    """Rounded plinth band hugging the foot of a building outline (sides in `skip`: 'n', 's', 'e', 'w')."""
+    a = acc('nc', 0.08, grp)
+    if 's' not in skip:
+        bx(x0 - out, x1 + out, 0.0, y1, z1 - 0.3, z1 + out, 'limestone_plain', a=a)
+    if 'n' not in skip:
+        bx(x0 - out, x1 + out, 0.0, y1, z0 - out, z0 + 0.3, 'limestone_plain', a=a)
+    if 'w' not in skip:
+        bx(x0 - out, x0 + 0.3, 0.0, y1, z0 - out, z1 + out, 'limestone_plain', a=a)
+    if 'e' not in skip:
+        bx(x1 - 0.3, x1 + out, 0.0, y1, z0 - out, z1 + out, 'limestone_plain', a=a)
 
 
 def door_leaf(did, side, x0, x1, y0, y1, z0, z1, grp, frame='bronze', fill='glass', swing=None):
@@ -237,7 +321,7 @@ def pot(x, z, y=FL, r=0.34, h=0.62, kind='olive', tree_h=2.2, seed=0, grp=None):
             a = i * 0.9 + seed
             rr = 0.25 + rnd.random() * 0.25
             blob((top[0] + rr * math.cos(a), top[1] + 0.15 + rnd.random() * tree_h * 0.35, top[2] + rr * math.sin(a)),
-                 (0.38, 0.3, 0.38), 'leaf_olive', 2, seed * 11 + i, 0.25, grp=grp)
+                 (0.36, 0.32, 0.36), 'leaf_olive', 2, seed * 11 + i, 0.04, grp=grp)
     elif kind == 'flowers':
         for i in range(9):
             a = i * 0.7 + seed
@@ -520,61 +604,101 @@ def banner(x, z, y_top, yaw=0.0, h=2.6, w=0.85, grp=None):
 
 
 def tree(x, z, h=7.0, seed=0, grp=None, kind='round', sub=3):
-    """Rounded deciduous tree in the painterly style of the concept art."""
+    """Cartoon tree: a soft tapered trunk that leans a little, and a puffy cloud of round leaf balls,
+    the upper balls a lighter green so the canopy reads as lit from above."""
     rnd = random.Random(seed)
-    top = (x + rnd.uniform(-0.25, 0.25), h * 0.55, z + rnd.uniform(-0.25, 0.25))
-    rod((x, 0, z), top, 0.16 + h * 0.012, 'bark', 8, cls='col', grp=grp)
+    lean = (rnd.uniform(-0.35, 0.35), rnd.uniform(-0.35, 0.35))
+    top = (x + lean[0], h * 0.5, z + lean[1])
+    r0 = 0.2 + h * 0.022
+    mid = (x + lean[0] * 0.4, h * 0.25, z + lean[1] * 0.4)
+    a = acc('col', 'smooth', grp)
+    # one smooth tapered tube with a soft flared foot, bending gently toward the lean
+    rings = []
+    for (t, rr) in ((0.0, 1.55), (0.06, 1.25), (0.16, 1.05), (0.4, 0.95), (0.7, 0.86), (1.0, 0.78)):
+        cxr = x + lean[0] * t * t
+        czr = z + lean[1] * t * t
+        rings.append([(cxr + r0 * rr * math.cos(2 * math.pi * j / 14), top[1] * t, czr + r0 * rr * math.sin(2 * math.pi * j / 14)) for j in range(14)])
+    loft(rings, 'bark', a=a)
+    blob(top, (r0 * 0.8, r0 * 0.5, r0 * 0.8), 'bark', 1, seed, 0.0, a=a)
     for k in range(3):
-        a = k * 2.1 + seed
-        rod(top, (top[0] + 1.0 * math.cos(a), top[1] + 1.1, top[2] + 1.0 * math.sin(a)), 0.08, 'bark', 6, grp=grp)
-    cols = ['leaf_a', 'leaf_b', 'leaf_c']
-    nb = 9 if kind == 'round' else 6
-    for k in range(nb):
-        a = k * 2.4 + seed
-        rr = (0.8 + rnd.random() * 1.2) * h / 7
-        yy = h * (0.62 + 0.3 * rnd.random())
-        rad = h / 7 * (1.1 + rnd.random() * 0.6)
-        if kind == 'poplar':
-            rr *= 0.4
-            yy = h * (0.35 + 0.6 * k / nb)
-            rad *= 0.75
-        blob((top[0] + rr * math.cos(a), yy, top[2] + rr * math.sin(a)), (rad, rad * 0.85, rad), cols[k % 3], sub, seed * 17 + k, 0.13, grp=grp)
+        ang = k * 2.1 + seed
+        rod(top, (top[0] + 0.9 * math.cos(ang) * h / 7, top[1] + 1.0 * h / 7, top[2] + 0.9 * math.sin(ang) * h / 7), r0 * 0.45, 'bark', 8, grp=grp)
+    s = h / 7.0
+    if kind == 'poplar':
+        for k in range(5):
+            t = k / 4
+            rad = s * (1.25 - 0.55 * abs(t - 0.35))
+            blob((top[0] + rnd.uniform(-0.2, 0.2), h * (0.42 + 0.55 * t), top[2] + rnd.uniform(-0.2, 0.2)),
+                 (rad, rad * 1.05, rad), ('leaf_c', 'leaf_a', 'leaf_a', 'leaf_b', 'leaf_b')[k], sub, seed * 17 + k, 0.03, grp=grp)
+        return
+    cy = h * 0.74
+    blob((top[0], cy, top[2]), (1.9 * s, 1.55 * s, 1.9 * s), 'leaf_c', sub, seed * 17, 0.035, grp=grp)
+    n = 6
+    for k in range(n):
+        ang = k / n * 2 * math.pi + rnd.uniform(-0.3, 0.3) + seed
+        rr = (1.45 + rnd.uniform(-0.15, 0.2)) * s
+        rad = (1.05 + rnd.uniform(-0.1, 0.2)) * s
+        yy = cy + rnd.uniform(-0.45, 0.15) * s
+        blob((top[0] + rr * math.cos(ang), yy, top[2] + rr * math.sin(ang)), (rad, rad * 0.92, rad),
+             'leaf_a' if k % 2 else 'leaf_c', sub, seed * 17 + k + 1, 0.035, grp=grp)
+    for k in range(3):
+        ang = k / 3 * 2 * math.pi + seed * 0.7
+        rr = 0.8 * s
+        rad = (1.0 + rnd.uniform(0, 0.2)) * s
+        blob((top[0] + rr * math.cos(ang), cy + 1.05 * s, top[2] + rr * math.sin(ang)), (rad, rad * 0.9, rad),
+             'leaf_b', sub, seed * 17 + 20 + k, 0.035, grp=grp)
+    blob((top[0], cy + 1.75 * s, top[2]), (0.95 * s, 0.8 * s, 0.95 * s), 'leaf_b', sub, seed * 17 + 30, 0.03, grp=grp)
 
 
 def flowerbed(x0, x1, z0, z1, seed=0, grp=None, density=1.0, lavender=0.5, y=0.0):
+    """Cartoon bed: round lavender puffs, white flower balls and soft leafy mounds."""
     rnd = random.Random(seed)
-    n = int(abs(x1 - x0) * abs(z1 - z0) * 1.4 * density)
+    n = int(abs(x1 - x0) * abs(z1 - z0) * 1.2 * density)
     a = acc('nc', 'smooth', grp)
     for i in range(n):
         x = rnd.uniform(x0, x1)
         z = rnd.uniform(z0, z1)
         r = rnd.random()
+        k = 0.85 + rnd.random() * 0.35
         if r < lavender:
-            blob((x, y + 0.22, z), (0.2, 0.26, 0.2), 'lavender', 2, i + seed, 0.12, a=a)
+            blob((x, y + 0.24 * k, z), (0.22 * k, 0.28 * k, 0.22 * k), 'lavender', 2, i + seed, 0.03, a=a)
         elif r < lavender + 0.2:
-            blob((x, y + 0.2, z), (0.18, 0.16, 0.18), 'flower_white', 2, i + seed, 0.25, a=a)
+            blob((x, y + 0.18 * k, z), (0.2 * k, 0.18 * k, 0.2 * k), 'flower_white', 2, i + seed, 0.03, a=a)
         else:
-            blob((x, y + 0.15, z), (0.3, 0.2, 0.3), 'leaf_c' if r < 0.9 else 'leaf_a', 1, i + seed, 0.2, a=a)
+            blob((x, y + 0.12 * k, z), (0.3 * k, 0.2 * k, 0.3 * k), 'leaf_c' if r < 0.9 else 'leaf_a', 2, i + seed, 0.04, a=a)
 
 
 def bollard(x, z, grp=None):
-    cyl((x, 0, z), 0.1, 0.85, 'metal_dark', n=12, cls='col', grp=grp)
-    cyl((x, 0.68, z), 0.102, 0.1, 'light_warm', n=12, cls='nc', grp=grp)
-    cyl((x, 0.85, z), 0.11, 0.03, 'metal_dark', n=12, cls='nc', grp=grp)
+    cyl((x, 0, z), 0.16, 0.12, 'metal_dark', n=16, cls='col', grp=grp)
+    cyl((x, 0.1, z), 0.12, 0.62, 'metal_dark', n=16, r_top=0.11, cls='col', grp=grp)
+    cyl((x, 0.6, z), 0.115, 0.12, 'light_warm', n=16, cls='nc', grp=grp)
+    blob((x, 0.74, z), (0.13, 0.1, 0.13), 'metal_dark', 2, 1, 0.0, grp=grp)
 
 
 def bench(x, z, yaw, L=1.8, grp=None, y=0.0):
     P = _P(x, y, z, yaw)
-    for sx in (-L / 2 + 0.2, L / 2 - 0.2):
-        box(P(sx, 0.2, 0), (0.12, 0.4, 0.42), 'limestone_plain', 'col', 0.02, yaw, grp)
-    box(P(0, 0.44, 0), (L, 0.08, 0.46), 'oak', 'col', 0.015, yaw, grp)
+    for sx in (-L / 2 + 0.25, L / 2 - 0.25):
+        box(P(sx, 0.2, 0), (0.22, 0.4, 0.5), 'limestone_plain', 'col', 0.06, yaw, grp)
+    box(P(0, 0.46, 0), (L, 0.14, 0.56), 'oak', 'col', 0.055, yaw, grp)
 
 
 def lamp_post(x, z, grp=None, h=3.6):
-    cyl((x, 0, z), 0.06, h, 'metal_dark', n=10, cls='col', grp=grp)
-    cyl((x, h, z), 0.14, 0.3, 'light_warm', n=14, cls='nc', grp=grp)
-    cyl((x, h + 0.3, z), 0.17, 0.04, 'metal_dark', n=14, cls='nc', grp=grp)
-    light('omni', (x, h - 0.2, z), 0.6, 7.0, 'ffd39a', grp=grp)
+    """Cartoon street lamp: fat rounded foot, slim pole with a collar, a chunky lantern and a domed cap."""
+    cyl((x, 0, z), 0.22, 0.18, 'metal_dark', n=18, r_top=0.19, cls='col', grp=grp)
+    cyl((x, 0.18, z), 0.16, 0.5, 'metal_dark', n=18, r_top=0.09, cls='col', grp=grp)
+    cyl((x, 0.6, z), 0.075, h - 0.6, 'metal_dark', n=14, cls='col', grp=grp)
+    for yy in (1.4, h - 0.15):
+        blob((x, yy, z), (0.12, 0.07, 0.12), 'metal_dark', 2, 1, 0.0, grp=grp)
+    box((x, h + 0.02, z), (0.34, 0.1, 0.34), 'metal_dark', 'nc', 0.04, 0.0, grp)
+    cyl((x, h + 0.05, z), 0.17, 0.42, 'light_warm', n=6, r_top=0.21, cls='nc', grp=grp)
+    for k in range(6):
+        ang = k / 6 * 2 * math.pi
+        rod((x + 0.18 * math.cos(ang), h + 0.06, z + 0.18 * math.sin(ang)),
+            (x + 0.22 * math.cos(ang), h + 0.47, z + 0.22 * math.sin(ang)), 0.022, 'metal_dark', 6, grp=grp)
+    cyl((x, h + 0.46, z), 0.3, 0.08, 'metal_dark', n=6, r_top=0.26, cls='nc', grp=grp)
+    blob((x, h + 0.56, z), (0.22, 0.16, 0.22), 'metal_dark', 2, 3, 0.0, grp=grp)
+    blob((x, h + 0.76, z), (0.05, 0.06, 0.05), 'metal_dark', 1, 3, 0.0, grp=grp)
+    light('omni', (x, h + 0.25, z), 0.6, 7.0, 'ffd39a', grp=grp)
 
 
 def display(plane_axis, c, w, h, idx, facing=1, grp=None):
@@ -614,15 +738,20 @@ def steps(x0, x1, z_top, n=4, rise=0.15, run=0.5, grp=None, y_top=FL):
 group('T12345')
 bx(-140, 140, -0.4, 0.0, -110, 30.0, 'grass', 'col', 0)
 bx(-140, 140, -0.4, 0.0, 39.0, 110.0, 'grass', 'col', 0)
+# the village road: soft blue-grey asphalt, a dashed centre line, fat rounded kerbs and pale slab pavements
 bx(-140, 140, -0.4, 0.03, 32.0, 37.0, 'asphalt', 'col', 0)
+x = -138.0
+while x < 138.0:
+    bx(x, x + 2.6, 0.03, 0.045, 34.42, 34.58, 'road_line', 'nc', 0)
+    x += 5.0
 for (z0, z1) in ((30.0, 32.0), (37.0, 39.0)):
-    bx(-140, 140, -0.4, 0.12, z0, z1, 'paving', 'col', 0)
+    bx(-140, 140, -0.4, 0.12, z0, z1, 'sidewalk', 'col', 0)
 for zk in (32.0, 37.0):
-    bx(-140, 140, 0.0, 0.14, zk - 0.1, zk + 0.1, 'kerb', 'col', 0)
+    bx(-140, 140, -0.1, 0.17, zk - 0.16, zk + 0.16, 'kerb', 'col', 0.07)
 for i in range(18):
     a = i / 18 * 2 * math.pi
     r = 118 + 12 * math.sin(i * 1.7)
-    blob((r * math.sin(a), -10, r * math.cos(a)), (36, 18 + 6 * math.sin(i * 2.3), 36), 'leaf_c' if i % 3 else 'grass', 2, 300 + i, 0.06, cls='nc')
+    blob((r * math.sin(a), -10, r * math.cos(a)), (36, 18 + 6 * math.sin(i * 2.3), 36), 'hill', 3, 300 + i, 0.04, cls='nc')
 rnd = random.Random(2)
 SPOTS = []
 for i in range(85):
@@ -636,7 +765,7 @@ for i in range(85):
             break
 for i, (x, z) in enumerate(SPOTS):
     tree(x, z, 6.5 + (i % 5) * 0.9, i, kind='poplar' if i % 7 == 0 else 'round', sub=2)
-for (x, z) in ((-60, 45), (-35, 50), (40, 48), (65, 44), (0, 55)):
+for (x, z) in ((-60, 45), (-35, 52), (40, 50), (65, 44), (4.0, 58)):
     tree(x, z, 8.0, int(x * 3 + z))
 for k in range(14):
     rr = random.Random(k)
@@ -664,13 +793,15 @@ for s in (-1, 1):
     t0, t1 = (T1X - W, T1X) if s > 0 else (-T1X, -T1X + W)
     wall('z', t0, t1, T1Z, 0.0, FL, FL + T1H, [(-5.6, -2.8, FL + 0.9, FL + 3.4, 'win', 2)], inner='plaster', inner_side=-s)
 bx(-T1X, T1X, FL + T1H, FL + T1H + 0.35, T1Z, 0.0, 'plaster', 'col', 0)
-bx(-T1X - 0.15, T1X + 0.15, FL + T1H + 0.35, FL + T1H + 0.85, T1Z - 0.15, 0.15, 'limestone', 'col', 0.02)
-bx(-T1X - 0.2, T1X + 0.2, FL + T1H + 0.85, FL + T1H + 0.92, T1Z - 0.2, 0.2, 'limestone_plain', 'nc', 0.01)
+bx(-T1X - 0.15, T1X + 0.15, FL + T1H + 0.35, FL + T1H + 0.85, T1Z - 0.15, 0.15, 'limestone', 'col', 0.05)
+cornice(-T1X - 0.15, T1X + 0.15, T1Z - 0.15, 0.15, FL + T1H + 0.85)
+for (qx, qz, sx_, sz_) in ((-T1X, 0.0, -1, 1), (T1X, 0.0, 1, 1), (-T1X, T1Z, -1, -1), (T1X, T1Z, 1, -1)):
+    quoins(qx, qz, sx_, sz_, FL + 0.02, FL + T1H + 0.3)
+base_course(-T1X - 0.1, T1X + 0.1, T1Z - 0.1, 0.0, skip=('s',))
+for s_ in (-1, 1):
+    bx(min(s_ * (T1X + 0.24), s_ * 1.8), max(s_ * (T1X + 0.24), s_ * 1.8), 0.0, FL, -0.3, 0.14, 'limestone_plain', 'nc', 0.08)
 bx(-T1X + W, T1X - W, FL + T1H - 0.01, FL + T1H, T1Z + W, -W, 'plaster', 'nc', 0)
-# oak door surround, oak door swinging in, frosted transom
-bx(-1.05, -0.85, FL, FL + 2.6, -W - 0.02, 0.18, 'oak', 'col', 0.01)
-bx(0.85, 1.05, FL, FL + 2.6, -W - 0.02, 0.18, 'oak', 'col', 0.01)
-bx(-1.05, 1.05, FL + 2.6, FL + 2.85, -W - 0.02, 0.18, 'oak', 'col', 0.01)
+# oak door swinging in, inside the chunky cream surround
 door_pair('t1front', -0.85, 0.85, FL, FL + 2.6, -0.2, 'T1', fill='oak', frame='oak', swing='N')
 bx(-1.8, 1.8, 0.0, FL, 0.0, 0.9, 'limestone_plain', 'col', 0.02)
 steps(-1.8, 1.8, 0.9, n=4, grp='T1')
@@ -700,7 +831,7 @@ for (x, z) in ((-2.5, -2.5), (2.5, -2.5), (-2.5, -6.0), (2.5, -6.0)):
     downlight(x, FL + T1H, z)
 light('omni', (0, FL + 3.4, -4.0), 1.5, 8.0)
 # gravel path, lamp posts, beds, trees
-bx(-1.4, 1.4, -0.1, 0.02, 2.9, 30.0, 'gravel', 'col', 0)
+bx(-1.4, 1.4, -0.1, 0.02, 2.3, 30.0, 'gravel', 'col', 0)
 for z in (8.0, 20.0):
     lamp_post(2.2, z, h=3.4)
 flowerbed(-5.5, -2.0, 0.8, 3.0, 11, density=1.2)
@@ -724,15 +855,22 @@ for s in (-1, 1):
     wall('z', t0, t1, T2Z, 0.0, FL, FL + T2H, [(-7.4, -4.6, FL + 0.9, FL + 3.4, 'win'), (-3.6, -0.8, FL + 0.9, FL + 3.4, 'win')],
          inner='plaster', inner_side=-s)
 bx(-T2X, T2X, FL + T2H, FL + T2H + 0.35, T2Z, 0.0, 'plaster', 'col', 0)
-bx(-T2X - 0.15, T2X + 0.15, FL + T2H + 0.35, FL + T2H + 0.8, T2Z - 0.15, 0.15, 'limestone', 'col', 0.02)
-bx(-T2X - 0.2, T2X + 0.2, FL + T2H + 0.8, FL + T2H + 0.87, T2Z - 0.2, 0.2, 'limestone_plain', 'nc', 0.01)
+bx(-T2X - 0.15, T2X + 0.15, FL + T2H + 0.35, FL + T2H + 0.8, T2Z - 0.15, 0.15, 'limestone', 'col', 0.05)
+cornice(-T2X - 0.15, T2X + 0.15, T2Z - 0.15, 0.15, FL + T2H + 0.8)
+for (qx, qz, sx_, sz_) in ((-T2X, 0.0, -1, 1), (T2X, 0.0, 1, 1), (-T2X, T2Z, -1, -1), (T2X, T2Z, 1, -1)):
+    quoins(qx, qz, sx_, sz_, FL + 0.02, FL + T2H + 0.3, la=0.55, lb=0.36)
+base_course(-T2X - 0.1, T2X + 0.1, T2Z - 0.1, 0.0, skip=('s',))
+for s_ in (-1, 1):
+    bx(min(s_ * (T2X + 0.24), s_ * 3.3), max(s_ * (T2X + 0.24), s_ * 3.3), 0.0, FL, -0.3, 0.14, 'limestone_plain', 'nc', 0.08)
 bx(-T2X + W, T2X - W, FL + T2H - 0.01, FL + T2H, T2Z + W, -W, 'plaster', 'nc', 0)
 # the deep centre canopy on two limestone piers, raised above the parapet
 CAN_Z = 3.0
 for s in (-1, 1):
-    bx(s * 2.6 - 0.45, s * 2.6 + 0.45, FL, FL + 4.4, CAN_Z - 0.9, CAN_Z, 'limestone', 'col', 0.02)
-bx(-3.3, 3.3, FL + 4.4, FL + 5.9, -0.2, CAN_Z + 0.1, 'limestone', 'col', 0.02)
-bx(-3.35, 3.35, FL + 5.9, FL + 5.98, -0.25, CAN_Z + 0.15, 'limestone_plain', 'nc', 0.01)
+    bx(s * 2.6 - 0.45, s * 2.6 + 0.45, FL, FL + 4.4, CAN_Z - 0.9, CAN_Z, 'limestone', 'col', 0.09)
+    bx(s * 2.6 - 0.6, s * 2.6 + 0.6, FL, FL + 0.7, CAN_Z - 1.05, CAN_Z + 0.15, 'trim', 'nc', 0.08)
+    bx(s * 2.6 - 0.58, s * 2.6 + 0.58, FL + 3.95, FL + 4.4, CAN_Z - 1.03, CAN_Z + 0.13, 'trim', 'nc', 0.08)
+bx(-3.3, 3.3, FL + 4.4, FL + 5.9, -0.2, CAN_Z + 0.1, 'limestone', 'col', 0.08)
+bx(-3.5, 3.5, FL + 5.75, FL + 6.15, -0.4, CAN_Z + 0.3, 'trim', 'nc', 0.12)
 x = -2.1
 while x < 2.15:
     bx(x - 0.05, x + 0.05, FL + 4.32, FL + 4.4, 0.0, CAN_Z - 0.05, 'oak', 'nc', 0)
@@ -798,7 +936,7 @@ light('omni', (0, FL + 3.5, -3.5), 1.2, 8.0)
 light('omni', (-7.0, FL + 3.5, -5.5), 0.9, 6.0)
 light('omni', (7.0, FL + 3.5, -5.5), 0.9, 6.0)
 # forecourt
-bx(-12.0, 12.0, -0.1, 0.02, CAN_Z + 2.1, 14.0, 'paving', 'col', 0)
+bx(-12.0, 12.0, -0.1, 0.02, CAN_Z + 1.4, 14.0, 'paving', 'col', 0)
 bx(-3.0, 3.0, -0.1, 0.02, 14.0, 30.0, 'paving', 'col', 0)
 for s in (-1, 1):
     bx(s * 8.0 - 2.4, s * 8.0 + 2.4, 0.0, 0.5, 6.0, 8.4, 'limestone_plain', 'col', 0.03)
@@ -841,12 +979,33 @@ for s in (-1, 1):
 
 # loggia piers, beam, oak soffit
 PIERS = [(-CX, -CX + 1.4)] + [(c - 0.5, c + 0.5) for c in (-11.0, -7.3, -3.5, 3.5, 7.3, 11.0)] + [(CX - 1.4, CX)]
+def pier(x0, x1, z0, z1, y0=FL, y1=RB, grp=None):
+    """Cartoon pier: soft round shaft, a fat cushion base and a chunky two-step capital."""
+    bx(x0, x1, y0, y1, z0, z1, 'limestone', 'col', 0.1, grp)
+    bx(x0 - 0.16, x1 + 0.16, y0, y0 + 0.62, z0 - 0.16, z1 + 0.16, 'trim', 'col', 0.1, grp)
+    bx(x0 - 0.08, x1 + 0.08, y0 + 0.62, y0 + 0.82, z0 - 0.08, z1 + 0.08, 'trim', 'nc', 0.07, grp)
+    bx(x0 - 0.07, x1 + 0.07, y1 - 0.62, y1 - 0.44, z0 - 0.07, z1 + 0.07, 'trim', 'nc', 0.07, grp)
+    bx(x0 - 0.17, x1 + 0.17, y1 - 0.44, y1, z0 - 0.17, z1 + 0.17, 'trim', 'nc', 0.1, grp)
+
+
 for (a, b) in PIERS:
-    bx(a, b, FL, RB, LZ - 1.2, LZ, 'limestone', 'col', 0.02)
-bx(-CX, CX, RB, PAR, GZ - 0.4, LZ, 'limestone', 'col', 0.02)
-bx(-CX - 0.06, CX + 0.06, PAR, PAR + 0.08, ZN - 0.06, LZ + 0.06, 'limestone_plain', 'nc', 0.01)
+    pier(a, b, LZ - 1.2, LZ)
+bx(-CX, CX, RB, PAR, GZ - 0.4, LZ, 'limestone', 'col', 0.06)
+bx(-CX - 0.12, CX + 0.12, RB, RB + 0.34, LZ - 0.05, LZ + 0.2, 'trim', 'nc', 0.07)
+cornice(-CX, CX, ZN, LZ, PAR, big=1.35, inset=1.2)
+mod = acc('nc', 0.05)
+n = 32
+for k in range(n + 1):
+    xx = -CX + 0.25 + (2 * CX - 0.5) * k / n
+    bx(xx - 0.12, xx + 0.12, PAR - 0.66, PAR - 0.28, LZ - 0.1, LZ + 0.34, 'trim', a=mod)
 for s in (-1, 1):
-    bx(min(s * CX, s * (CX - 1.4)), max(s * CX, s * (CX - 1.4)), FL, RB, SIDE_LOG - 0.6, SIDE_LOG, 'limestone', 'col', 0.02)
+    zz = LZ - 0.6
+    while zz > ZN + 0.2:
+        bx(min(s * (CX - 0.1), s * (CX + 0.34)), max(s * (CX - 0.1), s * (CX + 0.34)), PAR - 0.66, PAR - 0.28, zz - 0.12, zz + 0.12, 'trim', a=mod)
+        zz -= 0.9
+for s in (-1, 1):
+    pier(min(s * CX, s * (CX - 1.4)), max(s * CX, s * (CX - 1.4)), SIDE_LOG - 0.6, SIDE_LOG)
+    bx(min(s * (CX + 0.12), s * (CX - 0.05)), max(s * (CX + 0.12), s * (CX - 0.05)), RB, RB + 0.34, ZN - 0.12, LZ + 0.2, 'trim', 'nc', 0.07)
     bx(min(s * GX, s * CX), max(s * GX, s * CX), RB, PAR, SIDE_LOG - 0.6, GZ, 'limestone', 'col', 0.02)
 x = -CX + 0.1
 while x < CX - 0.05:
@@ -889,10 +1048,19 @@ for s in (-1, 1):
 PO_X, PO_IN, PO_Y, PO_LINT = 4.0, 2.6, 7.6, 5.5
 PO_Z1 = LZ + 0.4
 for s in (-1, 1):
-    bx(min(s * PO_IN, s * PO_X), max(s * PO_IN, s * PO_X), FL, PO_Y, GZ, PO_Z1, 'limestone', 'col', 0.025)
-lintel = acc('col', 0.025, name='T345__col__lintel')
+    bx(min(s * PO_IN, s * PO_X), max(s * PO_IN, s * PO_X), FL, PO_Y, GZ, PO_Z1, 'limestone', 'col', 0.1)
+lintel = acc('col', 0.06, name='T345__col__lintel')
 bx(-PO_X, PO_X, PO_LINT, PO_Y, GZ, PO_Z1, 'limestone', a=lintel)
-bx(-PO_X - 0.05, PO_X + 0.05, PO_Y, PO_Y + 0.08, GZ, PO_Z1 + 0.05, 'limestone_plain', 'nc', 0.01)
+bx(-PO_X - 0.2, PO_X + 0.2, PO_Y - 0.12, PO_Y + 0.22, GZ - 0.2, PO_Z1 + 0.2, 'trim', 'nc', 0.08)
+bx(-PO_X - 0.38, PO_X + 0.38, PO_Y + 0.22, PO_Y + 0.56, GZ - 0.38, PO_Z1 + 0.38, 'trim', 'col', 0.12)
+for s in (-1, 1):
+    bx(min(s * (PO_IN - 0.02), s * (PO_IN + 0.34)), max(s * (PO_IN - 0.02), s * (PO_IN + 0.34)), FL, PO_LINT,
+       PO_Z1 - 0.1, PO_Z1 + 0.14, 'trim', 'nc', 0.07)
+    bx(min(s * (PO_X - 0.05), s * (PO_X + 0.2)), max(s * (PO_X - 0.05), s * (PO_X + 0.2)), FL, FL + 0.7,
+       GZ - 0.2, PO_Z1 + 0.2, 'trim', 'nc', 0.09)
+bx(-PO_IN - 0.42, PO_IN + 0.42, PO_LINT - 0.02, PO_LINT + 0.34, PO_Z1 - 0.1, PO_Z1 + 0.18, 'trim', 'nc', 0.08)
+lib.extrude([(-0.24, PO_LINT - 0.1), (0.24, PO_LINT - 0.1), (0.32, PO_LINT + 0.58), (-0.32, PO_LINT + 0.58)],
+            'x', PO_Z1 - 0.1, PO_Z1 + 0.28, 'trim', 'nc', 0.06)
 x = -PO_IN + 0.08
 while x < PO_IN:
     bx(x - 0.06, x + 0.06, PO_LINT - 0.06, PO_LINT, GZ + 0.1, PO_Z1, 'oak', 'nc', 0)
@@ -922,7 +1090,7 @@ for s in (-1, 1):
     wall('z', t0, t1, ZN, SIDE_LOG - 0.6, FL, SLB, ops0, inner='plaster', inner_side=-s)
     wall('z', t0, t1, ZN, SIDE_LOG - 0.6, SLB, RB, ops1, inner='plaster', inner_side=-s)
     bx(t0, t1, RB, PAR, ZN, SIDE_LOG - 0.6, 'limestone', 'col', 0.02)
-    bx(min(s * CX, s * (CX + 0.08)), max(s * CX, s * (CX + 0.08)), SLB - 0.1, UL + 0.15, ZN, SIDE_LOG - 0.6, 'limestone_plain', 'nc', 0.01)
+    bx(min(s * (CX - 0.05), s * (CX + 0.2)), max(s * (CX - 0.05), s * (CX + 0.2)), SLB - 0.12, UL + 0.18, ZN - 0.2, SIDE_LOG - 0.6, 'trim', 'nc', 0.07)
     for (yy0, yy1) in ((FL + 0.8, SLB - 0.4), (UL + 0.6, RB - 0.5)):
         z = -23.1
         while z < -19.7:
@@ -943,7 +1111,12 @@ ops1 = [(-13.6, -3.8, UL + 0.6, RB - 0.5, 'win', 7), (-3.0, 3.0, UL + 0.6, RB - 
 wall('x', ZN, ZN + W, -CX, CX, FL, SLB, ops0, inner='plaster', inner_side=1)
 wall('x', ZN, ZN + W, -CX, CX, SLB, RB, ops1, inner='plaster', inner_side=1)
 bx(-CX, CX, RB, PAR, ZN, ZN + W, 'limestone', 'col', 0.02)
-bx(-CX, CX, SLB - 0.1, UL + 0.15, ZN - 0.08, ZN, 'limestone_plain', 'nc', 0.01)
+bx(-CX - 0.2, CX + 0.2, SLB - 0.12, UL + 0.18, ZN - 0.2, ZN + 0.05, 'trim', 'nc', 0.07)
+for s in (-1, 1):
+    quoins(s * CX, ZN, s, -1, FL, RB + 0.2, la=0.8, lb=0.5, h=0.55)
+    bx(min(s * (CX + 0.14), s * (CX - 0.3)), max(s * (CX + 0.14), s * (CX - 0.3)), 0.0, FL, ZN - 0.14, SIDE_LOG - 0.6, 'limestone_plain', 'nc', 0.08)
+bx(-CX - 0.14, 10.4, 0.0, FL, ZN - 0.14, ZN + 0.3, 'limestone_plain', 'nc', 0.08)
+bx(12.8, CX + 0.14, 0.0, FL, ZN - 0.14, ZN + 0.3, 'limestone_plain', 'nc', 0.08)
 door_leaf('rear', 'L', 11.0, 12.2, FL, FL + 2.5, ZN + 0.165, ZN + 0.235, 'T345', 'oak', 'oak', swing='N')
 steps(10.6, 12.6, ZN, n=4, grp='T345') if False else None
 bx(10.6, 12.6, 0.0, FL, ZN - 1.2, ZN, 'limestone_plain', 'col', 0.015)
@@ -1389,6 +1562,14 @@ def wing_shell(s, z0, z1, grp, front_door=None, ends=(True, True)):
     bx(lo + 0.3, hi - 0.3, WRB + 0.4, WRB + 0.45, z0 + 0.3, z1 - 0.3, 'gravel', 'nc', 0)
     bx(t0, t1, WRB, WPAR, z0, z1, 'limestone', 'col', 0.02)
     bx(lo, hi, WRB - 0.01, WRB, z0 + W, z1 - W, 'plaster', 'nc', 0)
+    # cartoon trim: fat cornice, quoins on the free corners, rounded plinth band
+    cornice(lo, hi, z0, z1, WPAR, inset=0.9)
+    bx(min(xo + s * 0.14, xo - s * 0.3), max(xo + s * 0.14, xo - s * 0.3), 0.0, FL, z0 - (0.14 if ends[0] else 0), z1 + 0.14, 'limestone_plain', 'nc', 0.08)
+    for (zz, on, sz_) in ((z1, ends[1], 1), (z0, ends[0], -1)):
+        if on:
+            quoins(xo, zz, s, sz_, FL, WRB + 0.2, la=0.75, lb=0.45)
+            if not (front_door and zz == z1):
+                bx(lo, hi, 0.0, FL, min(zz + sz_ * 0.14, zz - sz_ * 0.3), max(zz + sz_ * 0.14, zz - sz_ * 0.3), 'limestone_plain', 'nc', 0.08)
 
 
 # ---------------------------------------------------------------- tier 4+: west wing with the council chamber
@@ -1405,7 +1586,7 @@ light('omni', (-21.0, FL + 2.6, WG_Z1 + 1.0), 0.6, 5.0, 'ffd39a')
 banner(-23.6, WG_Z1 + 0.25, FL + 3.0, 0.0, h=2.0, w=0.6)
 bx(-23.0, -19.0, 0.0, FL, WG_Z1, WG_Z1 + 0.6, 'limestone_plain', 'col', 0.015)
 steps(-23.0, -19.0, WG_Z1 + 0.6, n=4, grp='T45')
-bx(-23.0, -19.0, -0.1, 0.02, WG_Z1 + 2.7, 6.2, 'paving', 'col', 0)
+bx(-23.0, -19.0, -0.1, 0.02, WG_Z1 + 2.0, 6.2, 'paving', 'col', 0)
 # vestibule from the cross hall: a short passage x -18.6 .. -15 with a bench and a plant
 bx(-18.8, -18.6, FL, WRB, WG_Z0 + W, -13.8, 'plaster', 'col', 0.01)
 bx(-18.8, -18.6, FL, WRB, -8.6, WG_Z1 - W, 'plaster', 'col', 0.01)
@@ -1534,6 +1715,7 @@ bx(-CX, CX, WRB - 0.3, WRB, RGZ1 - 0.15, RGZ1 + 0.1, 'limestone', 'col', 0.01)
 bx(-CX, CX, WRB, WRB + 0.4, RGZ0, RGZ1 + 0.6, 'plaster', 'col', 0)
 bx(-CX, CX, WRB, WPAR, RGZ1 + 0.25, RGZ1 + 0.6, 'limestone', 'col', 0.02)
 bx(-CX, CX, WRB, WPAR, RGZ0, RGZ0 + 0.35, 'limestone', 'col', 0.02)
+cornice(-CX, CX, RGZ0, RGZ1 + 0.6, WPAR, inset=0.6)
 x = -CX + 0.1
 while x < CX:
     bx(x - 0.07, x + 0.07, WRB - 0.06, WRB, RGZ1, RGZ1 + 0.58, 'oak', 'nc', 0)
@@ -1545,7 +1727,7 @@ for k in range(5):
     downlight(-12.0 + k * 6.0, WRB, -41.0)
 # garden court: lawn, clipped hedges, paths, trees, a round planter in the middle
 bx(-CX, CX, -0.1, 0.03, RGZ1, ZN, 'grass', 'col', 0)
-bx(-1.2, 1.2, 0.0, 0.05, RGZ1 + 2.6, ZN - 3.2, 'paving', 'col', 0)
+bx(-1.2, 1.2, 0.0, 0.05, RGZ1 + 2.0, ZN - 3.2, 'paving', 'col', 0)
 bx(-CX, CX, 0.0, 0.05, -31.9, -30.5, 'paving', 'col', 0)
 bx(10.6, 12.6, 0.0, 0.05, ZN - 3.2, -31.9, 'paving', 'col', 0)
 for (sx, sz) in ((-1, -1), (1, -1), (-1, 1), (1, 1)):
@@ -1563,7 +1745,12 @@ light('omni', (0, 3.0, -31.2), 0.8, 10.0, 'ffd8a0')
 
 # ================================================================== tier 3+ plaza
 group('T345')
-bx(-28.0, 28.0, -0.1, 0.02, 5.3, 30.0, 'paving', 'col', 0)
+bx(-28.0, 28.0, -0.1, 0.02, 4.6, 30.0, 'paving', 'col', 0)
+for (r0, r1, m) in ((5.0, 5.45, 'trim'), (4.35, 5.0, 'sage'), (4.1, 4.35, 'trim'), (0.0, 1.3, 'trim'), (1.3, 1.6, 'sage')):
+    sector(0, 15.5, r0, r1, -math.pi, math.pi, 0.02, 0.034, m, 64, 'nc', 0)
+for s in (-1, 1):
+    bx(s * 3.0 - 0.25, s * 3.0 + 0.25, 0.02, 0.034, 5.2, 10.3, 'trim', 'nc', 0)
+    bx(s * 3.0 - 0.25, s * 3.0 + 0.25, 0.02, 0.034, 20.7, 29.8, 'trim', 'nc', 0)
 for s in (-1, 1):
     bx(min(s * (CX + 2.1), s * 28.0), max(s * (CX + 2.1), s * 28.0), -0.1, 0.02, SIDE_LOG - 3.0, 5.3, 'paving', 'col', 0)
 for s in (-1, 1):
@@ -1581,6 +1768,497 @@ for s in (-1, 1):
     tree(s * 26.0, -1.0, 8.0, 320 + s)
     for z in (12.0, 24.0):
         lamp_post(s * 15.0, z, grp='T345')
+
+# ================================================================== neighbours: three cartoon houses across the road
+# They face the City Hall (north, -z) from the far side of the village road, in the same soft, chunky language:
+# rounded slab walls, fat cream trim and quoins, stepped-tile roofs with round ridge rolls, shutters, flower boxes.
+group('T12345')
+HF = 0.45          # house ground floor
+HW = 0.35          # house wall thickness
+HZ = 43.5          # house fronts (z); front gardens run from the pavement (39) to here
+
+
+def hwall(axis, tf, out, u0, u1, y0, y1, ops, mat):
+    """House wall whose outer face is at t = tf, looking toward +out; ops: (ua, ub, ya, yb)."""
+    t0, t1 = sorted((tf, tf - out * HW))
+    lib.slab_wall(axis, t0, t1, u0, u1, y0, y1, [tuple(o[:4]) for o in ops], mat, None, None, 'col', 0.06)
+
+
+def arc_poly(um, yc, r, a0, a1, n=12):
+    return [(um + r * math.cos(a0 + (a1 - a0) * k / n), yc + r * math.sin(a0 + (a1 - a0) * k / n)) for k in range(n + 1)]
+
+
+def arch_band(axis, um, yc, r0, r1, tA, tB, mat, sh=0.04, cls='nc'):
+    poly = arc_poly(um, yc, r1, 0, math.pi, 16) + list(reversed(arc_poly(um, yc, r0, 0, math.pi, 16)))
+    lib.extrude(poly, axis, tA, tB, mat, cls, sh)
+
+
+def spandrels(axis, ua, ub, ytop, tA, tB, mat):
+    r = (ub - ua) / 2
+    um, yc = (ua + ub) / 2, ytop - r
+    lib.extrude([(ua, ytop)] + arc_poly(um, yc, r, math.pi, math.pi / 2, 10), axis, tA, tB, mat, 'col', 0)
+    lib.extrude([(ub, ytop)] + arc_poly(um, yc, r, 0, math.pi / 2, 10), axis, tA, tB, mat, 'col', 0)
+
+
+def flower_box(axis, ua, ub, y, tf, out, col='oak_dark', seed=0, flowers=('flower_red', 'flower_pink')):
+    """Window box hanging under a sill, overflowing with round flowers and leaves."""
+    tA, tB = sorted((tf + out * 0.26, tf + out * 0.58))
+    B3(axis, ua - 0.08, ub + 0.08, y - 0.34, y - 0.02, tA, tB, col, 'nc', 0.05)
+    rnd = random.Random(seed)
+    a = acc('nc', 'smooth')
+    tm = tf + out * 0.42
+    n = int((ub - ua) / 0.16) + 2
+    for k in range(n):
+        u = ua + (ub - ua) * (k + 0.5) / n + rnd.uniform(-0.05, 0.05)
+        t = tm + rnd.uniform(-0.09, 0.09)
+        p = (u, y + 0.04, t) if axis == 'x' else (t, y + 0.04, u)
+        blob(p, (0.16, 0.13, 0.16), 'leaf_c' if k % 2 else 'leaf_a', 2, seed + k, 0.05, a=a)
+    for k in range(n + 1):
+        u = ua - 0.02 + (ub - ua + 0.04) * k / n + rnd.uniform(-0.04, 0.04)
+        t = tm + rnd.uniform(-0.12, 0.12)
+        yy = y + 0.12 + rnd.uniform(0, 0.08)
+        p = (u, yy, t) if axis == 'x' else (t, yy, u)
+        blob(p, (0.085, 0.075, 0.085), flowers[k % len(flowers)], 2, seed * 3 + k, 0.03, a=a)
+    # a few trailing leaves spilling over the front
+    for k in range(3):
+        u = ua + (ub - ua) * (0.2 + 0.3 * k)
+        t = tf + out * 0.6
+        p = (u, y - 0.12, t) if axis == 'x' else (t, y - 0.12, u)
+        blob(p, (0.1, 0.16, 0.08), 'leaf_a', 2, seed + 40 + k, 0.05, a=a)
+
+
+def shutters(axis, ua, ub, ya, yb, tf, out, col):
+    """A pair of chunky frame-and-panel shutters standing open beside the window trim."""
+    w = (ub - ua) / 2 + 0.04
+    tA, tB = sorted((tf + out * 0.0, tf + out * 0.08))
+    rA, rB = sorted((tf + out * 0.06, tf + out * 0.12))
+    a = acc('nc', 0.035)
+    r = acc('nc', 0.025)
+    for (s0, s1) in ((ua - 0.24 - w, ua - 0.24), (ub + 0.24, ub + 0.24 + w)):
+        B3(axis, s0, s1, ya, yb, tA, tB, col, a=a)
+        for yy in (ya + 0.08, (ya + yb) / 2, yb - 0.08):
+            B3(axis, s0 + 0.05, s1 - 0.05, yy - 0.05, yy + 0.05, rA, rB, col, a=r)
+        B3(axis, s0 + 0.04, s0 + 0.12, ya + 0.05, yb - 0.05, rA, rB, col, a=r)
+        B3(axis, s1 - 0.12, s1 - 0.04, ya + 0.05, yb - 0.05, rA, rB, col, a=r)
+
+
+def curtains(axis, ua, ub, ya, yb, t):
+    """Cartoon tie-back curtains just behind the glass: two soft swags in the upper corners."""
+    w, h = (ub - ua), (yb - ya)
+    for side in (-1, 1):
+        u0 = ua if side < 0 else ub
+        pts = [(u0, yb)]
+        for k in range(9):
+            q = k / 8
+            pts.append((u0 - side * w * 0.36 * (1 - q) ** 1.6, yb - h * 0.62 * q))
+        pts.append((u0, yb - h * 0.62))
+        lib.extrude(pts, axis, t - 0.012, t + 0.012, 'curtain', 'nc', 0)
+
+
+def h_window(axis, ua, ub, ya, yb, tf, out, shutter=None, box=None, arch=False, panes=2, seed=0, sill=True, trim=True):
+    """Window in a house wall (the opening is already cut): opaque cartoon glass, white cross frame,
+    curtains, chunky surround, optional shutters and a flower box."""
+    um = (ua + ub) / 2
+    r = (ub - ua) / 2
+    gt = tf - out * 0.2
+    gA, gB = sorted((gt - 0.01, gt + 0.01))
+    B3(axis, ua, ub, ya, yb, gA, gB, 'win_house', 'col', 0)
+    curtains(axis, ua + 0.06, ub - 0.06, ya + 0.06, (yb - r) if arch else yb - 0.06, gt + out * 0.03)
+    fA, fB = sorted((tf - out * 0.26, tf - out * 0.12))
+    fr = acc('nc', 0.025)
+    f = 0.08
+    ytop = (yb - r) if arch else yb
+    B3(axis, ua, ub, ya, ya + f, fA, fB, 'fence_white', a=fr)
+    B3(axis, ua, ua + f, ya, ytop, fA, fB, 'fence_white', a=fr)
+    B3(axis, ub - f, ub, ya, ytop, fA, fB, 'fence_white', a=fr)
+    if not arch:
+        B3(axis, ua, ub, yb - f, yb, fA, fB, 'fence_white', a=fr)
+    for i in range(1, panes):
+        u = ua + (ub - ua) * i / panes
+        B3(axis, u - 0.035, u + 0.035, ya, yb, fA, fB, 'fence_white', a=fr)
+    ym = ya + (ytop - ya) * 0.62
+    B3(axis, ua, ub, ym - 0.035, ym + 0.035, fA, fB, 'fence_white', a=fr)
+    if arch:
+        tA, tB = sorted((tf - out * HW, tf))
+        spandrels(axis, ua, ub, yb, tA, tB, WALLMAT[0])
+        arch_band(axis, um, yb - r, r - f, r, fA, fB, 'fence_white', 0.025)
+    if trim:
+        bw = 0.2
+        sA, sB = sorted((tf - out * 0.03, tf + out * 0.1))
+        a = acc('nc', 0.045)
+        B3(axis, ua - bw, ua, ya, ytop, sA, sB, 'trim', a=a)
+        B3(axis, ub, ub + bw, ya, ytop, sA, sB, 'trim', a=a)
+        if arch:
+            arch_band(axis, um, yb - r, r, r + bw, sA, sB, 'trim', 0.045)
+            kA, kB = sorted((tf - out * 0.03, tf + out * 0.18))
+            lib.extrude([(um - 0.13, yb - 0.1), (um + 0.13, yb - 0.1), (um + 0.19, yb + 0.32), (um - 0.19, yb + 0.32)],
+                        axis, kA, kB, 'trim', 'nc', 0.04)
+        else:
+            hA, hB = sorted((tf - out * 0.03, tf + out * 0.15))
+            B3(axis, ua - bw - 0.08, ub + bw + 0.08, yb, yb + 0.26, hA, hB, 'trim', a=acc('nc', 0.06))
+            kA, kB = sorted((tf - out * 0.03, tf + out * 0.22))
+            lib.extrude([(um - 0.13, yb - 0.06), (um + 0.13, yb - 0.06), (um + 0.18, yb + 0.34), (um - 0.18, yb + 0.34)],
+                        axis, kA, kB, 'trim', 'nc', 0.04)
+        if sill:
+            lA, lB = sorted((tf - out * 0.03, tf + out * 0.26))
+            B3(axis, ua - bw - 0.06, ub + bw + 0.06, ya - 0.2, ya, lA, lB, 'trim', a=acc('nc', 0.06))
+    if shutter and not arch:
+        shutters(axis, ua, ub, ya, yb, tf, out, shutter)
+    if box:
+        flower_box(axis, ua, ub, ya - 0.2, tf, out, box, seed)
+
+
+def applied_round_window(c, r, tf, out, axis='x'):
+    """A round attic window laid on a gable: dark glass disc, white cross, fat cream ring."""
+    def ring(r0, r1, tA, tB, mat, sh=0.04):
+        poly = arc_poly(c[0], c[1], r1, 0, math.pi * 2, 28)[:-1]
+        inner = arc_poly(c[0], c[1], r0, 0, math.pi * 2, 28)[:-1]
+        if r0 <= 0:
+            lib.extrude(poly, axis, tA, tB, mat, 'nc', sh)
+            return
+        lib.extrude(poly[:15] + list(reversed(inner[:15])), axis, tA, tB, mat, 'nc', sh)
+        lib.extrude(poly[14:] + [poly[0]] + [inner[0]] + list(reversed(inner[14:])), axis, tA, tB, mat, 'nc', sh)
+    tA, tB = sorted((tf - out * 0.02, tf + out * 0.04))
+    ring(0, r, tA, tB, 'win_house', 0)
+    fA, fB = sorted((tf + out * 0.02, tf + out * 0.08))
+    B3(axis, c[0] - r, c[0] + r, c[1] - 0.035, c[1] + 0.035, fA, fB, 'fence_white', 'nc', 0.02)
+    B3(axis, c[0] - 0.035, c[0] + 0.035, c[1] - r, c[1] + r, fA, fB, 'fence_white', 'nc', 0.02)
+    rA, rB = sorted((tf - out * 0.02, tf + out * 0.16))
+    ring(r, r + 0.2, rA, rB, 'trim', 0.05)
+
+
+def h_door(axis, ua, ub, y0, ytop, tf, out, col, arch=True, seed=0, steps_n=0, step_d=0.42):
+    """Front door: a chunky coloured leaf with raised panels, round knob, an arched fanlight and a fat surround."""
+    um = (ua + ub) / 2
+    r = (ub - ua) / 2
+    ys = (ytop - r) if arch else ytop
+    lA, lB = sorted((tf - out * 0.2, tf - out * 0.1))
+    B3(axis, ua, ub, y0, ys, lA, lB, col, 'col', 0.03)
+    pA, pB = sorted((tf - out * 0.1, tf - out * 0.05))
+    pa = acc('nc', 0.035)
+    for (ya_, yb_) in ((y0 + 0.2, y0 + (ys - y0) * 0.45), (y0 + (ys - y0) * 0.53, ys - 0.15)):
+        B3(axis, ua + 0.13, um - 0.06, ya_, yb_, pA, pB, col, a=pa)
+        B3(axis, um + 0.06, ub - 0.13, ya_, yb_, pA, pB, col, a=pa)
+    kp = (ub - 0.16, y0 + 1.05, tf - out * 0.02) if axis == 'x' else (tf - out * 0.02, y0 + 1.05, ub - 0.16)
+    blob(kp, (0.055, 0.055, 0.055), 'bronze_light', 2, 1, 0.0)
+    if arch:
+        gA, gB = sorted((tf - out * 0.16, tf - out * 0.14))
+        lib.extrude(arc_poly(um, ys, r, 0, math.pi, 16), axis, gA, gB, 'win_house', 'col', 0)
+        fA, fB = sorted((tf - out * 0.2, tf - out * 0.1))
+        for k in range(1, 4):
+            a_ = math.pi * k / 4
+            p0 = (um, ys)
+            p1 = (um + r * math.cos(a_), ys + r * math.sin(a_))
+            d = (p1[0] - p0[0], p1[1] - p0[1])
+            L = math.hypot(*d)
+            nx, ny = -d[1] / L * 0.03, d[0] / L * 0.03
+            lib.extrude([(p0[0] + nx, p0[1] + ny), (p1[0] + nx, p1[1] + ny), (p1[0] - nx, p1[1] - ny), (p0[0] - nx, p0[1] - ny)],
+                        axis, fA, fB, 'fence_white', 'nc', 0)
+        B3(axis, ua, ub, ys - 0.06, ys + 0.02, fA, fB, 'fence_white', 'nc', 0.02)
+        tA, tB = sorted((tf - out * HW, tf))
+        spandrels(axis, ua, ub, ytop, tA, tB, WALLMAT[0])
+        sA, sB = sorted((tf - out * 0.03, tf + out * 0.12))
+        arch_band(axis, um, ys, r, r + 0.22, sA, sB, 'trim', 0.05)
+        kA, kB = sorted((tf - out * 0.03, tf + out * 0.22))
+        lib.extrude([(um - 0.14, ytop - 0.1), (um + 0.14, ytop - 0.1), (um + 0.2, ytop + 0.36), (um - 0.2, ytop + 0.36)],
+                    axis, kA, kB, 'trim', 'nc', 0.04)
+    sA, sB = sorted((tf - out * 0.03, tf + out * 0.12))
+    B3(axis, ua - 0.22, ua, y0, ys, sA, sB, 'trim', 'nc', 0.05)
+    B3(axis, ub, ub + 0.22, y0, ys, sA, sB, 'trim', 'nc', 0.05)
+    if not arch:
+        B3(axis, ua - 0.3, ub + 0.3, ys, ys + 0.28, sA, sB, 'trim', 'nc', 0.06)
+    # steps up to the threshold
+    for k in range(steps_n):
+        yt = y0 - (y0 / steps_n) * k
+        d0 = step_d * (k + 1)
+        tA, tB = sorted((tf, tf + out * d0))
+        B3(axis, ua - 0.35 - 0.1 * k, ub + 0.35 + 0.1 * k, 0.0, yt, tA, tB, 'limestone_plain', 'col', 0.05)
+
+
+def wall_lamp(p, out_dir, grp=None):
+    """Little cartoon wall lantern; out_dir = (dx, dz) pointing away from the wall."""
+    dx, dz = out_dir
+    x, y, z = p
+    box((x + dx * 0.05, y, z + dz * 0.05), (0.2, 0.32, 0.2) if dx == 0 else (0.2, 0.32, 0.2), 'metal_dark', 'nc', 0.04)
+    rod((x + dx * 0.05, y + 0.1, z + dz * 0.05), (x + dx * 0.3, y + 0.1, z + dz * 0.3), 0.03, 'metal_dark', 8)
+    cx_, cz_ = x + dx * 0.33, z + dz * 0.33
+    cyl((cx_, y - 0.25, cz_), 0.1, 0.3, 'light_warm', n=6, r_top=0.13, cls='nc')
+    cyl((cx_, y + 0.05, cz_), 0.17, 0.06, 'metal_dark', n=6, r_top=0.14, cls='nc')
+    blob((cx_, y + 0.13, cz_), (0.12, 0.09, 0.12), 'metal_dark', 2, 1, 0.0)
+    cyl((cx_, y - 0.3, cz_), 0.11, 0.05, 'metal_dark', n=6, cls='nc')
+    light('omni', (cx_, y - 0.1, cz_), 0.5, 5.5, 'ffcf8a')
+
+
+def chimney(x0, x1, z0, z1, y0, y1, mat='brick'):
+    bx(x0, x1, y0, y1, z0, z1, mat, 'col', 0.05)
+    bx(x0 - 0.1, x1 + 0.1, y1 - 0.06, y1 + 0.18, z0 - 0.1, z1 + 0.1, 'trim', 'nc', 0.06)
+    cx_, cz_ = (x0 + x1) / 2, (z0 + z1) / 2
+    for k, dx in enumerate((-0.17, 0.17) if x1 - x0 > 0.7 else (0.0,)):
+        cyl((cx_ + dx, y1 + 0.18, cz_), 0.11, 0.32, 'roof_terra', n=14, r_top=0.13, cls='nc')
+        cyl((cx_ + dx, y1 + 0.47, cz_), 0.14, 0.06, 'roof_terra', n=14, cls='nc')
+
+
+def picket_fence(x0, x1, z, gaps=(), h=0.95, col='fence_white'):
+    a = acc('col', 0.04)
+    x = x0
+    while x <= x1 + 1e-6:
+        if not any(g0 - 0.05 < x < g1 + 0.05 for (g0, g1) in gaps):
+            bx(x - 0.055, x + 0.055, 0.0, h, z - 0.04, z + 0.04, col, a=a)
+            blob((x, h, z), (0.065, 0.08, 0.05), col, 1, 1, 0.0)
+        x += 0.24
+    segs = []
+    cur = x0 - 0.06
+    for (g0, g1) in sorted(gaps):
+        segs.append((cur, g0 - 0.1))
+        cur = g1 + 0.1
+    segs.append((cur, x1 + 0.06))
+    for (a0, a1) in segs:
+        for yy in (0.32, h - 0.25):
+            bx(a0, a1, yy - 0.05, yy + 0.05, z + 0.04, z + 0.11, col, 'nc', 0.03)
+    for (g0, g1) in gaps:
+        for gx in (g0 - 0.12, g1 + 0.12):
+            bx(gx - 0.1, gx + 0.1, 0.0, h + 0.2, z - 0.1, z + 0.1, col, 'col', 0.05)
+            blob((gx, h + 0.28, z), (0.12, 0.11, 0.12), col, 2, 1, 0.0)
+
+
+def shrub(x, z, r=0.6, seed=0, mat='hedge'):
+    rnd = random.Random(seed)
+    a = acc('col', 'smooth')
+    blob((x, r * 0.7, z), (r, r * 0.8, r), mat, 2, seed, 0.04, a=a)
+    for k in range(3):
+        ang = k * 2.1 + seed
+        blob((x + r * 0.55 * math.cos(ang), r * 0.55, z + r * 0.55 * math.sin(ang)), (r * 0.6, r * 0.55, r * 0.6),
+             'leaf_c' if k % 2 else mat, 2, seed + k + 1, 0.04, a=a)
+
+
+WALLMAT = ['brick']
+
+
+# ---------------------------------------------------------------- house A: narrow brick townhouse, gable to the street
+def townhouse(cx, zf=HZ):
+    WALLMAT[0] = 'brick'
+    x0, x1 = cx - 3.2, cx + 3.2
+    zb = zf + 8.0
+    F1, YE = 3.6, 6.8
+    YR = YE + 3.5
+    bx(x0 - 0.14, x1 + 0.14, 0.0, HF, zf - 0.14, zb + 0.14, 'limestone_plain', 'col', 0.07)
+    door = (cx - 2.35, cx - 1.05, HF, HF + 2.75)
+    gwin = (cx - 0.15, cx + 2.35, HF + 0.85, HF + 2.6)
+    w1 = (cx - 2.4, cx - 0.95, F1 + 0.65, F1 + 2.45)
+    w2 = (cx + 0.95, cx + 2.4, F1 + 0.65, F1 + 2.45)
+    hwall('x', zf, -1, x0, x1, HF, YE, [door, gwin, w1, w2], 'brick')
+    # front gable: brick triangle with a round attic window
+    lib.extrude([(x0, YE), (x1, YE), (cx, YR - 0.05)], 'x', zf, zf + HW, 'brick', 'col', 0)
+    applied_round_window((cx, YE + 1.25), 0.48, zf, -1)
+    side_ops = [(zf + 2.0, zf + 3.4, HF + 0.9, HF + 2.6), (zf + 5.0, zf + 6.4, F1 + 0.7, F1 + 2.4)]
+    hwall('z', x0, -1, zf, zb, HF, YE, side_ops, 'brick')
+    hwall('z', x1, 1, zf, zb, HF, YE, side_ops, 'brick')
+    for o in side_ops:
+        h_window('z', o[0], o[1], o[2], o[3], x0, -1, seed=int(o[0] * 7))
+        h_window('z', o[0], o[1], o[2], o[3], x1, 1, seed=int(o[0] * 5))
+    back_ops = [(cx - 1.6, cx + 0.2, HF + 0.9, HF + 2.6), (cx - 1.6, cx + 0.2, F1 + 0.7, F1 + 2.4)]
+    hwall('x', zb, 1, x0, x1, HF, YE, back_ops, 'brick')
+    lib.extrude([(x0, YE), (x1, YE), (cx, YR - 0.05)], 'x', zb - HW, zb, 'brick', 'col', 0)
+    for o in back_ops:
+        h_window('x', o[0], o[1], o[2], o[3], zb, 1, seed=3)
+    h_door('x', door[0], door[1], door[2], door[3], zf, -1, 'door_teal', arch=True, steps_n=2)
+    h_window('x', gwin[0], gwin[1], gwin[2], gwin[3], zf, -1, panes=3, box='oak_dark', seed=11)
+    h_window('x', w1[0], w1[1], w1[2], w1[3], zf, -1, box='shutter_red', seed=12)
+    h_window('x', w2[0], w2[1], w2[2], w2[3], zf, -1, box='shutter_red', seed=13)
+    # string course, quoins, eaves
+    lib.frame(x0 - 0.14, x1 + 0.14, zf - 0.14, zb + 0.14, 0.5, F1 - 0.12, F1 + 0.14, 'trim', 'nc', 0.06)
+    for (qx, qz, sx_, sz_) in ((x0, zf, -1, -1), (x1, zf, 1, -1), (x0, zb, -1, 1), (x1, zb, 1, 1)):
+        quoins(qx, qz, sx_, sz_, HF, F1 - 0.15, la=0.7, lb=0.4, h=0.46, depth=HW)
+        quoins(qx, qz, sx_, sz_, F1 + 0.2, YE - 0.1, la=0.7, lb=0.4, h=0.46, depth=HW)
+    for sx_ in (-1, 1):
+        bx(min(cx + sx_ * 3.2, cx + sx_ * 3.4), max(cx + sx_ * 3.2, cx + sx_ * 3.4), YE - 0.7, YE - 0.42, zf - 0.1, zb + 0.1, 'trim', 'nc', 0.06)
+    y_at = lib.gable_roof('z', x0, x1, zf, zb, YE, YR, 'roof_slate', ov=0.42, ov_t=0.5, th=0.3, courses=9,
+                          ridge_mat='roof_slate_dark')
+    chimney(cx + 0.9, cx + 1.7, zb - 2.6, zb - 1.8, y_at(cx + 1.3) - 0.6, YR + 0.9)
+    wall_lamp((cx - 0.55, HF + 2.3, zf), (0, -1))
+    # a bench and pots by the door
+    for (px, pz) in ((cx - 2.95, zf - 0.55), (cx - 0.45, zf - 0.55)):
+        cyl((px, 0, pz), 0.24, 0.42, 'roof_terra', n=18, r_top=0.3)
+        blob((px, 0.62, pz), (0.3, 0.3, 0.3), 'hedge', 2, int(px * 10), 0.04)
+    bench(cx + 1.2, zf - 0.7, math.pi, L=1.5)
+
+
+# ---------------------------------------------------------------- house B: wide ochre cottage, eaves to the street, dormers
+def cottage(cx, zf=HZ):
+    WALLMAT[0] = 'plaster_ochre'
+    x0, x1 = cx - 5.0, cx + 5.0
+    zb = zf + 7.4
+    YE = 3.95
+    YR = YE + 3.7
+    zc = (zf + zb) / 2
+    bx(x0 - 0.14, x1 + 0.14, 0.0, HF, zf - 0.14, zb + 0.14, 'limestone_plain', 'col', 0.07)
+    door = (cx - 0.65, cx + 0.65, HF, HF + 2.5)
+    wl = (cx - 3.7, cx - 1.9, HF + 0.8, HF + 2.45)
+    wr = (cx + 1.9, cx + 3.7, HF + 0.8, HF + 2.45)
+    hwall('x', zf, -1, x0, x1, HF, YE, [door, wl, wr], 'plaster_ochre')
+    h_door('x', door[0], door[1], door[2], door[3], zf, -1, 'door_red', arch=True, steps_n=1, step_d=0.6)
+    h_window('x', wl[0], wl[1], wl[2], wl[3], zf, -1, shutter='shutter_sage', box='shutter_sage', seed=21)
+    h_window('x', wr[0], wr[1], wr[2], wr[3], zf, -1, shutter='shutter_sage', box='shutter_sage', seed=22)
+    side_ops = [(zf + 2.6, zf + 4.4, HF + 0.8, HF + 2.45)]
+    for (xs, o_) in ((x0, -1), (x1, 1)):
+        hwall('z', xs, o_, zf, zb, HF, YE, side_ops, 'plaster_ochre')
+        t0, t1 = sorted((xs, xs - o_ * HW))
+        lib.extrude([(zf, YE), (zb, YE), (zc, YR - 0.05)], 'z', t0, t1, 'plaster_ochre', 'col', 0)
+        for o in side_ops:
+            h_window('z', o[0], o[1], o[2], o[3], xs, o_, shutter='shutter_sage', seed=23)
+        applied_round_window((zc, YE + 1.3), 0.42, xs, o_, axis='z')
+    back_ops = [(cx - 3.0, cx - 1.4, HF + 0.8, HF + 2.45), (cx + 1.4, cx + 3.0, HF + 0.8, HF + 2.45)]
+    hwall('x', zb, 1, x0, x1, HF, YE, back_ops, 'plaster_ochre')
+    for o in back_ops:
+        h_window('x', o[0], o[1], o[2], o[3], zb, 1, shutter='shutter_sage', seed=24)
+    for (qx, qz, sx_, sz_) in ((x0, zf, -1, -1), (x1, zf, 1, -1), (x0, zb, -1, 1), (x1, zb, 1, 1)):
+        quoins(qx, qz, sx_, sz_, HF, YE - 0.1, la=0.6, lb=0.38, h=0.44, depth=HW, mat='fence_white')
+    lib.frame(x0 - 0.12, x1 + 0.12, zf - 0.12, zb + 0.12, 0.4, YE - 0.62, YE - 0.36, 'fence_white', 'nc', 0.06)
+    y_at = lib.gable_roof('x', zf, zb, x0, x1, YE, YR, 'roof_terra', ov=0.6, ov_t=0.45, th=0.32, courses=9,
+                          barge='fence_white', ridge_mat='roof_terra_dark')
+    # two dormers on the street slope
+    for xd in (cx - 2.8, cx + 2.8):
+        zd = zf + 0.75
+        dw = 0.95
+        yb0 = y_at(zd) - 0.5
+        yde = y_at(zd) + 1.85
+        zend = zc - 0.1          # deep enough that the dormer's ridge dives into the main roof
+        hwall('x', zd, -1, xd - dw, xd + dw, yb0, yde, [(xd - 0.55, xd + 0.55, y_at(zd) + 0.25, yde - 0.25)], 'plaster_cream')
+        for sx_ in (-1, 1):
+            xs = xd + sx_ * dw
+            t0, t1 = sorted((xs, xs - sx_ * 0.22))
+            bx(t0, t1, yb0, yde, zd, zend, 'plaster_cream', 'col', 0.05)
+        lib.extrude([(xd - dw, yde), (xd + dw, yde), (xd, yde + 0.95)], 'x', zd, zd + 0.25, 'plaster_cream', 'col', 0)
+        h_window('x', xd - 0.55, xd + 0.55, y_at(zd) + 0.25, yde - 0.25, zd, -1, sill=True, seed=int(xd * 3))
+        lib.gable_roof('z', xd - dw, xd + dw, zd, zend, yde, yde + 0.95, 'roof_terra', ov=0.22, ov_t=0.28, th=0.22,
+                       courses=4, lip=0.06, barge='fence_white', ridge_mat='roof_terra_dark')
+    chimney(cx + 2.9, cx + 3.7, zc + 0.3, zc + 1.1, y_at(zc + 0.7) - 0.6, YR + 1.0)
+    # porch: two fat turned posts and a little gable roof over the door
+    for px in (cx - 1.05, cx + 1.05):
+        cyl((px, 0.0, zf - 1.25), 0.2, 0.22, 'limestone_plain', n=16)
+        loft([[(px + rr * math.cos(2 * math.pi * j / 16), yy, zf - 1.25 + rr * math.sin(2 * math.pi * j / 16)) for j in range(16)]
+              for (rr, yy) in ((0.11, 0.2), (0.14, 0.45), (0.09, 0.9), (0.08, 2.1), (0.12, 2.5), (0.15, 2.75), (0.15, 2.95))],
+             'fence_white', 'col', 'smooth')
+    bx(cx - 1.3, cx + 1.3, 2.95, 3.15, zf - 1.45, zf, 'fence_white', 'nc', 0.05)
+    lib.gable_roof('z', cx - 1.35, cx + 1.35, zf - 1.5, zf - 0.05, 3.15, 3.95, 'roof_terra', ov=0.18, ov_t=0.12, th=0.2,
+                   courses=3, lip=0.06, barge='fence_white', ridge_mat='roof_terra_dark')
+    bx(cx - 1.25, cx + 1.25, 0.0, HF - 0.12, zf - 1.5, zf, 'limestone_plain', 'col', 0.05)
+    wall_lamp((cx + 0.95, HF + 2.1, zf), (0, -1))
+    # garden: picket fence with a gate gap, a path, round shrubs and flowers
+    picket_fence(cx - 5.4, cx + 5.4, 39.7, gaps=((cx - 0.75, cx + 0.75),))
+    bx(cx - 0.75, cx + 0.75, -0.05, 0.05, 39.0, zf - 1.5, 'paving', 'col', 0)
+    for (sx_, sz_) in ((-4.3, 41.2), (4.4, 41.0), (-2.2, 42.4), (2.4, 42.5)):
+        shrub(cx + sx_, sz_, 0.55, int(sx_ * 13 + sz_))
+    flowerbed(cx - 4.8, cx - 1.2, zf - 1.0, zf - 0.35, 501, density=1.6, lavender=0.3)
+    flowerbed(cx + 1.2, cx + 4.8, zf - 1.0, zf - 0.35, 502, density=1.6, lavender=0.3)
+
+
+# ---------------------------------------------------------------- house C: rose villa, limestone ground floor, hipped roof, balcony
+def villa(cx, zf=HZ):
+    x0, x1 = cx - 4.3, cx + 4.3
+    zb = zf + 8.6
+    F1, YE = 3.65, 6.85
+    YR = YE + 2.9
+    bx(x0 - 0.14, x1 + 0.14, 0.0, HF, zf - 0.14, zb + 0.14, 'limestone_plain', 'col', 0.07)
+    door = (cx - 0.8, cx + 0.8, HF, HF + 3.0)
+    gl = (cx - 3.4, cx - 2.0, HF + 0.75, HF + 2.95)
+    gr = (cx + 2.0, cx + 3.4, HF + 0.75, HF + 2.95)
+    bd = (cx - 0.75, cx + 0.75, F1 + 0.12, F1 + 2.55)
+    ul = (cx - 3.4, cx - 2.0, F1 + 0.7, F1 + 2.45)
+    ur = (cx + 2.0, cx + 3.4, F1 + 0.7, F1 + 2.45)
+    WALLMAT[0] = 'limestone'
+    hwall('x', zf, -1, x0, x1, HF, F1, [door, gl, gr], 'limestone')
+    h_door('x', door[0], door[1], door[2], door[3], zf, -1, 'door_navy', arch=True, steps_n=2)
+    h_window('x', gl[0], gl[1], gl[2], gl[3], zf, -1, arch=True, seed=31)
+    h_window('x', gr[0], gr[1], gr[2], gr[3], zf, -1, arch=True, seed=32)
+    WALLMAT[0] = 'plaster_rose'
+    hwall('x', zf, -1, x0, x1, F1, YE, [bd, ul, ur], 'plaster_rose')
+    h_window('x', bd[0], bd[1], bd[2], bd[3], zf, -1, sill=False, seed=33)
+    h_window('x', ul[0], ul[1], ul[2], ul[3], zf, -1, shutter='shutter_blue', box='shutter_blue', seed=34)
+    h_window('x', ur[0], ur[1], ur[2], ur[3], zf, -1, shutter='shutter_blue', box='shutter_blue', seed=35)
+    side_g = [(zf + 2.4, zf + 3.8, HF + 0.8, HF + 2.9), (zf + 5.2, zf + 6.6, HF + 0.8, HF + 2.9)]
+    side_u = [(zf + 2.4, zf + 3.8, F1 + 0.7, F1 + 2.45), (zf + 5.2, zf + 6.6, F1 + 0.7, F1 + 2.45)]
+    for (xs, o_) in ((x0, -1), (x1, 1)):
+        WALLMAT[0] = 'limestone'
+        hwall('z', xs, o_, zf, zb, HF, F1, side_g, 'limestone')
+        for o in side_g:
+            h_window('z', o[0], o[1], o[2], o[3], xs, o_, arch=True, seed=36)
+        WALLMAT[0] = 'plaster_rose'
+        hwall('z', xs, o_, zf, zb, F1, YE, side_u, 'plaster_rose')
+        for o in side_u:
+            h_window('z', o[0], o[1], o[2], o[3], xs, o_, shutter='shutter_blue', seed=37)
+    back_g = [(cx - 1.2, cx + 1.2, HF + 0.8, HF + 2.9)]
+    back_u = [(cx - 2.6, cx - 1.2, F1 + 0.7, F1 + 2.45), (cx + 1.2, cx + 2.6, F1 + 0.7, F1 + 2.45)]
+    WALLMAT[0] = 'limestone'
+    hwall('x', zb, 1, x0, x1, HF, F1, back_g, 'limestone')
+    for o in back_g:
+        h_window('x', o[0], o[1], o[2], o[3], zb, 1, panes=3, seed=38)
+    WALLMAT[0] = 'plaster_rose'
+    hwall('x', zb, 1, x0, x1, F1, YE, back_u, 'plaster_rose')
+    for o in back_u:
+        h_window('x', o[0], o[1], o[2], o[3], zb, 1, shutter='shutter_blue', seed=39)
+    # string course, quoins on the rose floor, a deep cornice with little brackets under the eaves
+    lib.frame(x0 - 0.16, x1 + 0.16, zf - 0.16, zb + 0.16, 0.5, F1 - 0.14, F1 + 0.16, 'trim', 'nc', 0.07)
+    for (qx, qz, sx_, sz_) in ((x0, zf, -1, -1), (x1, zf, 1, -1), (x0, zb, -1, 1), (x1, zb, 1, 1)):
+        quoins(qx, qz, sx_, sz_, F1 + 0.2, YE - 0.3, la=0.65, lb=0.4, h=0.46, depth=HW)
+    lib.frame(x0 - 0.16, x1 + 0.16, zf - 0.16, zb + 0.16, 0.5, YE - 0.42, YE - 0.16, 'trim', 'nc', 0.07)
+    ka = acc('nc', 0.04)
+    for k in range(11):
+        u = x0 + 0.2 + (x1 - x0 - 0.4) * k / 10
+        bx(u - 0.09, u + 0.09, YE - 0.62, YE - 0.2, zf - 0.5, zf - 0.1, 'trim', a=ka)
+        bx(u - 0.09, u + 0.09, YE - 0.62, YE - 0.2, zb + 0.1, zb + 0.5, 'trim', a=ka)
+    for k in range(11):
+        u = zf + 0.2 + (zb - zf - 0.4) * k / 10
+        bx(x0 - 0.5, x0 - 0.1, YE - 0.62, YE - 0.2, u - 0.09, u + 0.09, 'trim', a=ka)
+        bx(x1 + 0.1, x1 + 0.5, YE - 0.62, YE - 0.2, u - 0.09, u + 0.09, 'trim', a=ka)
+    lib.hip_roof(x0, x1, zf, zb, YE + 0.42, YR, 'roof_terra', ov=0.6, th=0.28, courses=8, ridge_mat='roof_terra_dark')
+    for (chx, chz) in ((cx - 2.6, zf + 6.0), (cx + 2.6, zf + 6.0)):
+        chimney(chx - 0.4, chx + 0.4, chz - 0.4, chz + 0.4, YE, YR + 0.5, 'plaster_rose')
+    # balcony on two fat curly brackets, with round balusters
+    bz0 = zf - 1.05
+    bx(cx - 1.7, cx + 1.7, F1 - 0.1, F1 + 0.12, bz0, zf, 'trim', 'col', 0.07)
+    for sx_ in (-1, 1):
+        px = cx + sx_ * 1.2
+        pts = [(zf, F1 - 0.1), (bz0 + 0.15, F1 - 0.1)]
+        for k in range(9):
+            q = k / 8
+            pts.append((bz0 + 0.15 + (zf - bz0 - 0.15) * (1 - math.cos(q * math.pi / 2)), F1 - 0.1 - 1.0 * math.sin(q * math.pi / 2) ** 0.8))
+        lib.extrude([(z_, y_) for (z_, y_) in pts], 'z', px - 0.13, px + 0.13, 'trim', 'nc', 0.05)
+    ba = acc('col', 'smooth')
+    xs_ = [cx - 1.55 + 3.1 * k / 12 for k in range(13)]
+    zs_ = [bz0 + 0.12 + (zf - bz0 - 0.2) * k / 3 for k in range(4)]
+    posts = [(x, bz0 + 0.12) for x in xs_] + [(cx - 1.55, z) for z in zs_[1:]] + [(cx + 1.55, z) for z in zs_[1:]]
+    for (px, pz) in posts:
+        loft([[(px + rr * math.cos(2 * math.pi * j / 12), F1 + yy, pz + rr * math.sin(2 * math.pi * j / 12)) for j in range(12)]
+              for (rr, yy) in ((0.05, 0.12), (0.075, 0.3), (0.045, 0.55), (0.06, 0.75), (0.05, 0.86))], 'trim', a=ba)
+    bx(cx - 1.65, cx + 1.65, F1 + 0.86, F1 + 1.02, bz0 + 0.04, bz0 + 0.22, 'trim', 'col', 0.06)
+    for sx_ in (-1, 1):
+        bx(min(cx + sx_ * 1.47, cx + sx_ * 1.65), max(cx + sx_ * 1.47, cx + sx_ * 1.65), F1 + 0.86, F1 + 1.02, bz0 + 0.04, zf, 'trim', 'col', 0.06)
+    for (px, pz) in ((cx - 1.3, bz0 + 0.45), (cx + 1.3, bz0 + 0.45)):
+        cyl((px, F1 + 0.12, pz), 0.16, 0.3, 'roof_terra', n=16, r_top=0.2)
+        blob((px, F1 + 0.55, pz), (0.24, 0.22, 0.24), 'leaf_a', 2, int(px * 7), 0.04)
+        for k in range(5):
+            blob((px + 0.15 * math.cos(k * 1.3), F1 + 0.66 + 0.04 * (k % 2), pz + 0.15 * math.sin(k * 1.3)), (0.07, 0.06, 0.07), 'flower_pink', 2, k, 0.0)
+    wall_lamp((cx - 1.25, HF + 2.2, zf), (0, -1))
+    wall_lamp((cx + 1.25, HF + 2.2, zf), (0, -1))
+    # garden wall with rounded coping, ball-topped gate piers, clipped hedges, a little round tree
+    gw = acc('col', 0.06)
+    for (a0, a1) in ((x0 - 0.6, cx - 1.0), (cx + 1.0, x1 + 0.6)):
+        bx(a0, a1, 0.0, 0.62, 39.45, 39.85, 'limestone', a=gw)
+        bx(a0 - 0.05, a1 + 0.05, 0.62, 0.8, 39.38, 39.92, 'trim', 'nc', 0.08)
+    for gx in (cx - 1.15, cx + 1.15):
+        bx(gx - 0.25, gx + 0.25, 0.0, 1.25, 39.4, 39.9, 'limestone', 'col', 0.07)
+        bx(gx - 0.31, gx + 0.31, 1.25, 1.42, 39.34, 39.96, 'trim', 'nc', 0.07)
+        blob((gx, 1.68, 39.65), (0.22, 0.22, 0.22), 'trim', 2, 1, 0.0)
+    bx(cx - 1.0, cx + 1.0, -0.05, 0.05, 39.0, zf - 1.1, 'paving', 'col', 0)
+    for sx_ in (-1, 1):
+        prism(rounded_rect(cx + sx_ * 3.0, 40.6, 1.7, 0.45, 0.4, 6), 0.0, 1.0, 'hedge', 'col', 0.12)
+    tree(cx + 3.3, zf - 2.2, 4.6, 777, sub=3)
+
+
+townhouse(-14.6)
+cottage(0.0)
+villa(14.6)
 
 # ================================================================== markers
 marker('marker__spawn', (0.0, 0.2, 27.0), 'T12345')
