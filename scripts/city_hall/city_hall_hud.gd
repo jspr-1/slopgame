@@ -45,8 +45,8 @@ func set_night(n: bool) -> void:
 
 
 func set_free(free: bool) -> void:
-	if _home:
-		_home.visible = free
+	# no home screen while the City Hall is the whole game (the village menu is archived)
+	pass
 
 
 func _key(at: Vector2, k: String) -> void:

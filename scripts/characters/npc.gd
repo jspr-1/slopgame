@@ -8,7 +8,7 @@ extends Node3D
 enum Mode { SIT, STAND, WALK }
 
 var mode := Mode.STAND
-var body                       # Character (modular kit) or KitBody (ready-made pack)
+var body: KitBody
 var idle_clip := "Idle"
 var route: Array = []          # [{p: Vector3, wait: float, clip: String, face: float (deg, or NAN)}]
 var player: Node3D
@@ -27,7 +27,7 @@ var _steer := Vector3.ZERO
 
 
 func setup(r: Dictionary, m: int, clip := "Idle") -> Npc:
-	body = KitBody.make(r) if r.has("kit") else Character.make(r)
+	body = KitBody.make(r)
 	add_child(body)
 	mode = m
 	idle_clip = clip

@@ -7,39 +7,7 @@ extends Node3D
 const FL := 0.6
 
 # --------------------------------------------------------------- the cast
-const RECEPTION := {"head": "head_B_open", "hair": "hair_bun", "top": "top_cardigan_tee_f", "bottom": "bottom_wide", "shoes": "shoes_flat",
-	"acc": ["acc_glasses_round", "acc_earrings"],
-	"col": {"skin": "#efc19c", "hair": "#4a3226", "top": "#8fb08a", "top2": "#ece0c8", "bottom": "#7a5a48", "shoe": "#c58b56", "trim": "#f2e9d8"}}
-const CLERK_W := {"head": "head_A_closed", "hair": "hair_short", "top": "top_shirt_m", "bottom": "bottom_jeans", "shoes": "shoes_sneaker",
-	"acc": ["acc_watch"], "pat": {"top": ["check", "#f4f6fb", 0.16]},
-	"col": {"skin": "#e2a77f", "hair": "#5a3a26", "top": "#5d8fc4", "bottom": "#3f5f86", "shoe": "#f2f2f2", "sole": "#c58b56", "shoe2": "#1c1c1c", "trim": "#f2f2f2"}}
-const CLERK_E := {"head": "head_B_closed", "hair": "hair_bob", "top": "top_turtleneck_f", "bottom": "bottom_skirt_midi", "shoes": "shoes_sneaker",
-	"pat": {"bottom": ["stripes", "#ffffff", 0.09]},
-	"col": {"skin": "#f6d2b4", "hair": "#1f1a18", "top": "#f2f2f4", "bottom": "#b9d6da", "shoe": "#f4f4f4", "sole": "#2d2d2d", "shoe2": "#dcdce4"}}
-const COMMISSIONER := {"head": "head_C_open", "hair": "hair_quiff", "top": "top_blazer_tie_m", "bottom": "bottom_trousers", "shoes": "shoes_oxford",
-	"acc": ["acc_watch"], "pat": {"top": ["pinstripe", "#4f6390", 0.11], "bottom": ["pinstripe", "#4f6390", 0.11]},
-	"col": {"skin": "#f6d2b4", "hair": "#e3bd72", "top": "#2b3a5c", "top2": "#8fb3cf", "tie": "#7a2a2a", "bottom": "#2b3a5c", "shoe": "#1c1c1c", "sole": "#2a2a2a", "shoe2": "#1c1c1c", "trim": "#2a2a2a", "trim2": "#f2f2f2"}}
-const USHER := {"head": "head_A_closed", "hair": "hair_buzz", "top": "top_blazer_shirt_m", "bottom": "bottom_trousers", "shoes": "shoes_oxford",
-	"acc": ["acc_lanyard", "acc_watch"],
-	"col": {"skin": "#6e4630", "hair": "#1f1a18", "top": "#3a3d48", "top2": "#f4f4f6", "bottom": "#3a3d48", "shoe": "#1c1c1c", "sole": "#2a2a2a", "shoe2": "#1c1c1c", "acc": "#5f9e6e", "trim": "#2a2a2a", "trim2": "#f2f2f2"}}
-const CHAT_A := {"head": "head_B_open", "hair": "hair_ponytail", "top": "top_blazer_tee_f", "bottom": "bottom_trousers", "shoes": "shoes_flat",
-	"acc": ["acc_glasses_square", "acc_earrings"],
-	"col": {"skin": "#f3c9a5", "hair": "#e3bd72", "hair2": "#d4a94e", "top": "#a7c1dc", "top2": "#1d1d22", "bottom": "#a7c1dc", "shoe": "#f4f4f4", "sole": "#e8e8e8", "trim": "#1d1d22"}, "scale": 0.95}
-const CHAT_B := {"head": "head_A_open", "hair": "hair_messy", "top": "top_camp_tee_m", "bottom": "bottom_shorts", "shoes": "shoes_sneaker",
-	"pat": {"top": ["floral", "#ffffff", 0.26]},
-	"col": {"skin": "#e2a77f", "hair": "#1f1a18", "top": "#d8453b", "top2": "#1d1d22", "bottom": "#ddd2c2", "shoe": "#f4f4f4", "sole": "#f0f0f0", "shoe2": "#e0e0e6"}}
-const VISITOR := {"head": "head_A_open", "hair": "hair_curly", "top": "top_hoodie_m", "bottom": "bottom_shorts", "shoes": "shoes_loafer",
-	"acc": ["acc_watch"],
-	"col": {"skin": "#c98b62", "hair": "#3b2a22", "top": "#a27a4e", "bottom": "#d9cbb8", "shoe": "#e8c13d", "sole": "#f4f1ea", "shoe2": "#d9ad2c", "trim": "#2b2b2b", "acc": "#1c1c1c"}}
-const RUNNER := {"head": "head_B_open", "hair": "hair_long", "top": "top_blazer_tee_f", "bottom": "bottom_wide", "shoes": "shoes_boot",
-	"acc": ["acc_folder", "acc_earrings"],
-	"col": {"skin": "#e2a77f", "hair": "#5a3a26", "top": "#d8453b", "top2": "#1d1d22", "bottom": "#6e4c3c", "shoe": "#d9a86a", "sole": "#8a6a48", "acc": "#2f6fb0", "trim": "#f2f2f2"}, "scale": 0.96}
-const STROLLER := {"head": "head_C_closed", "hair": "hair_short", "top": "top_hoodie_m", "bottom": "bottom_joggers", "shoes": "shoes_sneaker",
-	"acc": ["acc_glasses_round"],
-	"col": {"skin": "#82512f", "hair": "#1f1a18", "top": "#f4f4f6", "bottom": "#4f9a63", "shoe": "#f4f4f4", "sole": "#c58b56", "shoe2": "#1c1c1c", "trim": "#c9c9cf"}}
-
-
-# the same cast as ready-made characters from Quaternius' Ultimate Animated Character Pack (CC0)
+# ready-made characters from Quaternius' Ultimate Animated Character Pack (CC0, assets/characters_kit)
 const KIT_CAST := {"reception": {"kit": "Casual2_Female"}, "clerk_w": {"kit": "Casual_Male"}, "clerk_e": {"kit": "Casual3_Female"},
 	"commissioner": {"kit": "Suit_Male"}, "usher": {"kit": "Casual_Bald"}, "chat_a": {"kit": "Suit_Female"},
 	"chat_b": {"kit": "Casual2_Male"}, "visitor": {"kit": "Casual3_Male"}, "runner": {"kit": "Casual_Female"},
@@ -72,7 +40,6 @@ static func stroller_route() -> Array:
 
 
 var player: Node3D
-var kit := ""                  # "" = our modular characters, "quaternius" = the ready-made pack
 var npcs: Array = []
 var walkers: Array = []
 var _chat: Array = []
@@ -80,15 +47,11 @@ var _chat_t := 0.0
 
 
 func _cast() -> Dictionary:
-	if kit == "quaternius":
-		return KIT_CAST
-	return {"reception": RECEPTION, "clerk_w": CLERK_W, "clerk_e": CLERK_E, "commissioner": COMMISSIONER, "usher": USHER,
-		"chat_a": CHAT_A, "chat_b": CHAT_B, "visitor": VISITOR, "runner": RUNNER, "stroller": STROLLER}
+	return KIT_CAST
 
 
-func setup(model: Node3D, p: Node3D, look: Node3D, lineup := false, kit_ := "") -> void:
+func setup(model: Node3D, p: Node3D, look: Node3D, lineup := false) -> void:
 	player = p
-	kit = kit_
 	var c := _cast()
 	var seats := {}
 	for m in model.find_children("seat__*", "Node3D", true, false):

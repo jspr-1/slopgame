@@ -27,12 +27,11 @@ var _shot_wait := 0
 var _shots := []            # review renders: [[out, x, y, z, yaw, pitch, stage, night], ...]
 var _night_t := 0.0
 var people: CityHallPeople
-## who populates the hall: "" = our modular characters, "quaternius" = the ready-made pack (city_hall_kit.tscn)
-@export var people_kit := ""
 var _lineup := false
 
 
 func _ready() -> void:
+	_setup_input()
 	_parse_args()
 	_setup_world()
 	var model: Node3D = load(MODEL).instantiate()
@@ -45,13 +44,12 @@ func _ready() -> void:
 	player.yaw = 0.0
 	_hud = CityHallHud.new()
 	add_child(_hud)
-	_hud.home_pressed.connect(_go_home)
 	set_stage(stage)
 	_apply_time(true)
 	# people last: the hall works even if a character fails to load
 	people = CityHallPeople.new()
 	add_child(people)
-	people.setup(model, player, player.cam, _lineup, people_kit)
+	people.setup(model, player, player.cam, _lineup)
 	set_stage(stage)
 	if "--check-routes" in OS.get_cmdline_user_args():
 		people.check_routes()
@@ -66,12 +64,22 @@ func _ready() -> void:
 			player.set_physics_process(false)
 
 
+func _setup_input() -> void:
+	for b in [["move_forward", [KEY_W, KEY_UP]], ["move_back", [KEY_S, KEY_DOWN]], ["move_left", [KEY_A, KEY_LEFT]],
+			["move_right", [KEY_D, KEY_RIGHT]], ["jump", [KEY_SPACE]], ["sprint", [KEY_SHIFT]]]:
+		if InputMap.has_action(b[0]):
+			continue
+		InputMap.add_action(b[0])
+		for k in b[1]:
+			var ev := InputEventKey.new()
+			ev.physical_keycode = k
+			InputMap.action_add_event(b[0], ev)
+
+
 func _parse_args() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--stage="):
 			stage = clampi(a.substr(8).to_int(), 1, 5)
-		elif a.begins_with("--kit="):
-			people_kit = a.substr(6)
 		elif a == "--lineup":
 			_lineup = true
 		elif a == "--night":
@@ -415,11 +423,6 @@ func _physics_process(delta: float) -> void:
 					mi.transform = Transform3D(b, h - b * h)
 				else:
 					mi.position = leaf[2] * e
-
-
-func _go_home() -> void:
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	get_tree().change_scene_to_file("res://scenes/main.tscn")
 
 
 func _process(_delta: float) -> void:
