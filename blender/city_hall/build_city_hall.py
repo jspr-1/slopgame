@@ -390,40 +390,16 @@ def task_chair(x, z, yaw, y=FL, col='fabric_sage', grp=None, high=False):
     box(P(0, 0.5, 0), (0.6, 1.0, 0.6), 'oak', 'colonly', 0, yaw, grp)
 
 
-def person(x, z, yaw, y=FL, seated=True, outfit='cloth_sage', skin='skin_a', hair='hair_a', seed=0, grp=None, long_hair=False):
-    """A friendly stylised figure of rounded forms, facing +z before yaw."""
-    P = _P(x, y, z, yaw)
-    a = acc('nc', 'smooth', grp)
-    hy = 0.52 if seated else 0.95
-    legs = 'f_grey' if outfit == 'cloth_navy' else 'cloth_navy'
-    if seated:
-        for sx in (-0.11, 0.11):
-            rod(P(sx, hy, -0.05), P(sx, hy, 0.36), 0.075, legs, 8, grp=grp)
-            rod(P(sx, hy, 0.36), P(sx, 0.06, 0.4), 0.065, legs, 8, grp=grp)
-            blob(P(sx, 0.05, 0.46), (0.06, 0.045, 0.11), 'metal_dark', 1, 1, 0.0, a=a)
-    else:
-        for sx in (-0.1, 0.1):
-            rod(P(sx, hy, 0), P(sx, 0.06, 0.02), 0.07, legs, 8, grp=grp)
-            blob(P(sx, 0.05, 0.08), (0.06, 0.045, 0.11), 'metal_dark', 1, 1, 0.0, a=a)
-    blob(P(0, hy + 0.32, 0), (0.2, 0.32, 0.14), outfit, 2, seed, 0.03, a=a)
-    blob(P(0, hy + 0.56, 0.0), (0.23, 0.1, 0.15), outfit, 2, seed + 1, 0.02, a=a)
-    blob(P(0, hy + 0.6, 0.08), (0.07, 0.06, 0.04), 'cloth_cream', 1, 3, 0.0, a=a)
-    for sx in (-1, 1):
-        sh_ = P(sx * 0.22, hy + 0.52, 0.0)
-        el = P(sx * 0.25, hy + 0.26, 0.12 if seated else 0.0)
-        hd = P(sx * 0.13, hy + 0.3, 0.38) if seated else P(sx * 0.24, hy + 0.05, 0.03)
-        rod(sh_, el, 0.06, outfit, 8, grp=grp)
-        rod(el, hd, 0.05, outfit, 8, grp=grp)
-        blob(hd, (0.05, 0.04, 0.06), skin, 1, 2, 0.0, a=a)
-    rod(P(0, hy + 0.6, 0), P(0, hy + 0.72, 0.01), 0.05, skin, 8, grp=grp)
-    blob(P(0, hy + 0.83, 0.02), (0.13, 0.15, 0.13), skin, 2, 5, 0.0, a=a)
-    blob(P(0, hy + 0.92, -0.02), (0.145, 0.1, 0.145), hair, 2, seed + 7, 0.05, a=a)
-    blob(P(0, hy + 0.84, -0.07), (0.14, 0.14, 0.09), hair, 2, seed + 8, 0.05, a=a)
-    if long_hair:
-        blob(P(0, hy + 0.7, -0.08), (0.17, 0.2, 0.1), hair, 2, seed + 9, 0.08, a=a)
-    for sx in (-0.045, 0.045):
-        blob(P(sx, hy + 0.85, 0.135), (0.016, 0.02, 0.01), 'metal_dark', 1, 1, 0.0, a=a)
-    box(P(0, hy + 0.775, 0.137), (0.05, 0.01, 0.01), 'cloth_rust', 'nc', 0, yaw, grp)
+SEATS = []
+
+
+def person(x, z, yaw, y=FL, seated=True, outfit='cloth_sage', skin='skin_a', hair='hair_a', seed=0, grp=None, long_hair=False, tag='seat'):
+    """Where a character sits (or stands): an empty named seat__<tag>__<n>__<yaw deg>. The game puts a
+    modular character there (scripts/characters); facing +z before yaw, like every prop here."""
+    g = grp or lib.CUR['grp']
+    name = 'seat__%s__%d__%d' % (tag, len(SEATS), int(round(math.degrees(yaw))) % 360)
+    SEATS.append(name)
+    marker(name, (x, y, z), g)
 
 
 def binders(x, y, z, yaw, n=6, grp=None):
@@ -485,9 +461,14 @@ def desk_glow(x, z, yaw, w=1.8, d=0.8, y=FL, grp=None, top='ivory'):
             rx, rz = lib.rot_y(px, pz, yaw)
             out.append((x + rx, z + rz))
         return out
-    prism(placed(rounded_rect(0, 0, w / 2 - 0.05, d / 2 - 0.05, 0.16)), y + 0.1, y + 0.72, 'oak', 'col', 0.015, grp)
-    prism(placed(rounded_rect(0, 0, w / 2 - 0.12, d / 2 - 0.12, 0.1)), y, y + 0.1, 'oak_dark', 'nc', 0, grp)
-    prism(placed(rounded_rect(0, 0, w / 2 - 0.1, d / 2 - 0.1, 0.12)), y + 0.02, y + 0.04, 'light_warm', 'nc', 0, grp)
+    # two pedestals with a knee hole between them on the chair side (local -z), and a modesty panel
+    pw = min(0.42, w * 0.25)
+    for sx in (-1, 1):
+        cxp = sx * (w / 2 - 0.05 - pw / 2)
+        prism(placed(rounded_rect(cxp, 0, pw / 2, d / 2 - 0.05, 0.12)), y + 0.1, y + 0.72, 'oak', 'col', 0.015, grp)
+        prism(placed(rounded_rect(cxp, 0, pw / 2 - 0.06, d / 2 - 0.12, 0.08)), y, y + 0.1, 'oak_dark', 'nc', 0, grp)
+        prism(placed(rounded_rect(cxp, 0, pw / 2 - 0.04, d / 2 - 0.1, 0.09)), y + 0.02, y + 0.04, 'light_warm', 'nc', 0, grp)
+    prism(placed(rounded_rect(0, d / 2 - 0.12, w / 2 - 0.08, 0.05, 0.04)), y + 0.22, y + 0.72, 'oak', 'col', 0.012, grp)
     prism(placed(rounded_rect(0, 0, w / 2, d / 2, 0.2)), y + 0.72, y + 0.77, top, 'col', 0.012, grp)
 
 
@@ -1172,7 +1153,7 @@ prism(rounded_rect(0, RZ, 2.2, 0.34, 0.33, 8), FL, FL + 0.1, 'oak_dark', 'nc', 0
 prism(rounded_rect(0, RZ, 2.22, 0.36, 0.34, 8), FL + 0.06, FL + 0.08, 'light_warm', 'nc', 0)
 prism(rounded_rect(0, RZ - 0.55, 2.1, 0.3, 0.2, 6), FL + 0.72, FL + 0.76, 'oak', 'nc', 0.008)
 task_chair(-0.7, RZ - 0.95, 0.0, col='fabric_beige')
-person(-0.7, RZ - 0.9, 0.0, outfit='cloth_sage', skin='skin_b', hair='hair_c', seed=11, long_hair=True)
+person(-0.7, RZ - 0.9, 0.0, outfit='cloth_sage', skin='skin_b', hair='hair_c', seed=11, long_hair=True, tag='reception')
 laptop(0.6, FL + 0.76, RZ - 0.55, 0.0)
 cyl((1.6, FL + 1.08, RZ + 0.1), 0.09, 0.2, 'ivory', n=14, r_top=0.06, cls='nc')
 blob((1.6, FL + 1.38, RZ + 0.1), (0.16, 0.12, 0.16), 'flower_white', 1, 4, 0.2)
@@ -1290,7 +1271,7 @@ for s in (-1, 1):
         mushroom_lamp(xx - 0.45, FL + 0.77, zz - 0.1)
         laptop(xx + 0.25, FL + 0.77, zz - 0.05, 0.0)
     person(s * 8.6, -3.5, 0.0, outfit='cloth_cream' if s > 0 else 'cloth_rust', skin='skin_c' if s > 0 else 'skin_a',
-           hair='hair_b' if s > 0 else 'hair_d', seed=20 + s)
+           hair='hair_b' if s > 0 else 'hair_d', seed=20 + s, tag='openoffice')
     prism(rounded_rect(s * 10.0, -7.0, 1.3, 0.6, 0.5, 8), FL + 0.72, FL + 0.77, 'oak', 'col', 0.01)
     cyl((s * 10.0, FL, -7.0), 0.1, 0.72, 'bronze', n=10, cls='col')
     for (dx, dz, yaw) in ((-0.8, 0.85, math.pi), (0.8, 0.85, math.pi), (-0.8, -0.85, 0.0), (0.8, -0.85, 0.0)):
@@ -1303,8 +1284,8 @@ for s in (-1, 1):
     light('omni', (s * 10.0, 3.6, -7.5), 0.6, 5.0)
 
 # ---------------------------------------------------------------- cross hall and commissioner corridor
-CH = (-12.0, -9.8)
-CORR_X = 1.3
+CH = (-12.8, -9.8)     # cross hall (widened so people can pass)
+CORR_X = 1.85           # corridor half width
 wall('x', CH[0] - 0.4, CH[0], -CX + W, CX - W, FL, SLB,
      [(-CORR_X, CORR_X, FL, SLB, 'open'), (-9.6, -8.4, FL, FL + 2.4, 'open'), (8.4, 9.6, FL, FL + 2.4, 'open')], mat='plaster')
 for x in (-9.0, 9.0):
@@ -1317,13 +1298,13 @@ for s in (-1, 1):
     bx(s * 3.4 - 0.95, s * 3.4 + 0.95, FL + 0.44, FL + 0.52, CH[0] + 0.05, CH[0] + 0.52, 'fabric_sage', 'nc', 0.03)
     bx(s * 3.4 - 1.0, s * 3.4 + 1.0, FL + 0.52, FL + 1.1, CH[0] + 0.0, CH[0] + 0.1, 'fabric_sage', 'nc', 0.03)
 
-OFF_W = 3.7
+OFF_W = 3.45
 OFFICES = [('Planning', -1, 0, 0), ('Public Works', -1, 1, 2), ('Environment', -1, 2, 5),
            ('Finance', 1, 0, 1), ('Community', 1, 1, 3), ('Economy', 1, 2, 4)]
 OUTFITS = [('cloth_sage', 'skin_a', 'hair_a', True), ('cloth_navy', 'skin_b', 'hair_b', False), ('cloth_ochre', 'skin_c', 'hair_b', True),
            ('cloth_cream', 'skin_a', 'hair_d', False), ('cloth_rust', 'skin_b', 'hair_c', True), ('cloth_sage', 'skin_c', 'hair_b', False)]
 CZ0 = CH[0] - 0.4
-OX0, OX1 = 1.45, 6.2
+OX0, OX1 = CORR_X + 0.15, 6.2
 for s in (-1, 1):
     bx(min(s * CORR_X, s * (CORR_X - 0.25)), max(s * CORR_X, s * (CORR_X - 0.25)), SLB - 0.3, SLB, ZN + W, CZ0, 'plaster', 'nc', 0.005)
     bx(min(s * (CORR_X - 0.25), s * (CORR_X - 0.27)), max(s * (CORR_X - 0.25), s * (CORR_X - 0.27)), SLB - 0.2, SLB - 0.16, ZN + W + 0.3, CZ0 - 0.2, 'light_warm', 'nc', 0)
@@ -1362,12 +1343,12 @@ for k, (dept, s, slot, disp) in enumerate(OFFICES):
     cx_ = dxc + s * 0.78
     task_chair(cx_, zc, yaw_desk)
     o = OUTFITS[k]
-    person(cx_, zc, yaw_desk, outfit=o[0], skin=o[1], hair=o[2], seed=40 + k, long_hair=o[3])
+    person(cx_, zc, yaw_desk, outfit=o[0], skin=o[1], hair=o[2], seed=40 + k, long_hair=o[3], tag='office')
     lx, lz = lib.rot_y(0.45, 0.05, yaw_desk)
     laptop(dxc + lx, FL + 0.77, zc + lz, yaw_desk + 0.35 * s)
     lx, lz = lib.rot_y(-0.62, -0.1, yaw_desk)
     mushroom_lamp(dxc + lx, FL + 0.77, zc + lz)
-    tub_chair(s * 2.7, z0 + 0.8, -s * math.pi / 2 - s * 0.5)
+    tub_chair(s * 3.0, z0 + 0.8, -s * math.pi / 2 - s * 0.5)
     xb_ = s * (OX1 - 0.22)
     bx(min(xb_ - s * 0.22, xb_ + s * 0.2), max(xb_ - s * 0.22, xb_ + s * 0.2), FL, FL + 0.75, z0 + 0.3, z1 - 0.3, 'oak', 'col', 0.015)
     display('x', (s * OX1, FL + 2.05, (z0 + z1) / 2), 1.5, 1.0, disp, facing=-s)
@@ -1376,7 +1357,7 @@ for k, (dept, s, slot, disp) in enumerate(OFFICES):
     for zz in (z0 + 1.0, z1 - 1.0):
         downlight(s * 3.8, SLB, zz)
     light('omni', (s * 3.8, 3.5, (z0 + z1) / 2), 0.8, 5.0)
-bx(-1.3, 1.3, FL, FL + 0.5, ZN + W, ZN + W + 0.55, 'ivory', 'col', 0.02)
+bx(-CORR_X, CORR_X, FL, FL + 0.5, ZN + W, ZN + W + 0.55, 'ivory', 'col', 0.02)
 pot(-0.55, ZN + W + 0.3, y=FL + 0.5, r=0.26, h=0.4, kind='olive', tree_h=1.4, seed=130)
 pot(0.6, ZN + W + 0.3, y=FL + 0.5, r=0.2, h=0.32, kind='plant', tree_h=0.5, seed=131)
 

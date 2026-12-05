@@ -26,6 +26,8 @@ var _shot_cam := []
 var _shot_wait := 0
 var _shots := []            # review renders: [[out, x, y, z, yaw, pitch, stage, night], ...]
 var _night_t := 0.0
+var people: CityHallPeople
+var _lineup := false
 
 
 func _ready() -> void:
@@ -39,6 +41,11 @@ func _ready() -> void:
 	var spawn := model.find_child("marker__spawn", true, false) as Node3D
 	player.global_position = spawn.global_position if spawn else Vector3(0, 0.2, 30)
 	player.yaw = 0.0
+	people = CityHallPeople.new()
+	add_child(people)
+	people.setup(model, player, player.cam, _lineup)
+	if "--check-routes" in OS.get_cmdline_user_args():
+		people.check_routes()
 	_hud = CityHallHud.new()
 	add_child(_hud)
 	_hud.home_pressed.connect(_go_home)
@@ -59,6 +66,8 @@ func _parse_args() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--stage="):
 			stage = clampi(a.substr(8).to_int(), 1, 5)
+		elif a == "--lineup":
+			_lineup = true
 		elif a == "--night":
 			night = true
 		elif a.begins_with("--ch-shot="):
@@ -348,6 +357,11 @@ func set_stage(s: int) -> void:
 		var on: bool = str(gname).substr(1).contains(key)
 		g.visible = on
 		g.process_mode = Node.PROCESS_MODE_INHERIT if on else Node.PROCESS_MODE_DISABLED
+	if people:
+		# the hall is staffed once it is built (tiers 3-5)
+		var on := s >= 3 or _lineup
+		people.visible = on
+		people.process_mode = Node.PROCESS_MODE_INHERIT if on else Node.PROCESS_MODE_DISABLED
 	if _hud:
 		_hud.set_stage(s)
 
@@ -372,6 +386,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _physics_process(delta: float) -> void:
 	var pp := player.global_position + Vector3(0, 1.0, 0)
+	var others: Array = people.door_openers() if people and people.visible else []
 	for id in doors:
 		var d: Dictionary = doors[id]
 		var grp: Node3D = d["grp"]
@@ -379,6 +394,9 @@ func _physics_process(delta: float) -> void:
 			continue
 		var c: Vector3 = d["center"]
 		var near := absf(pp.y - c.y) < 2.5 and Vector2(pp.x - c.x, pp.z - c.z).length() < DOOR_RANGE
+		for o: Vector3 in others:
+			if not near and absf(o.y + 1.0 - c.y) < 2.5 and Vector2(o.x - c.x, o.z - c.z).length() < 2.2:
+				near = true
 		var t: float = move_toward(d["t"], 1.0 if near else 0.0, delta * 1.6)
 		if t != d["t"]:
 			d["t"] = t

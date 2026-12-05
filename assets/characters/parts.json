@@ -1,0 +1,719 @@
+{
+ "acc_beanie": {
+  "hides": [],
+  "materials": [
+   "acc"
+  ],
+  "slot": "acc_head",
+  "tris": 3608
+ },
+ "acc_belt": {
+  "hides": [],
+  "materials": [
+   "belt",
+   "metal"
+  ],
+  "slot": "acc",
+  "tris": 880
+ },
+ "acc_bowtie": {
+  "hides": [],
+  "materials": [
+   "tie"
+  ],
+  "slot": "acc_neck",
+  "tris": 388
+ },
+ "acc_bucket": {
+  "hides": [],
+  "materials": [
+   "acc"
+  ],
+  "slot": "acc_head",
+  "tris": 3640
+ },
+ "acc_cap": {
+  "hides": [],
+  "materials": [
+   "acc",
+   "acc2"
+  ],
+  "slot": "acc_head",
+  "tris": 3092
+ },
+ "acc_earrings": {
+  "hides": [],
+  "materials": [
+   "gold"
+  ],
+  "slot": "acc_ears",
+  "tris": 640
+ },
+ "acc_folder": {
+  "hides": [],
+  "materials": [
+   "acc",
+   "paper"
+  ],
+  "slot": "acc_hand",
+  "tris": 288
+ },
+ "acc_glasses_round": {
+  "hides": [],
+  "materials": [
+   "frame",
+   "lens"
+  ],
+  "slot": "acc_face",
+  "tris": 1468
+ },
+ "acc_glasses_square": {
+  "hides": [],
+  "materials": [
+   "frame",
+   "lens"
+  ],
+  "slot": "acc_face",
+  "tris": 1468
+ },
+ "acc_lanyard": {
+  "hides": [],
+  "materials": [
+   "acc",
+   "paper",
+   "skin"
+  ],
+  "slot": "acc_neck",
+  "tris": 556
+ },
+ "acc_watch": {
+  "hides": [],
+  "materials": [
+   "acc",
+   "metal"
+  ],
+  "slot": "acc_wrist",
+  "tris": 442
+ },
+ "body_arms": {
+  "hides": [],
+  "materials": [
+   "skin"
+  ],
+  "slot": "body",
+  "tris": 1872
+ },
+ "body_hands": {
+  "hides": [],
+  "materials": [
+   "skin"
+  ],
+  "slot": "body",
+  "tris": 4248
+ },
+ "body_legs": {
+  "hides": [],
+  "materials": [
+   "skin"
+  ],
+  "slot": "body",
+  "tris": 2400
+ },
+ "body_neck": {
+  "hides": [],
+  "materials": [
+   "skin"
+  ],
+  "slot": "body",
+  "tris": 360
+ },
+ "body_torso_f": {
+  "hides": [],
+  "materials": [
+   "skin"
+  ],
+  "slot": "body",
+  "tris": 1728
+ },
+ "body_torso_m": {
+  "hides": [],
+  "materials": [
+   "skin"
+  ],
+  "slot": "body",
+  "tris": 1728
+ },
+ "bottom_jeans": {
+  "hides": [
+   "body_legs"
+  ],
+  "materials": [
+   "bottom"
+  ],
+  "slot": "bottom",
+  "tris": 5068
+ },
+ "bottom_joggers": {
+  "hides": [
+   "body_legs"
+  ],
+  "materials": [
+   "bottom"
+  ],
+  "slot": "bottom",
+  "tris": 5244
+ },
+ "bottom_shorts": {
+  "hides": [],
+  "materials": [
+   "bottom"
+  ],
+  "slot": "bottom",
+  "tris": 3540
+ },
+ "bottom_skirt": {
+  "hides": [],
+  "materials": [
+   "bottom"
+  ],
+  "slot": "bottom",
+  "tris": 3392
+ },
+ "bottom_skirt_midi": {
+  "hides": [],
+  "materials": [
+   "bottom"
+  ],
+  "slot": "bottom",
+  "tris": 3392
+ },
+ "bottom_trousers": {
+  "hides": [
+   "body_legs"
+  ],
+  "materials": [
+   "bottom"
+  ],
+  "slot": "bottom",
+  "tris": 5668
+ },
+ "bottom_wide": {
+  "hides": [
+   "body_legs"
+  ],
+  "materials": [
+   "bottom"
+  ],
+  "slot": "bottom",
+  "tris": 5780
+ },
+ "hair_bob": {
+  "hides": [],
+  "materials": [
+   "hair"
+  ],
+  "slot": "hair",
+  "tris": 15484
+ },
+ "hair_bun": {
+  "hides": [],
+  "materials": [
+   "hair",
+   "hair2"
+  ],
+  "slot": "hair",
+  "tris": 11052
+ },
+ "hair_buzz": {
+  "hides": [],
+  "materials": [
+   "hair"
+  ],
+  "slot": "hair",
+  "tris": 3384
+ },
+ "hair_curly": {
+  "hides": [],
+  "materials": [
+   "hair"
+  ],
+  "slot": "hair",
+  "tris": 28584
+ },
+ "hair_long": {
+  "hides": [],
+  "materials": [
+   "hair"
+  ],
+  "slot": "hair",
+  "tris": 15484
+ },
+ "hair_messy": {
+  "hides": [],
+  "materials": [
+   "hair"
+  ],
+  "slot": "hair",
+  "tris": 12344
+ },
+ "hair_pixie": {
+  "hides": [],
+  "materials": [
+   "hair"
+  ],
+  "slot": "hair",
+  "tris": 10424
+ },
+ "hair_ponytail": {
+  "hides": [],
+  "materials": [
+   "hair",
+   "hair2"
+  ],
+  "slot": "hair",
+  "tris": 10612
+ },
+ "hair_quiff": {
+  "hides": [],
+  "materials": [
+   "hair"
+  ],
+  "slot": "hair",
+  "tris": 7544
+ },
+ "hair_short": {
+  "hides": [],
+  "materials": [
+   "hair"
+  ],
+  "slot": "hair",
+  "tris": 8504
+ },
+ "head_A_closed": {
+  "hides": [],
+  "materials": [
+   "skin",
+   "eye",
+   "eye_hl",
+   "brow",
+   "mouth"
+  ],
+  "slot": "head",
+  "tris": 8560
+ },
+ "head_A_open": {
+  "hides": [],
+  "materials": [
+   "skin",
+   "eye",
+   "eye_hl",
+   "brow",
+   "mouth",
+   "teeth",
+   "tongue"
+  ],
+  "slot": "head",
+  "tris": 8928
+ },
+ "head_B_closed": {
+  "hides": [],
+  "materials": [
+   "skin",
+   "eye",
+   "eye_hl",
+   "brow",
+   "mouth"
+  ],
+  "slot": "head",
+  "tris": 8752
+ },
+ "head_B_open": {
+  "hides": [],
+  "materials": [
+   "skin",
+   "eye",
+   "eye_hl",
+   "brow",
+   "mouth",
+   "teeth",
+   "tongue"
+  ],
+  "slot": "head",
+  "tris": 9120
+ },
+ "head_C_closed": {
+  "hides": [],
+  "materials": [
+   "skin",
+   "eye",
+   "eye_hl",
+   "brow",
+   "mouth"
+  ],
+  "slot": "head",
+  "tris": 8560
+ },
+ "head_C_open": {
+  "hides": [],
+  "materials": [
+   "skin",
+   "eye",
+   "eye_hl",
+   "brow",
+   "mouth",
+   "teeth",
+   "tongue"
+  ],
+  "slot": "head",
+  "tris": 8928
+ },
+ "shoes_boot": {
+  "hides": [],
+  "materials": [
+   "shoe",
+   "sole"
+  ],
+  "slot": "shoes",
+  "tris": 7232
+ },
+ "shoes_flat": {
+  "hides": [],
+  "materials": [
+   "shoe",
+   "sole"
+  ],
+  "slot": "shoes",
+  "tris": 7232
+ },
+ "shoes_loafer": {
+  "hides": [],
+  "materials": [
+   "shoe",
+   "sole",
+   "shoe2"
+  ],
+  "slot": "shoes",
+  "tris": 7160
+ },
+ "shoes_oxford": {
+  "hides": [],
+  "materials": [
+   "shoe",
+   "sole",
+   "shoe2"
+  ],
+  "slot": "shoes",
+  "tris": 8200
+ },
+ "shoes_runner": {
+  "hides": [],
+  "materials": [
+   "shoe",
+   "sole",
+   "shoe2"
+  ],
+  "slot": "shoes",
+  "tris": 8656
+ },
+ "shoes_sneaker": {
+  "hides": [],
+  "materials": [
+   "shoe",
+   "sole",
+   "shoe2"
+  ],
+  "slot": "shoes",
+  "tris": 8656
+ },
+ "shoes_workboot": {
+  "hides": [],
+  "materials": [
+   "shoe",
+   "sole",
+   "shoe2"
+  ],
+  "slot": "shoes",
+  "tris": 8272
+ },
+ "top_blazer_shirt_f": {
+  "hides": [
+   "body_torso_m",
+   "body_torso_f",
+   "body_arms"
+  ],
+  "materials": [
+   "top",
+   "top2",
+   "trim2",
+   "trim"
+  ],
+  "slot": "top",
+  "tris": 11368
+ },
+ "top_blazer_shirt_m": {
+  "hides": [
+   "body_torso_m",
+   "body_torso_f",
+   "body_arms"
+  ],
+  "materials": [
+   "top",
+   "top2",
+   "trim2",
+   "trim"
+  ],
+  "slot": "top",
+  "tris": 11368
+ },
+ "top_blazer_tee_f": {
+  "hides": [
+   "body_torso_m",
+   "body_torso_f",
+   "body_arms"
+  ],
+  "materials": [
+   "top",
+   "top2",
+   "trim"
+  ],
+  "slot": "top",
+  "tris": 10736
+ },
+ "top_blazer_tee_m": {
+  "hides": [
+   "body_torso_m",
+   "body_torso_f",
+   "body_arms"
+  ],
+  "materials": [
+   "top",
+   "top2",
+   "trim"
+  ],
+  "slot": "top",
+  "tris": 10736
+ },
+ "top_blazer_tie_m": {
+  "hides": [
+   "body_torso_m",
+   "body_torso_f",
+   "body_arms"
+  ],
+  "materials": [
+   "top",
+   "top2",
+   "tie",
+   "trim"
+  ],
+  "slot": "top",
+  "tris": 10932
+ },
+ "top_camp_tee_f": {
+  "hides": [
+   "body_torso_m",
+   "body_torso_f"
+  ],
+  "materials": [
+   "top",
+   "top2"
+  ],
+  "slot": "top",
+  "tris": 8280
+ },
+ "top_camp_tee_m": {
+  "hides": [
+   "body_torso_m",
+   "body_torso_f"
+  ],
+  "materials": [
+   "top",
+   "top2"
+  ],
+  "slot": "top",
+  "tris": 8280
+ },
+ "top_cardigan_tee_f": {
+  "hides": [
+   "body_torso_m",
+   "body_torso_f",
+   "body_arms"
+  ],
+  "materials": [
+   "top",
+   "top2",
+   "trim"
+  ],
+  "slot": "top",
+  "tris": 10104
+ },
+ "top_hoodie_f": {
+  "hides": [
+   "body_torso_m",
+   "body_torso_f",
+   "body_arms"
+  ],
+  "materials": [
+   "top",
+   "trim"
+  ],
+  "slot": "top",
+  "tris": 7760
+ },
+ "top_hoodie_m": {
+  "hides": [
+   "body_torso_m",
+   "body_torso_f",
+   "body_arms"
+  ],
+  "materials": [
+   "top",
+   "trim"
+  ],
+  "slot": "top",
+  "tris": 7760
+ },
+ "top_longsleeve_f": {
+  "hides": [
+   "body_torso_m",
+   "body_torso_f",
+   "body_arms"
+  ],
+  "materials": [
+   "top"
+  ],
+  "slot": "top",
+  "tris": 6128
+ },
+ "top_longsleeve_m": {
+  "hides": [
+   "body_torso_m",
+   "body_torso_f",
+   "body_arms"
+  ],
+  "materials": [
+   "top"
+  ],
+  "slot": "top",
+  "tris": 6128
+ },
+ "top_polo_m": {
+  "hides": [
+   "body_torso_m",
+   "body_torso_f"
+  ],
+  "materials": [
+   "top",
+   "trim"
+  ],
+  "slot": "top",
+  "tris": 5080
+ },
+ "top_shirt_f": {
+  "hides": [
+   "body_torso_m",
+   "body_torso_f",
+   "body_arms"
+  ],
+  "materials": [
+   "top",
+   "trim"
+  ],
+  "slot": "top",
+  "tris": 7504
+ },
+ "top_shirt_m": {
+  "hides": [
+   "body_torso_m",
+   "body_torso_f",
+   "body_arms"
+  ],
+  "materials": [
+   "top",
+   "trim"
+  ],
+  "slot": "top",
+  "tris": 7576
+ },
+ "top_shirt_short_m": {
+  "hides": [
+   "body_torso_m",
+   "body_torso_f"
+  ],
+  "materials": [
+   "top",
+   "trim"
+  ],
+  "slot": "top",
+  "tris": 5632
+ },
+ "top_sweater_f": {
+  "hides": [
+   "body_torso_m",
+   "body_torso_f",
+   "body_arms"
+  ],
+  "materials": [
+   "top"
+  ],
+  "slot": "top",
+  "tris": 6896
+ },
+ "top_sweater_m": {
+  "hides": [
+   "body_torso_m",
+   "body_torso_f",
+   "body_arms"
+  ],
+  "materials": [
+   "top"
+  ],
+  "slot": "top",
+  "tris": 6896
+ },
+ "top_tee_f": {
+  "hides": [
+   "body_torso_m",
+   "body_torso_f"
+  ],
+  "materials": [
+   "top"
+  ],
+  "slot": "top",
+  "tris": 4688
+ },
+ "top_tee_m": {
+  "hides": [
+   "body_torso_m",
+   "body_torso_f"
+  ],
+  "materials": [
+   "top"
+  ],
+  "slot": "top",
+  "tris": 4688
+ },
+ "top_turtleneck_f": {
+  "hides": [
+   "body_torso_m",
+   "body_torso_f",
+   "body_arms"
+  ],
+  "materials": [
+   "top"
+  ],
+  "slot": "top",
+  "tris": 7464
+ },
+ "top_turtleneck_m": {
+  "hides": [
+   "body_torso_m",
+   "body_torso_f",
+   "body_arms"
+  ],
+  "materials": [
+   "top"
+  ],
+  "slot": "top",
+  "tris": 7464
+ }
+}
