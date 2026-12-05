@@ -80,6 +80,8 @@ func _make_biz(id: String, type: String) -> Dictionary:
 		return {}
 	var d := {"type": type}
 	var side := 3.4 if type != "store" else 6.4
+	if id == "warehouse":
+		side = -3.7   # the truck bay is in front of the roll-up door, the dock on the right
 	var sign_at := Props.find_free(f["door"] + f["t"] * side + f["n"] * 0.4, Vector3(1.5, 2.9, 0.2), f["t"], f["yaw"])
 	var root := _node_at(sign_at, f["yaw"])
 	Props.add("business sign", sign_at, Vector3(1.5, 2.9, 0.2), f["yaw"], root)
@@ -119,7 +121,7 @@ func _make_biz(id: String, type: String) -> Dictionary:
 	d["lively"] = lively
 	# strategy A-frame by the door
 	if type in Council.HAS_STRATEGY:
-		var sp: Vector3 = Props.find_free(f["door"] - f["t"] * (2.4 if type != "store" else 4.0) + f["n"] * 0.2, Vector3(0.95, 1.2, 0.55), f["t"], f["yaw"])
+		var sp: Vector3 = Props.find_free(f["door"] - f["t"] * ({"store": 4.0, "warehouse": -3.4}.get(id, 2.4)) + f["n"] * 0.2, Vector3(0.95, 1.2, 0.55), f["t"], f["yaw"])
 		var st := _node_at(sp, f["yaw"])
 		Props.add("a-frame", sp, Vector3(0.95, 1.2, 0.55), f["yaw"], st)
 		Build.box(st, Vector3(0.9, 1.1, 0.06), Vector3(0, 0.55, 0.18), Color("2c3e50"), false, Vector3(-0.3, 0, 0))

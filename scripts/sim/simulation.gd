@@ -51,6 +51,7 @@ var council: CouncilSim
 var people: PeopleSim
 var builder: BuilderSim
 var politics: PoliticsSim
+var cargo: CargoSim
 
 
 func _ready() -> void:
@@ -71,6 +72,7 @@ func _ready() -> void:
 	infra = InfraSim.new(self)
 	infra.setup()
 	BUILD_COSTS["transport_hub"] = Region.HUB_COST
+	cargo = CargoSim.new(self)
 	region = RegionSim.new(self)
 	region.setup()
 	council = CouncilSim.new(self)
@@ -260,6 +262,7 @@ func _hour_tick(h: int) -> void:
 	_count_present()
 	_produce(h)
 	builder.hour_tick(h)
+	_fleet_tick()
 	if h >= 6 and h <= 20:
 		_store_restock()
 		_bakery_supply()
@@ -338,20 +341,85 @@ func _visible(v: Dictionary) -> bool:
 	return v["loc"] in ["", "park", "store", "protest", "picket"]
 
 
-## People with a body walk along the roads; the rest (far from every mayor) get there at once.
+## People with a body walk along the roads and in and out through doors; the rest (far from
+## every mayor) get there at once.
 func _go(v: Dictionary, place: String, purpose: String, target = null) -> void:
+	var prev: String = v["loc"]
 	var to: Vector3 = target if target != null else doors.get(place, Layout.EDGE_EAST)
 	v["dest"] = place
 	v["purpose"] = purpose
 	v["loc"] = ""
+	if purpose == "shop" and place == "store":
+		v["slot"] = _store_slot(v)
 	if not v.get("body", false):
 		v["path"] = PackedVector3Array([to])
 		v["pi"] = 1
 		v["pos"] = to
 		_arrive(v)
 		return
-	v["path"] = Layout.route(graph, v["pos"], to, v["lane"])
+	var pts := PackedVector3Array()
+	# out through the door they went in by
+	var out_w := walk_of(prev) if prev != "" else PackedVector3Array()
+	if out_w.size() >= 2:
+		var inside: Vector3 = v["pos"] if prev == "store" else out_w[out_w.size() - 1]
+		pts.append(inside)
+		for k in range(out_w.size() - 2, -1, -1):
+			pts.append(out_w[k])
+		v["pos"] = inside
+	else:
+		pts.append(v["pos"])
+	var in_w := walk_of(place) if target == null else PackedVector3Array()
+	var goal: Vector3 = in_w[0] if in_w.size() > 0 else to
+	var r := Layout.route(graph, pts[pts.size() - 1], goal, v["lane"])
+	for k in range(1, r.size()):
+		pts.append(r[k])
+	for k in range(1, in_w.size()):
+		pts.append(in_w[k])
+	if purpose == "shop" and place == "store":
+		pts.append(_store_spot(int(v["slot"])))
+	elif v.get("job", "") == "store" and place == "store":
+		pts.append(_staff_spot(v))
+	v["path"] = pts
 	v["pi"] = 1
+
+
+var _walk_cache := {}
+
+
+## The walk in through a place's door, outside to inside (empty if it has none).
+func walk_of(place: String) -> PackedVector3Array:
+	var kind := place_kind(place)
+	var key := place + "|" + kind
+	if not _walk_cache.has(key):
+		_walk_cache[key] = Entrances.walk(place, kind) if kind != "" else PackedVector3Array()
+	return _walk_cache[key]
+
+
+## Shoppers queue inside the shop: three rows to the right of the till, then along the aisle.
+func _store_slot(v: Dictionary) -> int:
+	var used := {}
+	for o in villagers:
+		if o != v and o.has("slot") and (o["loc"] == "store" or (o["loc"] == "" and o["dest"] == "store" and o["purpose"] == "shop")):
+			used[int(o["slot"])] = true
+	var i := 0
+	while used.has(i):
+		i += 1
+	return i
+
+
+func _store_spot(slot: int) -> Vector3:
+	var local: Vector3
+	if slot < 18:
+		local = Vector3(-3.4 + (slot % 6) * 0.8, 0, 3.4 - int(slot / 6) * 0.95)
+	else:
+		var k := slot - 18
+		local = Vector3(-1.6 + (k % 5) * 0.8, 0, 0.6 - (int(k / 5) % 5) * 1.0)
+	return Entrances.xf(Layout.STORE) * local
+
+
+func _staff_spot(v: Dictionary) -> Vector3:
+	var spots := [Vector3(-5.5, 0, 2.3), Vector3(4.8, 0, -1.5), Vector3(-4.8, 0, -3.0)]
+	return Entrances.xf(Layout.STORE) * (spots[int(v["id"]) % spots.size()] as Vector3)
 
 
 func _move_villagers(delta: float) -> void:
@@ -389,14 +457,15 @@ func _arrive(v: Dictionary) -> void:
 			var wp := people.workplace(v)
 			v["loc"] = wp if wp != "" else v["home"]
 		"shop":
-			var queue := _store_queue
+			var queue: int = v.get("slot", _store_queue)
 			_store_queue += 1
 			v["loc"] = "store"
 			_shop(v)
 			v["wait_until"] = minutes + 12.0 + queue * 2.0
-			var door: Vector3 = doors["store"]
-			v["pos"] = door + Vector3(1.6 + (queue % 8) * 0.85, 0, -0.9 + int(queue / 8) * 0.8)
-			v["yaw"] = -PI / 2
+			if v.get("body", false):
+				v["yaw"] = Layout.STORE["rot"] - PI / 2   # facing the till
+			else:
+				v["pos"] = _store_spot(queue)
 		"stroll":
 			v["loc"] = "park"
 			v["wait_until"] = minutes + rng.randf_range(25.0, 80.0)
@@ -753,7 +822,7 @@ func _ship_to_depot(b: Dictionary, goods: Array) -> void:
 			cargo[g] = q
 			b["stock"][g] -= q
 	if not cargo.is_empty():
-		_spawn_truck(doors[b["id"]], doors["warehouse"], 1, cargo, "sell_to_depot", {"seller": b["id"]})
+		_spawn_truck(b["id"], "warehouse", 1, cargo, "sell_to_depot", {"seller": b["id"]})
 
 
 func depot_buy_price(g: String) -> float:
@@ -800,7 +869,8 @@ func _store_restock() -> void:
 	if not local_cargo.is_empty():
 		for g in local_cargo:
 			_inc(st["pending"], g, local_cargo[g])
-		_spawn_truck(doors["warehouse"], doors["store"], 1, local_cargo, "deliver", {"to": "store"})
+		var sk := _delivery_kind("store")
+		_spawn_truck(_delivery_from(sk), "store", sk, local_cargo, "deliver", {"to": "store"})
 	if not import_cargo.is_empty():
 		var what := region.auto_import("store", import_cargo)
 		if what != "":
@@ -827,13 +897,32 @@ func _bakery_supply() -> void:
 			wh["stock"]["wheat"] -= q
 			_inc(wh["sold_today"], "wheat", q)
 			_inc(b["pending"], "wheat", q)
-			_spawn_truck(doors["warehouse"], doors[b["id"]], 1, {"wheat": q}, "deliver", {"to": b["id"]})
+			var bk := _delivery_kind(b["id"])
+			_spawn_truck(_delivery_from(bk), b["id"], bk, {"wheat": q}, "deliver", {"to": b["id"]})
 			need -= q
 		if need > 0.0:
 			var ip: float = IMPORT["wheat"]
 			var qi := minf(need, floorf((b["cash"] - 40.0) / ip))
 			if qi > 0.0:
 				region.auto_import(b["id"], {"wheat": qi})
+
+
+## Who carries a delivery from the depot: a free cargo company vehicle (it charges a fee), else the depot's truck.
+func _delivery_kind(dest: String, want := "") -> int:
+	var k := cargo.local_kind(dest, want)
+	if k == 0:
+		return 1
+	cargo.charge(dest, k)
+	return k
+
+
+## Cargo company vehicles carry the depot's goods out from the hub's own docks.
+func _delivery_from(kind: int) -> String:
+	if Cargo.is_cargo_kind(kind):
+		var hub := region.hub_biz()
+		if not hub.is_empty():
+			return hub["id"]
+	return "warehouse"
 
 
 func _update_cost(b: Dictionary, g: String, q: float, p: float) -> void:
@@ -902,6 +991,7 @@ func _construction() -> void:
 				biz[id] = region.make_hub(id, dev)
 				council.set_strategy(biz[id], "balanced", "")
 				_assign_jobs()
+				_fleet_tick()
 				add_event("Transport Hub ready  (%s)" % id, "scissors")
 				continue
 			match l["kind"]:
@@ -928,53 +1018,369 @@ func _construction() -> void:
 
 
 # ---------------------------------------------------------------- trucks
+# A truck drives road to road, lines up beside a bay, pulls (or backs) in, unloads, then goes
+# on: to its next stop, back to its base, into a garage, or off down the highway. Depot trucks
+# come out of the depot's roll-up door; hub trucks and builder vans park in their yards.
 
-func _spawn_truck(from: Vector3, to: Vector3, kind: int, cargo: Dictionary, on_arrive: String, info: Dictionary) -> void:
-	var path := Layout.route(graph, from, to, 1.8)
-	trucks.append({"id": next_id, "path": path, "i": 1, "pos": from, "yaw": 0.0, "kind": kind, "cargo": cargo, "arrive": on_arrive, "info": info})
-	next_id += 1
+const TRUCK_DWELL := 6.0              # game minutes at a bay to load or unload
+var _bay_users := {}                  # "place#idx" -> truck id
+var _bay_cache := {}                  # "place|kind" -> bays (world)
+
+
+## The kind of building at a place, as Entrances knows it.
+func place_kind(id: String) -> String:
+	if id in ["office", "store", "warehouse", "farm", Builder.ID]:
+		return id
+	if id.begins_with("h") and doors.has(id):
+		return "house"
+	for l in lots:
+		if l["id"] == id:
+			return l["kind"]
+	return ""
+
+
+func place_bays(id: String) -> Array:
+	var kind := place_kind(id)
+	var key := id + "|" + kind
+	if not _bay_cache.has(key):
+		_bay_cache[key] = Cargo.bays(id) if kind == "transport_hub" else Entrances.bays(id, kind)
+	return _bay_cache[key]
+
+
+## Sends a truck from one place to another. A place is a building or lot id, or a point
+## (the edge of town, a road job). Returns the truck's id.
+func _spawn_truck(from, to, kind: int, cargo: Dictionary, on_arrive: String, info: Dictionary) -> int:
+	var home = _truck_home(kind, from, to)
+	var legs := [to]
+	var start = from
+	if from is String and not (home is String and from == home):
+		# goods to pick up: a truck comes for them from its base (or from the highway)
+		legs = [from, to]
+		start = home
+	var t := {}
+	if start is String:
+		t = _parked_at(start, kind)
+	if t.is_empty():
+		t = {"id": next_id, "kind": kind, "pos": Vector3.ZERO, "yaw": 0.0, "path": PackedVector3Array(), "i": 0, "rev": {}, "at": {}}
+		next_id += 1
+		if start is String:
+			_truck_at_base(t, start)
+		else:
+			t["pos"] = start
+		trucks.append(t)
+	t.merge({"cargo": cargo, "arrive": on_arrive, "info": info, "legs": legs, "job": to, "home": home, "done_job": false, "stage": "go"}, true)
+	_truck_next(t)
+	return t["id"]
+
+
+func _truck_home(kind: int, from, to):
+	match kind:
+		1:
+			return "warehouse"
+		4:
+			return Builder.ID
+		3, 5, 6, 7, 8:
+			var hub := region.hub_biz()
+			if not hub.is_empty():
+				return hub["id"]
+	if to is Vector3:
+		return to
+	if from is Vector3:
+		return from
+	return Layout.EDGE_EAST
+
+
+## Puts a new truck at its base: inside the garage if there is one, else in a free bay.
+func _truck_at_base(t: Dictionary, place: String) -> void:
+	if Cargo.is_cargo_kind(t["kind"]) and Cargo.levels.has(place):
+		if not cargo.at_base(t, place):
+			t["pos"] = Cargo.xf(place) * Vector3(0, 0, 4.0)
+		return
+	var bays := place_bays(place)
+	if bays.is_empty():
+		t["pos"] = doors.get(place, Layout.EDGE_EAST)
+		return
+	var idx := _pick_bay(place, t["id"])
+	var b: Dictionary = bays[idx]
+	t["yaw"] = b["yaw"]
+	if b["garage"] != null:
+		t["pos"] = b["garage"]
+		t["at"] = {"place": place, "idx": idx, "bay": b, "inside": true}
+	else:
+		t["pos"] = b["pos"]
+		t["at"] = {"place": place, "idx": idx, "bay": b}
+
+
+func _parked_at(place: String, kind: int) -> Dictionary:
+	for t in trucks:
+		if t.get("stage", "") == "park" and t["kind"] == kind and t["at"].get("place", "") == place:
+			return t
+	return {}
+
+
+func _bay_key(place: String, idx: int) -> String:
+	return "%s#%d" % [place, idx]
+
+
+## A free bay at a place (the least busy one if all are taken).
+func _pick_bay(place: String, tid: int) -> int:
+	var n := place_bays(place).size()
+	var load := []
+	load.resize(n)
+	load.fill(0)
+	for i in n:
+		var u: int = _bay_users.get(_bay_key(place, i), -1)
+		if u >= 0 and u != tid:
+			load[i] += 1
+	for o in trucks:
+		if o["id"] != tid and o.get("target", {}).get("place", "") == place:
+			load[int(o["target"]["idx"])] += 1
+	var best := 0
+	for i in n:
+		if load[i] < load[best]:
+			best = i
+	return best
+
+
+func _release_bay(t: Dictionary) -> void:
+	var at: Dictionary = t["at"]
+	if at.is_empty():
+		return
+	var key := _bay_key(at["place"], at["idx"])
+	if _bay_users.get(key, -1) == t["id"]:
+		_bay_users.erase(key)
+	t["at"] = {}
+
+
+## Starts the truck toward its next stop, or wraps up when there is none.
+func _truck_next(t: Dictionary) -> void:
+	if Cargo.is_cargo_kind(t["kind"]):
+		cargo.truck_next(t)
+		return
+	if (t["legs"] as Array).is_empty():
+		_truck_finish(t)
+		return
+	var dest = t["legs"].pop_front()
+	var pts := PackedVector3Array([t["pos"]])
+	var rev := {}
+	var at: Dictionary = t["at"]
+	if not at.is_empty():
+		var b: Dictionary = at["bay"]
+		if at.get("inside", false):
+			pts.append(b["pos"])
+		if b["curb"]:
+			pts.append(b["exit"])
+		else:
+			pts.append(b["pre"])
+			if not b["back"]:
+				rev[pts.size() - 1] = true   # nosed in, so it backs out
+	_release_bay(t)
+	t["dest"] = dest
+	t["target"] = {}
+	var goal: Vector3
+	if dest is String and not place_bays(dest).is_empty():
+		var idx := _pick_bay(dest, t["id"])
+		t["target"] = {"place": dest, "idx": idx}
+		goal = place_bays(dest)[idx]["pre"]
+	elif dest is String:
+		goal = doors.get(dest, Layout.EDGE_EAST)
+	else:
+		goal = dest
+	var r := Layout.route(graph, pts[pts.size() - 1], goal, 1.8)
+	for k in range(1, r.size()):
+		pts.append(r[k])
+	t["path"] = pts
+	t["i"] = 1
+	t["rev"] = rev
+	t["stage"] = "go"
+
+
+func _truck_finish(t: Dictionary) -> void:
+	var at: Dictionary = t["at"]
+	if not at.is_empty() and at["place"] != "" and t["home"] is String and at["place"] == t["home"]:
+		if Entrances.BASES.get(at["place"], "") == "garage" and at["bay"]["garage"] != null:
+			_truck_enter(t, at["bay"])
+		else:
+			t["stage"] = "park"
+		return
+	if at.is_empty() and (t["pos"].distance_to(Layout.EDGE_EAST) < 4.0 or t["pos"].distance_to(Layout.EDGE_WEST) < 4.0):
+		t["stage"] = "gone"
+		return
+	t["legs"] = [t["home"]]
+	_truck_next(t)
+
+
+## Backs (or drives) in through the roll-up door and is gone once inside.
+func _truck_enter(t: Dictionary, b: Dictionary) -> void:
+	t["path"] = PackedVector3Array([t["pos"], b["garage"]])
+	t["i"] = 1
+	t["rev"] = {1: b["back"]}
+	t["stage"] = "enter"
+
+
+## Lets a truck that waits on a job (a crew van at a site) go on to a place.
+func truck_release(id: int, to) -> bool:
+	for t in trucks:
+		if t["id"] == id and t["stage"] == "hold":
+			t["legs"] = [to]
+			_truck_next(t)
+			return true
+	return false
 
 
 func _move_trucks(delta: float) -> void:
 	var step := 10.0 * delta * clampf(speed, 1.0, 6.0)
 	var done := []
 	for t in trucks:
-		var path: PackedVector3Array = t["path"]
-		var i: int = t["i"]
-		var pos: Vector3 = t["pos"]
-		var remaining := step
-		while remaining > 0.0 and i < path.size():
-			var to := path[i] - pos
-			var d := to.length()
-			if d <= remaining:
-				pos = path[i]
-				remaining -= d
-				i += 1
-			else:
-				pos += to / d * remaining
-				t["yaw"] = lerp_angle(t["yaw"], atan2(to.x, to.z), 0.25)
-				remaining = 0.0
-		t["pos"] = pos
-		t["i"] = i
-		if i >= path.size():
-			if not t.get("arrived", false):
-				t["arrived"] = true
-				_truck_arrived(t)
-				if not t["arrive"] in ["sell_to_depot", "deliver"] or path.size() < 2:
-					done.append(t)
-					continue
-				t["dwell_until"] = minutes + 8.0
-				var q := 0
-				for o in trucks:
-					if o != t and o.get("arrived", false) and o["path"].size() > 0 and o["path"][o["path"].size() - 1].distance_to(path[path.size() - 1]) < 1.0:
-						q += 1
-				if q > 0:
-					var d := (path[path.size() - 1] - path[path.size() - 2]).normalized()
-					t["pos"] = path[path.size() - 1] - d * 7.5 * q
-			elif minutes >= t["dwell_until"]:
-				done.append(t)
+		match t["stage"]:
+			"go", "dock", "enter":
+				if (cargo.drive(t, step) if Cargo.is_cargo_kind(t["kind"]) else _drive(t, step)):
+					_truck_reached(t)
+			"dwell":
+				if not Cargo.is_cargo_kind(t["kind"]):
+					t["yaw"] = lerp_angle(t["yaw"], t["at"]["bay"]["yaw"], 0.2)
+				if minutes >= t["until"]:
+					_truck_next(t)
+			"wait":
+				var tg: Dictionary = t["target"]
+				if not _bay_users.has(_bay_key(tg["place"], tg["idx"])):
+					_truck_dock(t)
+			"park", "hold":
+				if not t["at"].is_empty():
+					t["yaw"] = lerp_angle(t["yaw"], t["at"]["bay"]["yaw"], 0.2)
+		if t["stage"] == "gone":
+			done.append(t)
 	for t in done:
+		_release_bay(t)
 		trucks.erase(t)
+
+
+## Moves a truck along its path. Reversed stretches keep the nose pointing away. True at the end.
+func _drive(t: Dictionary, step: float) -> bool:
+	var path: PackedVector3Array = t["path"]
+	var i: int = t["i"]
+	var pos: Vector3 = t["pos"]
+	var remaining := step
+	while remaining > 0.0 and i < path.size():
+		var to := path[i] - pos
+		var d := to.length()
+		if d > 0.01:
+			var yaw := atan2(to.x, to.z) + (PI if t["rev"].get(i, false) else 0.0)
+			t["yaw"] = lerp_angle(t["yaw"], yaw, 0.25)
+		if d <= remaining:
+			pos = path[i]
+			remaining -= d
+			i += 1
+		else:
+			pos += to / d * remaining
+			remaining = 0.0
+	t["pos"] = pos
+	t["i"] = i
+	return i >= path.size()
+
+
+func _truck_dock(t: Dictionary) -> void:
+	if Cargo.is_cargo_kind(t["kind"]):
+		cargo.truck_dock(t)
+		return
+	var tg: Dictionary = t["target"]
+	var b: Dictionary = place_bays(tg["place"])[tg["idx"]]
+	_bay_users[_bay_key(tg["place"], tg["idx"])] = t["id"]
+	t["path"] = PackedVector3Array([t["pos"], b["pos"]])
+	t["i"] = 1
+	t["rev"] = {1: b["back"]}
+	t["stage"] = "dock"
+
+
+func _truck_reached(t: Dictionary) -> void:
+	match t["stage"]:
+		"enter":
+			t["stage"] = "gone"
+			return
+		"go":
+			var tg: Dictionary = t["target"]
+			if not tg.is_empty():
+				var busy: int = _bay_users.get(_bay_key(tg["place"], tg["idx"]), -1)
+				if busy >= 0 and busy != t["id"]:
+					# bay taken: wait in line behind it
+					var b: Dictionary = place_bays(tg["place"])[tg["idx"]]
+					var q := 0
+					for o in trucks:
+						if o != t and o["stage"] == "wait" and o["target"].get("place", "") == tg["place"]:
+							q += 1
+					var back: Vector3 = (b["pre"] - b["pos"]).normalized()
+					if q > 0:
+						t["pos"] = b["pre"] + back * 7.5 * q
+					t["stage"] = "wait"
+					return
+				_truck_dock(t)
+				return
+			# a point, not a bay
+			t["at"] = {}
+			_truck_job(t)
+		"dock":
+			var tg2: Dictionary = t["target"]
+			t["at"] = {"place": tg2["place"], "idx": tg2["idx"], "bay": place_bays(tg2["place"])[tg2["idx"]]}
+			t["target"] = {}
+			_truck_job(t)
+
+
+## At a stop: unload if this is the job, then wait a while (or hold, for a crew on site).
+func _truck_job(t: Dictionary) -> void:
+	var dest = t["dest"]
+	var job = t["job"]
+	var is_job := false
+	if dest is String and job is String:
+		is_job = dest == job
+	elif dest is Vector3 and job is Vector3:
+		is_job = dest.distance_to(job) < 0.5
+	if is_job and not t["done_job"]:
+		t["done_job"] = true
+		_truck_arrived(t)
+		if t["arrive"] == "crew":
+			t["stage"] = "hold"
+			return
+	elif dest is String and t["home"] is String and dest == t["home"] and (t["legs"] as Array).is_empty():
+		_truck_finish(t)   # back at base, nothing to unload
+		return
+	if t["at"].is_empty():
+		_truck_next(t)
+		return
+	t["stage"] = "dwell"
+	t["until"] = minutes + TRUCK_DWELL
+
+
+## Keeps the hub's parked trucks in step with the trucks it has free.
+func _fleet_tick() -> void:
+	var hub := region.hub_biz()
+	if hub.is_empty():
+		return
+	if hub.has("fleet"):
+		cargo.fleet_tick()
+		return
+	var id: String = hub["id"]
+	var want := mini(region.hub_free(), place_bays(id).size())
+	var mine := trucks.filter(func(t): return t["kind"] == 3 and t["stage"] in ["park", "dock", "go", "wait"] and (t["at"].get("place", "") == id or t.get("dest", "") is String and t.get("dest", "") == id))
+	if mine.size() < want:
+		var t := {"id": next_id, "kind": 3, "pos": Vector3.ZERO, "yaw": 0.0, "path": PackedVector3Array(), "i": 0, "rev": {}, "at": {},
+			"cargo": {}, "arrive": "noop", "info": {}, "legs": [id], "job": id, "home": id, "done_job": true, "stage": "go"}
+		next_id += 1
+		_truck_at_base(t, id)
+		trucks.append(t)
+		if t["at"].get("inside", false):
+			_truck_next(t)   # rolls out of the garage into a bay
+		else:
+			_bay_users[_bay_key(id, t["at"]["idx"])] = t["id"]
+			t["legs"] = []
+			t["stage"] = "park"
+	elif mine.size() > want:
+		for t2 in mine:
+			if t2["stage"] == "park":
+				if t2["at"]["bay"]["garage"] != null:
+					_truck_enter(t2, t2["at"]["bay"])
+				else:
+					t2["stage"] = "gone"
+				break
 
 
 func _truck_arrived(t: Dictionary) -> void:
@@ -1143,12 +1549,14 @@ func dynamic_packet() -> Array:
 	var tpos := PackedVector3Array()
 	var tyaw := PackedFloat32Array()
 	var tkind := PackedByteArray()
+	var taux := PackedFloat32Array()
 	for t in trucks:
 		tids.append(t["id"])
 		tpos.append(t["pos"])
 		tyaw.append(t["yaw"])
 		tkind.append(t["kind"])
-	return [hour(), ids, pos, yaw, vis, tids, tpos, tyaw, tkind]
+		taux.append(t.get("tyaw", t["yaw"]))
+	return [hour(), ids, pos, yaw, vis, tids, tpos, tyaw, tkind, taux]
 
 
 func _record_history() -> void:
@@ -1192,9 +1600,11 @@ func public_state() -> Dictionary:
 			out[k] = b[k]
 		if b.has("plant"):
 			out["plant"] = b["plant"]
-		for k in ["trucks", "rate", "trips_today", "strategy", "strategy_by", "manager", "tier", "teams", "prio"]:
+		for k in ["trucks", "rate", "trips_today", "strategy", "strategy_by", "manager", "tier", "teams", "prio", "level", "fleet"]:
 			if b.has(k):
 				out[k] = b[k]
+		if b.has("fleet"):
+			out["room"] = cargo.room(b)["why"] if b.get("level", 1) < Cargo.MAX_LEVEL else ""
 		out["factor"] = snappedf(infra.biz_factor(b), 0.01)
 		out["parcel"] = infra.parcel_of(b["id"])
 		bz[b["id"]] = out

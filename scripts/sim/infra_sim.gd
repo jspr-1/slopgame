@@ -534,6 +534,8 @@ func build_problem(lot_id: String, kind: String) -> String:
 		return "Not allowed in a %s %s zone." % ["mixed" if pc["mixed"] else "strict", pc["zone"]]
 	if Infra.is_plant(kind) and def["size"] != "large":
 		return "Plants need a large lot."
+	if kind == "transport_hub" and def["size"] != "large":
+		return "The cargo company needs a large lot."
 	return ""
 
 
