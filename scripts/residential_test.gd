@@ -416,7 +416,7 @@ static func check_joins(plan: Dictionary, parcel: Dictionary) -> Array:
 		var m := ResKit.module(it[0])
 		var a: Array = m["aabb"]
 		var box: AABB = (it[1] as Transform3D) * AABB(Vector3(a[0], a[1], a[2]), Vector3(a[3] - a[0], a[4] - a[1], a[5] - a[2]))
-		boxes.append([it[0], m["kind"], box.grow(-0.03), it[1]])
+		boxes.append([it[0], m["kind"], box.grow(-minf(0.03, box.size[box.size.min_axis_index()] * 0.49)), it[1]])
 	var socket_at := {}
 	for b in boxes:
 		if b[1] in ["shell"]:

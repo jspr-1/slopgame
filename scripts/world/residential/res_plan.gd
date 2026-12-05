@@ -100,17 +100,7 @@ static func make(parcel: Dictionary, world_seed: int, neighbours: Array = []) ->
 	p.tier = clampi(int(parcel.get("income", 1)), 0, 2)
 	p.rng.seed = seed_of(world_seed, parcel["id"], "parts")
 	var size: Vector2 = parcel["size"]
-	match fam:
-		"ng":
-			p._ng(size)
-		"gc":
-			p._gc(size)
-		"bm":
-			p._bm(size)
-		"vf":
-			p._vf(size)
-		"dt":
-			p._dt(size)
+	p._street_house(fam, size)
 	var r := RandomNumberGenerator.new()
 	r.seed = seed_of(world_seed, parcel["id"], "door")
 	var plan := {
@@ -123,6 +113,39 @@ static func make(parcel: Dictionary, world_seed: int, neighbours: Array = []) ->
 	}
 	plan["sig"] = signature(plan)
 	return plan
+
+
+## Place the authored modules with one shared transform for meshes, walls and doors.
+func _street_house(family_id: String, size: Vector2) -> void:
+	var layout: Dictionary = ResKit.street_plans[family_id][tier]
+	var bounds := AABB()
+	var first := true
+	var shutters := rng.randi_range(0, 2) == 0 and family_id in ["ng", "vf", "gc"]
+	for item in layout["items"]:
+		var at := Vector3(item[1], item[2], item[3])
+		var basis := Basis(Vector3.UP, deg_to_rad(float(item[7]))) * Basis.from_scale(Vector3(item[4], item[5], item[6]))
+		var transform := Transform3D(basis, at)
+		var name := "street_" + String(item[0])
+		if shutters and name == "street_window":
+			name = "street_shutter"
+		var a: Array = ResKit.module(name)["aabb"]
+		var low := Vector3(a[0], a[1], a[2])
+		var box := transform * AABB(low, Vector3(a[3], a[4], a[5]) - low)
+		bounds = box if first else bounds.merge(box)
+		first = false
+		items.append([name, transform])
+	var factor := minf(1.0, minf((size.x - 0.8) / bounds.size.x, (size.y - 1.8) / bounds.size.z))
+	var origin := Vector3(-bounds.get_center().x * factor, 0, size.y / 2 - 1.1 - bounds.end.z * factor)
+	var site := Transform3D(Basis.from_scale(Vector3.ONE * factor), origin)
+	for item in items:
+		item[1] = site * (item[1] as Transform3D)
+	for a in layout["solids"]:
+		solids.append(site * AABB(Vector3(a[0], a[1], a[2]), Vector3(a[3], a[4], a[5])))
+	lay("grass", -size.x / 2, -size.y / 2, size.x / 2, size.y / 2, 0.009)
+	for point in layout["doors"]:
+		var outside := site * Vector3(point[0], 0, point[1])
+		doors.append(outside)
+		lay("paving", outside.x - 0.76 * factor, outside.z - 0.4 * factor, outside.x + 0.76 * factor, size.y / 2, 0.045)
 
 
 ## A hash of everything that decides how the building looks (for the reproducibility check).

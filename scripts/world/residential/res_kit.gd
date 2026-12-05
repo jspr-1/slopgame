@@ -10,6 +10,7 @@ extends RefCounted
 const DIR := "res://assets/buildings/residential/"
 const TEX := DIR + "textures/"
 
+static var street_plans := {}
 static var data := {}            # kit.json
 static var _meshes := {}         # module name -> Mesh
 static var _mats := {}           # key -> Material
@@ -25,6 +26,9 @@ static func ensure() -> bool:
 		push_error("ResKit: kit.json missing")
 		return false
 	data = JSON.parse_string(f.get_as_text())
+	var study: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DIR + "street/street.json"))
+	street_plans = study["plans"]
+	data["modules"].merge(study["modules"])
 	var files := {}
 	for n in data["modules"]:
 		files[data["modules"][n]["file"]] = true
@@ -107,9 +111,9 @@ static func _flat(key: String, c: Color, rough := 0.8, metal := 0.0) -> Standard
 static func glass() -> StandardMaterial3D:
 	if glass_mat == null:
 		glass_mat = StandardMaterial3D.new()
-		glass_mat.albedo_color = Color("5d7480")
-		glass_mat.roughness = 0.06
-		glass_mat.metallic = 0.35
+		glass_mat.albedo_color = Color("a8a398")
+		glass_mat.roughness = 0.24
+		glass_mat.metallic = 0.12
 		glass_mat.metallic_specular = 0.9
 		glass_mat.emission_enabled = true
 		glass_mat.emission = Color(1.0, 0.78, 0.48)
@@ -124,21 +128,12 @@ static func set_night(f: float) -> void:
 
 ## Material for a slot of a building with the given wall finish, roof and door colour.
 static func material(slot: String, finish: String, roof: String, door_col: Color) -> Material:
-	if finish.begins_with("gc_"):
-		var paint := Color.TRANSPARENT
-		match slot:
-			"wall":
-				paint = {"gc_render_white": Color("f5e6ca"), "gc_render_yellow": Color("edc57d"), "gc_timber_grey": Color("a4c7b5")}.get(finish, Color("f5e6ca"))
-			"timber": paint = Color("bd8259")
-			"trim": paint = Color("ebd5a7")
-			"frame", "metal": paint = Color("364853")
-			"fabric", "pot": paint = Color("d87c61")
-			"roof": paint = Color("586d78")
-			"leaf": paint = Color("75a46d")
-		if paint.a > 0.0:
-			var mat := _flat("gc_paint|" + paint.to_html(), paint, 0.88)
-			mat.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
-			return mat
+	if slot == "stone":
+		return _flat("limestone", Color("e6cfa8"), 0.85)
+	if slot == "awning":
+		var accent: Color = door_col.lightened(0.13)
+		return _flat("canvas|" + accent.to_html(), accent, 0.9)
+
 	match slot:
 		"wall":
 			return _tex_mat("w|" + finish, finish, 0.88)
