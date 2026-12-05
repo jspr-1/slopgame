@@ -310,6 +310,17 @@ class Part:
             poly.use_smooth = f[3]
             for k in range(poly.loop_total):
                 uvl.data[poly.loop_start + k].uv = f[2][k]
+        # second UV set: the rest-pose height (and side) of every vertex, so the game can cut away
+        # whatever of the trousers would show through an untucked top
+        rest = me.uv_layers.new(name='Rest')
+        for poly in me.polygons:
+            for k in range(poly.loop_total):
+                li = poly.loop_start + k
+                v = self.verts[me.loops[li].vertex_index]
+                rest.data[li].uv = (v.z, v.x)
+        # keep the garment UVs first (TEXCOORD_0 / UV); the rest heights go out as TEXCOORD_1 / UV2
+        me.uv_layers.active = uvl
+        uvl.active_render = True
         for m in self.mats:
             me.materials.append(get_mat(m))
         ob = bpy.data.objects.new(self.name, me)

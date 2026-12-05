@@ -15,8 +15,13 @@ uniform float pattern_on = 0.0;
 uniform float roughness_v : hint_range(0.0, 1.0) = 0.85;
 uniform float specular_v : hint_range(0.0, 1.0) = 0.3;
 uniform float sheen : hint_range(0.0, 1.0) = 0.25;
+// trousers and skirts under an untucked top: drop everything above this rest-pose height (UV2.x)
+uniform float cut_above = 99.0;
 
 void fragment() {
+	if (UV2.x > cut_above) {
+		discard;
+	}
 	vec2 uvd = UV / detail_tile;
 	float h = texture(detail, uvd).r;
 	// fade the bump out where a texel gets smaller than a pixel, so it never shimmers

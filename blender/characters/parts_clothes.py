@@ -62,7 +62,7 @@ def loop_tube(part, pts, r, mat, bones, n=10, rb=None, ref=None, sharp=4.0):
 def upper_weights(p):
     if p.z > 1.46:
         return PB.neck_weights(p)
-    w = PB.torso_weights(p)
+    w = PB.layer_weights(p)
     k = smooth(1.42, 1.47, p.z)
     if k > 0:
         nw = PB.neck_weights(p)
@@ -209,7 +209,7 @@ def shirt_collar(part, mat, open_front=False, wide=1.0, z=1.468):
 # ------------------------------------------------------------------ tops
 
 def top_w(p):
-    return PB.torso_weights(p, True, 0.3)
+    return PB.layer_weights(p)
 
 
 def build_top(kind, fit, inner=None):
@@ -490,10 +490,10 @@ def build_bottom(kind):
     if kind in ('trousers', 'jeans', 'wide', 'joggers', 'shorts'):
         add = 0.014 if kind != 'joggers' else 0.018
         rows, prof = pelvis_rows(add, 0.86, waist)
-        shell(p, rows, 'bottom', PB.torso_weights, lip1=0.006, depth1=0.02, cap0=True)
+        shell(p, rows, 'bottom', PB.layer_weights, lip1=0.006, depth1=0.02, cap0=True)
         # waistband
         loop_tube(p, PB.torso_ring(waist - 0.018, lambda z: tuple(v + (add + 0.003 if i < 2 else 0) for i, v in enumerate(PB.torso_profile('m')(z))), 44),
-                  0.014, 'bottom', PB.torso_weights, n=8, rb=0.004)
+                  0.014, 'bottom', PB.layer_weights, n=8, rb=0.004)
         t1 = {'shorts': 0.4, 'wide': 0.975, 'joggers': 0.95}.get(kind, 0.955)
         if kind != 'shorts':
             hides.append('body_legs')
@@ -538,15 +538,15 @@ def build_bottom(kind):
         # pockets and fly
         for s in (1, -1):
             pts = [surf_point(prof, waist - 0.02, s * 0.62, 0.002), surf_point(prof, waist - 0.075, s * 0.95, 0.002)]
-            L.tube(p, L.catmull([pts[0], pts[0].lerp(pts[1], 0.5) + V((0, -0.004, 0)), pts[1]], 6), 0.0022, 'bottom', PB.torso_weights,
+            L.tube(p, L.catmull([pts[0], pts[0].lerp(pts[1], 0.5) + V((0, -0.004, 0)), pts[1]], 6), 0.0022, 'bottom', PB.layer_weights,
                    n=6, ref=V((0, -1, 0)), round0=1, round1=1)
         fly = [surf_point(prof, lerp(waist - 0.03, 0.89, k / 5), 0.06 * smooth(0.6, 1, k / 5), 0.0015) for k in range(6)]
-        L.tube(p, fly, 0.0018, 'bottom', PB.torso_weights, n=6, ref=V((0, -1, 0)), round0=1, round1=1)
+        L.tube(p, fly, 0.0018, 'bottom', PB.layer_weights, n=6, ref=V((0, -1, 0)), round0=1, round1=1)
         if kind == 'jeans':
             for s in (1, -1):
                 # back pockets
                 pts = [surf_point(prof, z, a, 0.0025) for (a, z) in ((s * 2.5, 0.985), (s * 2.95, 0.985), (s * 2.9, 0.915), (s * 2.7, 0.9), (s * 2.55, 0.92))]
-                L.tube(p, pts + pts[:1], 0.002, 'bottom', PB.torso_weights, n=6, ref=V((0, 1, 0)))
+                L.tube(p, pts + pts[:1], 0.002, 'bottom', PB.layer_weights, n=6, ref=V((0, 1, 0)))
     else:
         # skirts: one loft around both legs, flaring to the hem
         hem_z = 0.5 if kind == 'skirt' else 0.32
@@ -574,26 +574,26 @@ def build_bottom(kind):
 
         def skirt_w(q):
             z = q.z
-            k = smooth(0.95, 0.75, z) * (0.85 if kind == 'skirt' else 0.6)
+            k = smooth(0.86, 0.68, z) * (0.85 if kind == 'skirt' else 0.6)
             side = smooth(-0.05, 0.05, q.x)
-            w = PB.torso_weights(q) if z > 0.84 else {'hips': 1.0}
+            w = PB.layer_weights(q) if z > 0.84 else {'hips': 1.0}
             w = {b: v * (1 - k) for b, v in w.items()}
             if k > 0:
                 w['thigh.L'] = w.get('thigh.L', 0) + k * side
                 w['thigh.R'] = w.get('thigh.R', 0) + k * (1 - side)
             return w
         shell(p, rows, 'bottom', skirt_w, lip1=0.005, depth1=0.04)
-        loop_tube(p, PB.torso_ring(waist - 0.015, PB.torso_profile('f', 0.02), 44), 0.014, 'bottom', PB.torso_weights, n=8, rb=0.004)
+        loop_tube(p, PB.torso_ring(waist - 0.015, PB.torso_profile('f', 0.02), 44), 0.014, 'bottom', PB.layer_weights, n=8, rb=0.004)
     return p, hides
 
 
 def build_belt(kind='leather'):
     p = L.Part('acc_belt', 'acc')
     prof = PB.torso_profile('m', 0.02)
-    loop_tube(p, PB.torso_ring(0.975, prof, 48), 0.016, 'belt', PB.torso_weights, n=8, rb=0.0045)
+    loop_tube(p, PB.torso_ring(0.975, prof, 48), 0.016, 'belt', PB.layer_weights, n=8, rb=0.0045)
     c = surf_point(prof, 0.975, 0.0, 0.006)
     rows = []
     for k in range(4):
         rows.append(L.ring(c + V((0, -0.002 * k, 0)), V((1, 0, 0)), V((0, 0, 1)), 0.02 - 0.002 * (k == 3), 0.017 - 0.002 * (k == 3), 16, 4.0))
-    p.grid(rows, 'metal', PB.torso_weights, closed=True, cap1=True)
+    p.grid(rows, 'metal', PB.layer_weights, closed=True, cap1=True)
     return p

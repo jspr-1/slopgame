@@ -20,6 +20,16 @@ def leg_b(s):
     return ['thigh.' + sd, 'shin.' + sd]
 
 
+def layer_thigh_k(z):
+    """How much the thighs pull the pelvis of clothes. Tops and bottoms share it so an untucked hem and
+    the trousers under it move together; only the crotch (below 0.9) follows the legs fully."""
+    return 0.3 + 0.7 * smooth(0.9, 0.86, z)
+
+
+def layer_weights(p):
+    return torso_weights(p, True, layer_thigh_k)
+
+
 def torso_weights(p, extra_shoulders=True, thigh_k=1.0):
     """Torso skin and shirts: spine chain by height, the shoulders take the upper outer corner."""
     z = p.z
@@ -50,7 +60,8 @@ def torso_weights(p, extra_shoulders=True, thigh_k=1.0):
             if ka > 0:
                 w['upper_arm.' + sd] = k * ka
     # thighs pull the bottom of the pelvis
-    kl = smooth(0.96, 0.86, z) * smooth(0.02, 0.07, abs(p.x)) * thigh_k
+    tk = thigh_k(z) if callable(thigh_k) else thigh_k
+    kl = smooth(0.96, 0.86, z) * smooth(0.02, 0.07, abs(p.x)) * tk
     if kl > 0:
         sd = 'L' if p.x > 0 else 'R'
         w = {b: v * (1 - kl) for b, v in w.items()}

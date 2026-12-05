@@ -117,6 +117,9 @@ def main():
     meta = {}
     for n, p in parts.items():
         meta[n] = {'slot': p.slot, 'materials': p.mats, 'hides': hides.get(n, []), 'tris': sum(len(f[0]) - 2 for f in p.faces)}
+        if n.startswith('top_'):
+            # lowest point of the body of the top (not the sleeves): bottoms are cut away above it in game
+            meta[n]['hem'] = round(min(v.z for v in p.verts if abs(v.x) < 0.1 and v.z > 0.6), 4)
     with open(os.path.join(OUT, 'parts.json'), 'w') as f:
         json.dump(meta, f, indent=1, sort_keys=True)
     bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, 'characters.glb'), export_format='GLB',
@@ -131,7 +134,8 @@ def main():
                  'const WALK_SPEED := %.3f' % animations.WALK_SPEED, 'const SEAT_H := %.3f' % animations.SEAT_H, '', 'const PARTS := {']
         for n in sorted(meta):
             m = meta[n]
-            lines.append('\t"%s": {"slot": "%s", "hides": %s},' % (n, m['slot'], json.dumps(m['hides'])))
+            extra = (', "hem": %.4f' % m['hem']) if 'hem' in m else ''
+            lines.append('\t"%s": {"slot": "%s", "hides": %s%s},' % (n, m['slot'], json.dumps(m['hides']), extra))
         lines.append('}')
         with open(gd, 'w') as f:
             f.write('\n'.join(lines) + '\n')

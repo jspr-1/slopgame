@@ -436,6 +436,7 @@
   "tris": 8272
  },
  "top_blazer_shirt_f": {
+  "hem": 0.874,
   "hides": [
    "body_torso_m",
    "body_torso_f",
@@ -451,6 +452,7 @@
   "tris": 11368
  },
  "top_blazer_shirt_m": {
+  "hem": 0.854,
   "hides": [
    "body_torso_m",
    "body_torso_f",
@@ -466,6 +468,7 @@
   "tris": 11368
  },
  "top_blazer_tee_f": {
+  "hem": 0.874,
   "hides": [
    "body_torso_m",
    "body_torso_f",
@@ -480,6 +483,7 @@
   "tris": 10736
  },
  "top_blazer_tee_m": {
+  "hem": 0.854,
   "hides": [
    "body_torso_m",
    "body_torso_f",
@@ -494,6 +498,7 @@
   "tris": 10736
  },
  "top_blazer_tie_m": {
+  "hem": 0.854,
   "hides": [
    "body_torso_m",
    "body_torso_f",
@@ -509,6 +514,7 @@
   "tris": 10932
  },
  "top_camp_tee_f": {
+  "hem": 0.914,
   "hides": [
    "body_torso_m",
    "body_torso_f"
@@ -521,6 +527,7 @@
   "tris": 8280
  },
  "top_camp_tee_m": {
+  "hem": 0.894,
   "hides": [
    "body_torso_m",
    "body_torso_f"
@@ -533,6 +540,7 @@
   "tris": 8280
  },
  "top_cardigan_tee_f": {
+  "hem": 0.894,
   "hides": [
    "body_torso_m",
    "body_torso_f",
@@ -547,6 +555,7 @@
   "tris": 10104
  },
  "top_hoodie_f": {
+  "hem": 0.8861,
   "hides": [
    "body_torso_m",
    "body_torso_f",
@@ -560,6 +569,7 @@
   "tris": 7760
  },
  "top_hoodie_m": {
+  "hem": 0.8661,
   "hides": [
    "body_torso_m",
    "body_torso_f",
@@ -573,6 +583,7 @@
   "tris": 7760
  },
  "top_longsleeve_f": {
+  "hem": 0.9161,
   "hides": [
    "body_torso_m",
    "body_torso_f",
@@ -585,6 +596,7 @@
   "tris": 6128
  },
  "top_longsleeve_m": {
+  "hem": 0.8961,
   "hides": [
    "body_torso_m",
    "body_torso_f",
@@ -597,6 +609,7 @@
   "tris": 6128
  },
  "top_polo_m": {
+  "hem": 0.8961,
   "hides": [
    "body_torso_m",
    "body_torso_f"
@@ -609,6 +622,7 @@
   "tris": 5080
  },
  "top_shirt_f": {
+  "hem": 0.8961,
   "hides": [
    "body_torso_m",
    "body_torso_f",
@@ -622,6 +636,7 @@
   "tris": 7504
  },
  "top_shirt_m": {
+  "hem": 0.8761,
   "hides": [
    "body_torso_m",
    "body_torso_f",
@@ -635,6 +650,7 @@
   "tris": 7576
  },
  "top_shirt_short_m": {
+  "hem": 0.8761,
   "hides": [
    "body_torso_m",
    "body_torso_f"
@@ -647,6 +663,7 @@
   "tris": 5632
  },
  "top_sweater_f": {
+  "hem": 0.9161,
   "hides": [
    "body_torso_m",
    "body_torso_f",
@@ -659,6 +676,7 @@
   "tris": 6896
  },
  "top_sweater_m": {
+  "hem": 0.8961,
   "hides": [
    "body_torso_m",
    "body_torso_f",
@@ -671,6 +689,7 @@
   "tris": 6896
  },
  "top_tee_f": {
+  "hem": 0.9161,
   "hides": [
    "body_torso_m",
    "body_torso_f"
@@ -682,6 +701,7 @@
   "tris": 4688
  },
  "top_tee_m": {
+  "hem": 0.8961,
   "hides": [
    "body_torso_m",
    "body_torso_f"
@@ -693,6 +713,7 @@
   "tris": 4688
  },
  "top_turtleneck_f": {
+  "hem": 0.9361,
   "hides": [
    "body_torso_m",
    "body_torso_f",
@@ -705,6 +726,7 @@
   "tris": 7464
  },
  "top_turtleneck_m": {
+  "hem": 0.9161,
   "hides": [
    "body_torso_m",
    "body_torso_f",

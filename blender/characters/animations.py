@@ -360,15 +360,101 @@ def sit_type(pose, ph):
 WALK_N = 34
 
 
+# ------------------------------------------------------------------ motion capture (Quaternius UAL, CC0)
+
+_MO = {}
+
+
+def mo(pose, clip, ph, mirror=False, seat=False):
+    """A retargeted mocap clip, grounded (feet on the floor) or seated (hips over the chair seat)."""
+    import mocap as M
+    key = (clip, mirror, seat)
+    if key not in _MO:
+        lo, hm = M.clip_stats(clip, mirror)
+        if seat:
+            _MO[key] = V((-hm.x, 0.02 - hm.y, SEAT_H + 0.075 - 0.012 - hm.z))
+        else:
+            _MO[key] = V((0.0, 0.0, L.bh('foot.L').z - lo))
+    M.apply(pose, clip, ph, mirror)
+    pose.hips_off = pose.hips_off + _MO[key]
+    # the capture slouches a little for these big-headed proportions: lift the chest and head
+    if seat:
+        pose.rot('spine', R((1, 0, 0), -5.0))
+        pose.rot('chest', R((1, 0, 0), -6.0))
+        pose.rot('neck', R((1, 0, 0), -3.0))
+        pose.rot('head', R((1, 0, 0), 3.0))
+    else:
+        pose.rot('spine', R((1, 0, 0), -4.0))
+        pose.rot('chest', R((1, 0, 0), -5.0))
+        pose.rot('neck', R((1, 0, 0), -3.0))
+    if seat:
+        # feet flat on the floor where the capture put them
+        D, H = pose.fk()
+        for s in (1, -1):
+            sd = 'L' if s > 0 else 'R'
+            ank = H['foot.' + sd].copy()
+            ank.z = L.bh('foot.' + sd).z
+            leg_ik(pose, s, ank, 0.0)
+
+
+def mo_hands_back(pose, ph):
+    mo(pose, 'Idle_Loop', ph)
+    D, H = pose.fk()
+    for s in (1, -1):
+        sd = 'L' if s > 0 else 'R'
+        tgt = H['hips'] + D['hips'] @ V((s * 0.035, 0.13, 0.05))
+        arm_ik(pose, s, tgt, H['upper_arm.' + sd] + V((s * 0.5, 0.4, -0.3)), (s * 0.3, -1.0, 0.0), R((1, 0, 0), 10))
+        fingers(pose, s, 40.0, 0.0, 30.0)
+
+
+def mo_sit_type(pose, ph):
+    mo(pose, 'Sitting_Idle_Loop', ph, seat=True)
+    a = 2 * math.pi * ph
+    pose.rot('head', R((1, 0, 0), 10.0))
+    D, H = pose.fk()
+    for s in (1, -1):
+        sd = 'L' if s > 0 else 'R'
+        tap = 0.008 * max(0.0, math.sin(a * 7 + s * 1.7))
+        tgt = V((s * 0.1, -0.37, 0.80 + 0.03 + tap))
+        arm_ik(pose, s, tgt, None, (0, 0, -1.0), R((1, 0, 0), 12), pole_dir=(s * 0.4, 0.45, -0.8))
+        for i, f in enumerate(('index', 'middle', 'ring', 'pinky')):
+            c = 22 + 14 * max(0.0, math.sin(a * 7 + i * 1.9 + s))
+            pose.set('f_%s1.%s' % (f, sd), R((0, s, 0), c))
+            pose.set('f_%s2.%s' % (f, sd), R((0, s, 0), c * 0.9))
+        pose.set('thumb1.' + sd, R((0, s, 0), 10))
+
+
+def mo_wave(pose, ph):
+    mo(pose, 'Idle_Loop', 0.2)
+    a = 2 * math.pi * ph
+    up = smooth(0.0, 0.18, ph) * smooth(1.0, 0.82, ph)
+    D, H = pose.fk()
+    sh = H['upper_arm.R']
+    rest = H['hand.R']
+    tgt = (sh + V((-0.4, -0.06, 0.26))) * up + rest * (1 - up)
+    if up > 0.02:
+        arm_ik(pose, -1, tgt, sh + V((-0.7, 0.15, -0.35)), (0.0, -1.0, 0.0) if up > 0.3 else (1.0, 0.0, 0.0))
+        pose.set('hand.R', R((0, 1, 0), 22.0 * math.sin(a * 4) * up))
+        fingers(pose, -1, 4.0, 4.0, 5.0)
+    pose.rot('head', R((0, 0, 1), -8.0 * up))
+
+
 def build(rig):
+    global WALK_SPEED
+    import mocap as M
     sc = bpy.context.scene
+    M.load()
     sc.render.fps = FPS
+    WALK_SPEED = M.walk_speed()
     bpy.context.view_layer.objects.active = rig
-    make_action(rig, 'Idle', 120, lambda p, ph: idle(p, ph, 0))
-    make_action(rig, 'IdleB', 150, lambda p, ph: idle(p, ph, 1))
-    make_action(rig, 'Walk', WALK_N, walk)
-    make_action(rig, 'Talk', 150, talk)
-    make_action(rig, 'HandsBack', 120, hands_back)
-    make_action(rig, 'Sit', 120, sit)
-    make_action(rig, 'SitType', 90, sit_type)
-    make_action(rig, 'Wave', 60, wave, loop=False)
+    n = M.frame_count
+    make_action(rig, 'Idle', n('Idle_Loop'), lambda p, ph: mo(p, 'Idle_Loop', ph))
+    make_action(rig, 'IdleB', n('Idle_Loop'), lambda p, ph: mo(p, 'Idle_Loop', ph, mirror=True))
+    make_action(rig, 'Walk', n('Walk_Loop'), lambda p, ph: mo(p, 'Walk_Loop', ph))
+    make_action(rig, 'WalkFormal', n('Walk_Formal_Loop'), lambda p, ph: mo(p, 'Walk_Formal_Loop', ph))
+    make_action(rig, 'Talk', n('Idle_Talking_Loop'), lambda p, ph: mo(p, 'Idle_Talking_Loop', ph))
+    make_action(rig, 'HandsBack', n('Idle_Loop'), mo_hands_back)
+    make_action(rig, 'Sit', n('Sitting_Idle_Loop'), lambda p, ph: mo(p, 'Sitting_Idle_Loop', ph, seat=True))
+    make_action(rig, 'SitTalk', n('Sitting_Talking_Loop'), lambda p, ph: mo(p, 'Sitting_Talking_Loop', ph, seat=True))
+    make_action(rig, 'SitType', 90, mo_sit_type)
+    make_action(rig, 'Wave', 60, mo_wave, loop=False)

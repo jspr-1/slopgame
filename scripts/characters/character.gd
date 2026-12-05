@@ -47,6 +47,10 @@ func build(r: Dictionary) -> void:
 			if not mats.has(key):
 				mats[key] = Wardrobe.material(key, r)
 			mi.set_surface_override_material(i, mats[key])
+	# an untucked top covers the waist of the trousers: cut that part away so it can never poke through
+	var top: Dictionary = CharacterParts.PARTS.get(r.get("top", ""), {})
+	if top.has("hem") and mats.has("bottom") and mats["bottom"] is ShaderMaterial:
+		(mats["bottom"] as ShaderMaterial).set_shader_parameter("cut_above", float(top["hem"]) + 0.025)
 	scale = Vector3.ONE * float(r.get("scale", 1.0))
 	for a in anim.get_animation_list():
 		anim.get_animation(a).loop_mode = Animation.LOOP_NONE if a == "Wave" else Animation.LOOP_LINEAR

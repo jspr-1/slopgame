@@ -10,8 +10,12 @@ Build (Blender as a Python module, bpy 5.x):
     python build_characters.py -- /tmp/out --preview /tmp/lineup.png      # Cycles lineup
     python make_cloth_textures.py                                          # fabric height maps
 
-Writes `assets/characters/characters.glb` (all parts + animations Idle, IdleB, Walk, Talk, HandsBack,
-Sit, SitType, Wave) and the GDScript part catalogue.
+Writes `assets/characters/characters.glb` (all parts + animations Idle, IdleB, Walk, WalkFormal, Talk,
+HandsBack, Sit, SitTalk, SitType, Wave) and the GDScript part catalogue.
+
+Motion: idle, walk, talk and sit are motion capture from Quaternius' Universal Animation Library
+(CC0, `third_party/quaternius_ual/`), retargeted onto our rig by `mocap.py`. Typing, waving and
+hands-behind-the-back are procedural arm layers (`animations.py`) on top of a mocap body.
 
 | file | what |
 | --- | --- |
@@ -21,7 +25,8 @@ Sit, SitType, Wave) and the GDScript part catalogue.
 | parts_clothes.py | tee, longsleeve, turtleneck, sweater, shirt, polo, hoodie, blazer (+tee/shirt/tie), cardigan, camp shirt; trousers, jeans, wide, joggers, shorts, skirts |
 | parts_shoes.py | sneaker, runner, oxford, loafer, boot, workboot, flat |
 | parts_acc.py | glasses, earrings, watch, bow tie, lanyard, hats, folder, belt |
-| animations.py | procedural FK/IK clips |
+| mocap.py | retargets the UAL clips onto our rig |
+| animations.py | builds the clips: mocap bodies, procedural arm layers (FK/IK) |
 
 In Godot a character is a recipe (`scripts/characters/wardrobe.gd`):
 
