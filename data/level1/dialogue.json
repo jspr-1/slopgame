@@ -1,0 +1,6 @@
+{
+	"dry": {"greeting": ["Mayor.", "Numbers first."], "accept": ["Agreed.", "Fine. Signed."], "counter": ["Not quite."], "refuse": ["No."], "farewell": ["Good day."], "ask": ["The budget, Mayor."]},
+	"brisk": {"greeting": ["Mayor! Quick one.", "Thanks for the time."], "accept": ["Deal.", "Pleasure."], "counter": ["Close. Add this."], "refuse": ["Not worth it."], "farewell": ["Bye."], "ask": ["We need room to grow."]},
+	"folksy": {"greeting": ["Coffee's on me.", "Mayor, a word."], "accept": ["Shake on it.", "Lovely."], "counter": ["Almost. This too?"], "refuse": ["Can't do it."], "farewell": ["Cheerio."], "ask": ["Shops need fairness."]},
+	"warm": {"greeting": ["Morning!", "Here's the week."], "accept": ["Great."], "counter": [""], "refuse": [""], "farewell": ["See you."], "ask": [""]}
+}

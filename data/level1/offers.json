@@ -1,0 +1,18 @@
+{
+	"gives": {
+		"tax_industry": {"lever": "tax", "sector": "industry", "step": -0.05, "min": 0.0, "max": 0.30, "icon": "tax"},
+		"tax_retail": {"lever": "tax", "sector": "retail", "step": -0.05, "min": 0.0, "max": 0.30, "icon": "tax"},
+		"tax_construction": {"lever": "tax", "sector": "construction", "step": -0.05, "min": 0.0, "max": 0.30, "icon": "tax"},
+		"subsidy_industry": {"lever": "subsidy", "sector": "industry", "step": 0.05, "min": 0.0, "max": 0.20, "icon": "subsidy"},
+		"subsidy_retail": {"lever": "subsidy", "sector": "retail", "step": 0.05, "min": 0.0, "max": 0.20, "icon": "subsidy"},
+		"permit": {"lever": "permit", "sector": "construction", "step": 0.25, "min": 0.5, "max": 2.0, "icon": "permit"},
+		"service": {"lever": "service", "sector": null, "step": 0.25, "min": 0.5, "max": 1.5, "icon": "service"},
+		"promise_tax_industry": {"lever": "promise", "sector": "industry", "days": 14, "value": 2.0, "icon": "promise"},
+		"promise_tax_retail": {"lever": "promise", "sector": "retail", "days": 14, "value": 2.0, "icon": "promise"}
+	},
+	"asks": {
+		"jobs": {"kind": "jobs", "amount": 10, "days": 14, "cost": 3.0, "icon": "jobs"},
+		"statement": {"kind": "statement", "cost": 2.0, "tone": 0.25, "days": 2, "icon": "statement"},
+		"restraint": {"kind": "restraint", "cost": 1.0, "days": 7, "icon": "restraint"}
+	}
+}

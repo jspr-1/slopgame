@@ -28,6 +28,7 @@ var _shots := []            # review renders: [[out, x, y, z, yaw, pitch, stage,
 var _night_t := 0.0
 var people: CityHallPeople
 var _lineup := false
+var showcase := true        # P / 1-5 / N keys (off in the game level)
 
 
 func _ready() -> void:
@@ -381,7 +382,10 @@ func set_stage(s: int) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo:
+	if event is InputEventKey and event.pressed and not event.echo and not showcase:
+		if event.keycode == KEY_ESCAPE:
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED else Input.MOUSE_MODE_CAPTURED
+	elif event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
 			KEY_P:
 				set_stage(stage % 5 + 1)
@@ -392,10 +396,14 @@ func _unhandled_input(event: InputEvent) -> void:
 				_apply_time()
 			KEY_ESCAPE:
 				Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED else Input.MOUSE_MODE_CAPTURED
-	elif event is InputEventMouseButton and event.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and _shot == "":
+	elif event is InputEventMouseButton and event.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and _shot == "" and _may_capture():
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	if _hud:
 		_hud.set_free(Input.mouse_mode != Input.MOUSE_MODE_CAPTURED)
+
+
+func _may_capture() -> bool:
+	return true
 
 
 func _physics_process(delta: float) -> void:

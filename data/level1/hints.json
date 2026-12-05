@@ -1,0 +1,11 @@
+{
+	"paper": {"icon": "paper", "anchor": "MayorDesk"},
+	"walk_commissioner": {"icon": "walk", "anchor": "CommissionerDesk"},
+	"cards": {"icon": "decree", "anchor": "MayorDesk"},
+	"board": {"icon": "handshake", "anchor": "VisitorChair"},
+	"notes": {"icon": "notes", "anchor": ""},
+	"counter": {"icon": "counter", "anchor": ""},
+	"cafe": {"icon": "cafe", "anchor": "CafeTable"},
+	"phone": {"icon": "phone", "anchor": "MayorDesk"},
+	"review": {"icon": "star", "anchor": "AssistantSpot"}
+}

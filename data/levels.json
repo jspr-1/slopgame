@@ -1,0 +1,6 @@
+[
+	{"level": 1, "hall_tier": 3, "systems": ["economy", "blocs", "trust", "meetings", "paper"]},
+	{"level": 2, "hall_tier": 4, "systems": ["loans", "city_firms"], "stub": true},
+	{"level": 3, "hall_tier": 4, "systems": ["council", "parties", "coalitions"], "stub": true},
+	{"level": 4, "hall_tier": 5, "systems": ["polls", "press_room", "education_blocs"], "stub": true}
+]

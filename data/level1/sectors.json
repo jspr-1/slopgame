@@ -1,0 +1,5 @@
+[
+	{"id": "industry", "a": 200, "b": 1.0, "c1": 60, "c2": 0.20, "F": 1500, "jobs_per_unit": 2.0, "tax": 0.10, "cap": -1},
+	{"id": "retail", "a": 120, "b": 0.8, "c1": 40, "c2": 0.10, "F": 800, "jobs_per_unit": 1.5, "tax": 0.05, "cap": -1},
+	{"id": "construction", "a": 150, "b": 0.9, "c1": 50, "c2": 0.15, "F": 1000, "jobs_per_unit": 2.0, "tax": 0.08, "cap": 40}
+]

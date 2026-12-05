@@ -1,0 +1,18 @@
+[
+	{"id": "d1_commissioner", "day": 1, "slot": 570, "actor": "commissioner", "kind": "commissioner", "topic": "service",
+		"open": {"gives": {}, "asks": []}, "hints": ["paper", "walk_commissioner"], "headline": "new_mayor"},
+	{"id": "d2_commissioner", "day": 2, "slot": 570, "actor": "commissioner", "kind": "commissioner", "topic": "taxes",
+		"open": {"gives": {}, "asks": []}, "hints": ["cards"]},
+	{"id": "d2_ceo", "day": 2, "slot": 690, "actor": "ceo", "kind": "visit", "topic": "permits",
+		"open": {"gives": {"permit": 2}, "asks": ["jobs"]}, "hints": ["board", "notes"]},
+	{"id": "d3_ceo", "day": 3, "slot": 690, "actor": "ceo", "kind": "visit", "topic": "tax_relief",
+		"open": {"gives": {"tax_industry": 1}, "asks": ["jobs"]}, "hints": ["counter"]},
+	{"id": "d4_lobby", "day": 4, "slot": 750, "actor": "lobby", "kind": "offsite", "topic": "retail_tax",
+		"open": {"gives": {"promise_tax_retail": 1}, "asks": ["restraint"]}, "hints": ["cafe"]},
+	{"id": "d5_commissioner", "day": 5, "slot": 570, "actor": "commissioner", "kind": "commissioner", "topic": "budget",
+		"open": {"gives": {}, "asks": []}, "hints": ["phone"]},
+	{"id": "d6_generated", "day": 6, "slot": 690, "actor": "@generator", "kind": "visit", "topic": "auto",
+		"open": {"gives": {}, "asks": ["statement"]}, "hints": []},
+	{"id": "d7_review", "day": 7, "slot": 960, "actor": "assistant", "kind": "review", "topic": "review",
+		"open": {"gives": {}, "asks": []}, "hints": ["review"]}
+]

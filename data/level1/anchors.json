@@ -1,0 +1,15 @@
+{
+	"PlayerSpawn": {"pos": [11.6, 5.25, -17.2], "yaw": 50, "snap": false},
+	"MayorDesk": {"pos": [9.0, 5.2, -19.4], "yaw": 0, "snap": false, "radius": 2.6},
+	"VisitorChair": {"pos": [8.25, 5.12, -17.75], "yaw": 180, "snap": false, "radius": 2.4},
+	"AssistantSpot": {"pos": [12.8, 5.2, -19.5], "yaw": 270, "snap": false, "radius": 2.2},
+	"CommissionerDesk": {"pos": [3.0, 0.6, -15.4], "yaw": 90, "snap": false, "radius": 2.4},
+	"CafeTable": {"pos": [12.5, 0.0, 27.5], "yaw": 0, "snap": true, "radius": 2.4},
+	"ExitDoor": {"pos": [0.0, 0.6, -1.0], "yaw": 0, "snap": false},
+	"HomeDoor": {"pos": [0.0, 0.0, 3.2], "yaw": 0, "snap": true, "radius": 2.6},
+	"WorldHook_Crowd": {"pos": [0.0, 0.0, 9.0], "yaw": 0, "snap": true},
+	"WorldHook_Litter": {"pos": [0.0, 0.0, 21.0], "yaw": 0, "snap": true},
+	"WorldHook_Shops": {"pos": [-32.0, 0.0, 47.0], "yaw": 0, "snap": true},
+	"WorldHook_Build": {"pos": [32.0, 0.0, 50.0], "yaw": 0, "snap": true},
+	"WorldHook_Road": {"pos": [0.0, 0.03, 34.5], "yaw": 0, "snap": false}
+}

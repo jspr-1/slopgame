@@ -1,0 +1,14 @@
+[
+	{"id": "low_harbour", "income": "low", "district": "harbour", "education": null, "size": 0.20, "turnout": 0.52,
+		"sectors": {"industry": 0.7, "retail": 0.1, "construction": 0.2}, "weights": {"prices": 0.4, "jobs": 0.45, "services": 0.15}, "lean": -0.25, "media": 0.5, "base": 0.10},
+	{"id": "low_centre", "income": "low", "district": "centre", "education": null, "size": 0.18, "turnout": 0.55,
+		"sectors": {"industry": 0.2, "retail": 0.6, "construction": 0.2}, "weights": {"prices": 0.5, "jobs": 0.3, "services": 0.2}, "lean": -0.15, "media": 0.6, "base": 0.09},
+	{"id": "low_hills", "income": "low", "district": "hills", "education": null, "size": 0.14, "turnout": 0.5,
+		"sectors": {"industry": 0.3, "retail": 0.2, "construction": 0.5}, "weights": {"prices": 0.35, "jobs": 0.45, "services": 0.2}, "lean": 0.1, "media": 0.4, "base": 0.08},
+	{"id": "high_harbour", "income": "high", "district": "harbour", "education": null, "size": 0.14, "turnout": 0.64,
+		"sectors": {"industry": 0.5, "retail": 0.2, "construction": 0.3}, "weights": {"prices": 0.2, "jobs": 0.4, "services": 0.4}, "lean": 0.2, "media": 0.3, "base": 0.08},
+	{"id": "high_centre", "income": "high", "district": "centre", "education": null, "size": 0.18, "turnout": 0.68,
+		"sectors": {"industry": 0.1, "retail": 0.6, "construction": 0.3}, "weights": {"prices": 0.2, "jobs": 0.3, "services": 0.5}, "lean": 0.05, "media": 0.5, "base": 0.09},
+	{"id": "high_hills", "income": "high", "district": "hills", "education": null, "size": 0.16, "turnout": 0.66,
+		"sectors": {"industry": 0.2, "retail": 0.2, "construction": 0.6}, "weights": {"prices": 0.25, "jobs": 0.25, "services": 0.5}, "lean": 0.35, "media": 0.35, "base": 0.1}
+]

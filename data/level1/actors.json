@@ -1,0 +1,13 @@
+[
+	{"id": "assistant", "role": "assistant", "name": "Ines", "kit": "Casual2_Female", "anchor": "AssistantSpot", "sector": null, "trades": false, "interests": {}, "voice": "warm", "color": "#8fb08a"},
+	{"id": "commissioner", "role": "finance", "name": "Commissioner Hale", "kit": "Suit_Male", "anchor": "CommissionerDesk", "sector": null, "trades": true,
+		"interests": {"budget": 0.5, "service": 0.3}, "voice": "dry", "color": "#5f7fa8",
+		"gives": ["service", "tax_industry", "tax_retail", "tax_construction"], "asks": ["statement"]},
+	{"id": "ceo", "role": "industry", "name": "Vera Brandt", "kit": "Suit_Female", "anchor": "VisitorChair", "sector": "industry", "trades": true,
+		"interests": {"profit": 1.0, "permits": 4.0}, "voice": "brisk", "color": "#c9773f",
+		"gives": ["tax_industry", "subsidy_industry", "permit", "promise_tax_industry"], "asks": ["jobs", "statement", "restraint"]},
+	{"id": "lobby", "role": "retail", "name": "Otto Pell", "kit": "Casual2_Male", "anchor": "CafeTable", "sector": "retail", "trades": true,
+		"interests": {"profit": 1.0, "fairness": 6.0}, "voice": "folksy", "color": "#c2557a",
+		"gives": ["tax_retail", "subsidy_retail", "service", "promise_tax_retail"], "asks": ["jobs", "statement", "restraint"]},
+	{"id": "editor", "role": "press", "name": "Town Courier", "kit": "", "anchor": "", "sector": null, "trades": false, "interests": {}, "voice": "press", "color": "#444444"}
+]

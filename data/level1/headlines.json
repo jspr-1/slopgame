@@ -1,0 +1,22 @@
+{
+	"new_mayor": {"text": "New mayor takes office", "icon": "star", "importance": 10},
+	"decree": {"text": "Mayor signs {lever} decree", "icon": "decree", "importance": 5},
+	"deal": {"text": "Deal with {actor}", "icon": "handshake", "importance": 7},
+	"refused": {"text": "{actor} walks out", "icon": "cross", "importance": 6},
+	"promise_kept": {"text": "Mayor keeps word to {actor}", "icon": "promise", "importance": 6},
+	"promise_broken": {"text": "Broken promise angers {actor}", "icon": "broken", "importance": 9},
+	"jobs_up": {"text": "Hiring up across town", "icon": "jobs_up", "importance": 6},
+	"jobs_down": {"text": "Layoffs hit {sector}", "icon": "jobs_down", "importance": 8},
+	"prices_up": {"text": "Prices climb", "icon": "price_up", "importance": 6},
+	"prices_down": {"text": "Cheaper shopping", "icon": "price_down", "importance": 4},
+	"services_up": {"text": "Streets spotless", "icon": "service_up", "importance": 4},
+	"services_down": {"text": "Bins overflow", "icon": "service_down", "importance": 7},
+	"budget_warning": {"text": "City cash runs low", "icon": "budget_down", "importance": 9},
+	"countdown": {"text": "{days} days to the vote", "icon": "ballot", "importance": 3},
+	"campaign": {"text": "{actor} campaigns against mayor", "icon": "megaphone", "importance": 8},
+	"statement": {"text": "{actor} backs the mayor", "icon": "megaphone_up", "importance": 6},
+	"missed": {"text": "Mayor stands up {actor}", "icon": "clock", "importance": 5},
+	"orders_down": {"text": "Factory orders slump", "icon": "factory_down", "importance": 9},
+	"orders_up": {"text": "Factory orders return", "icon": "factory_up", "importance": 6},
+	"shoppers_down": {"text": "Quiet tills downtown", "icon": "shop_down", "importance": 7}
+}
