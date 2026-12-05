@@ -30,7 +30,7 @@ static func make(r: Dictionary) -> KitBody:
 
 func build(r: Dictionary) -> void:
 	recipe = r
-	var path: String = DIR + str(r["kit"]) + ".gltf"
+	var path: String = DIR + str(r["kit"]) + ".glb"
 	if not _scenes.has(path):
 		_scenes[path] = load(path)
 	var ps := _scenes[path] as PackedScene

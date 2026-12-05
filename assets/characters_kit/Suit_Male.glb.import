@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://dvx6tlxusav3t"
-path="res://.godot/imported/Casual2_Female.gltf-db4cffe56f2322bd4c9bcc1ae1e9c72a.scn"
+uid="uid://cynnwtqwbyny5"
+path="res://.godot/imported/Suit_Male.glb-8e7cbde6e7c9343fd42df4371788bdfb.scn"
 
 [deps]
 
-source_file="res://assets/characters_kit/Casual2_Female.gltf"
-dest_files=["res://.godot/imported/Casual2_Female.gltf-db4cffe56f2322bd4c9bcc1ae1e9c72a.scn"]
+source_file="res://assets/characters_kit/Suit_Male.glb"
+dest_files=["res://.godot/imported/Suit_Male.glb-8e7cbde6e7c9343fd42df4371788bdfb.scn"]
 
 [params]
 
