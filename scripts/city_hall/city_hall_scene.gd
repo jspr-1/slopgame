@@ -43,16 +43,18 @@ func _ready() -> void:
 	var spawn := model.find_child("marker__spawn", true, false) as Node3D
 	player.global_position = spawn.global_position if spawn else Vector3(0, 0.2, 30)
 	player.yaw = 0.0
-	people = CityHallPeople.new()
-	add_child(people)
-	people.setup(model, player, player.cam, _lineup, people_kit)
-	if "--check-routes" in OS.get_cmdline_user_args():
-		people.check_routes()
 	_hud = CityHallHud.new()
 	add_child(_hud)
 	_hud.home_pressed.connect(_go_home)
 	set_stage(stage)
 	_apply_time(true)
+	# people last: the hall works even if a character fails to load
+	people = CityHallPeople.new()
+	add_child(people)
+	people.setup(model, player, player.cam, _lineup, people_kit)
+	set_stage(stage)
+	if "--check-routes" in OS.get_cmdline_user_args():
+		people.check_routes()
 	if _shot == "":
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	else:

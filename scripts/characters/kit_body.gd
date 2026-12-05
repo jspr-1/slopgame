@@ -33,7 +33,15 @@ func build(r: Dictionary) -> void:
 	var path: String = DIR + str(r["kit"]) + ".gltf"
 	if not _scenes.has(path):
 		_scenes[path] = load(path)
-	_model = (_scenes[path] as PackedScene).instantiate()
+	var ps := _scenes[path] as PackedScene
+	if ps == null:
+		push_error("KitBody: could not load %s (is it imported?)" % path)
+		_model = Node3D.new()
+		add_child(_model)
+		anim = AnimationPlayer.new()
+		add_child(anim)
+		return
+	_model = ps.instantiate()
 	_model.scale = Vector3.ONE * SCALE
 	add_child(_model)
 	anim = _model.find_children("*", "AnimationPlayer", true, false)[0]
@@ -50,6 +58,9 @@ func walk_speed() -> float:
 
 
 func play(name_: String, blend := 0.35, speed := 1.0, from := -1.0) -> void:
+	if not anim.has_animation(CLIPS.get(name_, "Idle")) and not anim.has_animation("Idle"):
+		clip = name_
+		return
 	if clip == name_ and (anim.is_playing() or _held):
 		anim.speed_scale = speed
 		return
