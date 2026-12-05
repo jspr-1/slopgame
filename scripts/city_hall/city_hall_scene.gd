@@ -27,6 +27,8 @@ var _shot_wait := 0
 var _shots := []            # review renders: [[out, x, y, z, yaw, pitch, stage, night], ...]
 var _night_t := 0.0
 var people: CityHallPeople
+## who populates the hall: "" = our modular characters, "quaternius" = the ready-made pack (city_hall_kit.tscn)
+@export var people_kit := ""
 var _lineup := false
 
 
@@ -43,7 +45,7 @@ func _ready() -> void:
 	player.yaw = 0.0
 	people = CityHallPeople.new()
 	add_child(people)
-	people.setup(model, player, player.cam, _lineup)
+	people.setup(model, player, player.cam, _lineup, people_kit)
 	if "--check-routes" in OS.get_cmdline_user_args():
 		people.check_routes()
 	_hud = CityHallHud.new()
@@ -66,6 +68,8 @@ func _parse_args() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--stage="):
 			stage = clampi(a.substr(8).to_int(), 1, 5)
+		elif a.begins_with("--kit="):
+			people_kit = a.substr(6)
 		elif a == "--lineup":
 			_lineup = true
 		elif a == "--night":

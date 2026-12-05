@@ -39,11 +39,22 @@ func _ready() -> void:
 	host.custom_minimum_size.y = 48
 	host.pressed.connect(func(): host_pressed.emit(_name.text.strip_edges(), _port_value()))
 	v.add_child(host)
+	var halls := HBoxContainer.new()
+	halls.add_theme_constant_override("separation", 8)
+	v.add_child(halls)
 	var hall := Button.new()
 	hall.text = "City Hall"
 	hall.custom_minimum_size.y = 40
+	hall.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hall.pressed.connect(func(): get_tree().change_scene_to_file("res://scenes/city_hall.tscn"))
-	v.add_child(hall)
+	halls.add_child(hall)
+	# the same hall staffed by the ready-made character pack
+	var hall_b := Button.new()
+	hall_b.text = "City Hall B"
+	hall_b.custom_minimum_size.y = 40
+	hall_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hall_b.pressed.connect(func(): get_tree().change_scene_to_file("res://scenes/city_hall_kit.tscn"))
+	halls.add_child(hall_b)
 	v.add_child(HSeparator.new())
 	v.add_child(UITheme.label("Join a friend on your network (their IP is shown on their screen)", 15, UITheme.MUTED))
 	var row := HBoxContainer.new()

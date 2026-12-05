@@ -39,6 +39,13 @@ const STROLLER := {"head": "head_C_closed", "hair": "hair_short", "top": "top_ho
 	"col": {"skin": "#82512f", "hair": "#1f1a18", "top": "#f4f4f6", "bottom": "#4f9a63", "shoe": "#f4f4f4", "sole": "#c58b56", "shoe2": "#1c1c1c", "trim": "#c9c9cf"}}
 
 
+# the same cast as ready-made characters from Quaternius' Ultimate Animated Character Pack (CC0)
+const KIT_CAST := {"reception": {"kit": "Casual2_Female"}, "clerk_w": {"kit": "Casual_Male"}, "clerk_e": {"kit": "Casual3_Female"},
+	"commissioner": {"kit": "Suit_Male"}, "usher": {"kit": "Casual_Bald"}, "chat_a": {"kit": "Suit_Female"},
+	"chat_b": {"kit": "Casual2_Male"}, "visitor": {"kit": "Casual3_Male"}, "runner": {"kit": "Casual_Female"},
+	"stroller": {"kit": "OldClassy_Female"}}
+
+
 static func P(x: float, z: float, wait := 0.0, clip := "", face := NAN) -> Dictionary:
 	var d := {"p": Vector3(x, FL, z), "wait": wait}
 	if clip != "":
@@ -65,14 +72,24 @@ static func stroller_route() -> Array:
 
 
 var player: Node3D
+var kit := ""                  # "" = our modular characters, "quaternius" = the ready-made pack
 var npcs: Array = []
 var walkers: Array = []
 var _chat: Array = []
 var _chat_t := 0.0
 
 
-func setup(model: Node3D, p: Node3D, look: Node3D, lineup := false) -> void:
+func _cast() -> Dictionary:
+	if kit == "quaternius":
+		return KIT_CAST
+	return {"reception": RECEPTION, "clerk_w": CLERK_W, "clerk_e": CLERK_E, "commissioner": COMMISSIONER, "usher": USHER,
+		"chat_a": CHAT_A, "chat_b": CHAT_B, "visitor": VISITOR, "runner": RUNNER, "stroller": STROLLER}
+
+
+func setup(model: Node3D, p: Node3D, look: Node3D, lineup := false, kit_ := "") -> void:
 	player = p
+	kit = kit_
+	var c := _cast()
 	var seats := {}
 	for m in model.find_children("seat__*", "Node3D", true, false):
 		var parts := str(m.name).split("__")
@@ -88,25 +105,25 @@ func setup(model: Node3D, p: Node3D, look: Node3D, lineup := false) -> void:
 	# seated
 	var rec: Array = seats.get("reception", [])
 	if rec.size() > 0:
-		_sit(RECEPTION, rec[0])
+		_sit(c["reception"], rec[0])
 	for s in seats.get("openoffice", []):
-		_sit(CLERK_W if s["pos"].x < 0 else CLERK_E, s)
+		_sit(c["clerk_w"] if s["pos"].x < 0 else c["clerk_e"], s)
 	var offices: Array = seats.get("office", [])
 	var best = null
 	for s in offices:
 		if s["pos"].x > 0 and (best == null or s["pos"].z > best["pos"].z):
 			best = s
 	if best:
-		_sit(COMMISSIONER, best)
+		_sit(c["commissioner"], best)
 	# standing
-	_stand(USHER, Vector3(-2.6, FL, -1.3), 0.0, "HandsBack")
-	var a := _stand(CHAT_A, Vector3(3.0, FL, -1.55), deg_to_rad(55.0), "Talk")
-	var b := _stand(CHAT_B, Vector3(3.85, FL, -0.95), deg_to_rad(235.0), "Idle")
+	_stand(c["usher"], Vector3(-2.6, FL, -1.3), 0.0, "HandsBack")
+	var a := _stand(c["chat_a"], Vector3(3.0, FL, -1.55), deg_to_rad(55.0), "Talk")
+	var b := _stand(c["chat_b"], Vector3(3.85, FL, -0.95), deg_to_rad(235.0), "Idle")
 	_chat = [a, b]
 	# walking
-	_walk(VISITOR, visitor_route(), 0)
-	_walk(RUNNER, runner_route(), 3)
-	_walk(STROLLER, stroller_route(), 0)
+	_walk(c["visitor"], visitor_route(), 0)
+	_walk(c["runner"], runner_route(), 3)
+	_walk(c["stroller"], stroller_route(), 0)
 	for n: Npc in npcs:
 		n.player = player
 		n.look_target = look
@@ -155,7 +172,7 @@ func _process(delta: float) -> void:
 			_chat_t = randf_range(-1.5, 0.5)
 			var a: Npc = _chat[0]
 			var b: Npc = _chat[1]
-			var a_talks := a.body.clip != "Talk"
+			var a_talks: bool = a.body.clip != "Talk"
 			a.idle_clip = "Talk" if a_talks else "Idle"
 			b.idle_clip = "Idle" if a_talks else "Talk"
 			a.body.play(a.idle_clip, 0.6)
@@ -171,7 +188,8 @@ func door_openers() -> Array:
 
 ## Everyone in a row on the plaza, for review shots.
 func _lineup(look: Node3D) -> void:
-	var cast := [VISITOR, CHAT_A, COMMISSIONER, CLERK_E, STROLLER, RUNNER, USHER, CHAT_B, RECEPTION, CLERK_W]
+	var c := _cast()
+	var cast := [c["visitor"], c["chat_a"], c["commissioner"], c["clerk_e"], c["stroller"], c["runner"], c["usher"], c["chat_b"], c["reception"], c["clerk_w"]]
 	var clips := ["Idle", "Talk", "Idle", "IdleB", "Idle", "Idle", "HandsBack", "Talk", "IdleB", "Idle"]
 	for i in cast.size():
 		var n := Npc.new()

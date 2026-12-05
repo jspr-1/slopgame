@@ -8,7 +8,7 @@ extends Node3D
 enum Mode { SIT, STAND, WALK }
 
 var mode := Mode.STAND
-var body: Character
+var body                       # Character (modular kit) or KitBody (ready-made pack)
 var idle_clip := "Idle"
 var route: Array = []          # [{p: Vector3, wait: float, clip: String, face: float (deg, or NAN)}]
 var player: Node3D
@@ -27,11 +27,11 @@ var _steer := Vector3.ZERO
 
 
 func setup(r: Dictionary, m: int, clip := "Idle") -> Npc:
-	body = Character.make(r)
+	body = KitBody.make(r) if r.has("kit") else Character.make(r)
 	add_child(body)
 	mode = m
 	idle_clip = clip
-	speed = CharacterParts.WALK_SPEED * body.scale.x
+	speed = body.walk_speed()
 	opens_doors = m == Mode.WALK
 	# something solid for the player to bump into
 	var sb := StaticBody3D.new()

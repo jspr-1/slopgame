@@ -57,6 +57,10 @@ func build(r: Dictionary) -> void:
 	anim.playback_default_blend_time = 0.3
 
 
+func walk_speed() -> float:
+	return CharacterParts.WALK_SPEED * scale.x
+
+
 func play(name_: String, blend := 0.35, speed := 1.0, from := -1.0) -> void:
 	if clip == name_ and anim.is_playing():
 		anim.speed_scale = speed
